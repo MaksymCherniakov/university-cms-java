@@ -2,131 +2,141 @@
 
 ## 1. Product overview
 
-University Schedule App — вебзастосунок для ведення розкладу занять університету.
+University Schedule App is a web application for managing the lesson schedule of a university.
 
-Проблема. Розклад ведеться вручну (таблиці, месенджери), через що виникають конфлікти: викладач або аудиторія призначені на два заняття одночасно, 
-студенти не знають актуального розкладу.
+Problem. Today the schedule is made by hand (tables, messengers). This causes conflicts: a teacher or a room is booked for two lessons at the same time, and students do not know the current schedule.
 
 Users:
-- ADMIN - адміністратор системи.
-- STAFF - співробітники деканату.
-- TEACHER - викладачі.
-- STUDENT - студенти.
+- OWNER - the owner of the system. There is only one OWNER. The OWNER has the same rights as ADMIN, but cannot be deactivated or changed.
+- ADMIN - the administrator of the system.
+- STAFF - dean's office employees.
+- TEACHER - teachers.
+- STUDENT - students.
 
-Цінність.
-- STAFF складає розклад і система не дозволяє створити конфліктні заняття.
-- TEACHER бачить свій розклад: усі заняття, які він веде, на обраний день або календарний місяць, із дисципліною, групами, аудиторією, парою та часом. Скасовані заняття позначені.
-- STUDENT бачить розклад своєї групи на обраний день або календарний місяць, із дисципліною, викладачем, аудиторією, парою та часом. За замовчуванням відкривається його група, але він може переглянути й розклад інших груп.
-- ADMIN керує обліковими записами та довідниками.
+Value:
+- STAFF makes the schedule, and the system does not allow conflicting lessons.
+- TEACHER sees their own schedule: all lessons they teach, for a chosen day or calendar month, with subject, groups, room, pair and time. Cancelled lessons are marked.
+- STUDENT sees the schedule of their group for a chosen day or calendar month, with subject, teacher, room, pair and time.
+- The student's own group is open by default, but the student can also look at the schedule of other groups.
+- ADMIN manages user accounts and reference data.
 
-Ключові можливості:
-- керування довідниками: факультети, кафедри, дисципліни, аудиторії, групи;
-- керування користувачами та ролями;
-- створення, редагування та скасування занять з перевіркою конфліктів;
-- перегляд персонального розкладу (викладач, студент) і розкладу групи, аудиторії;
-- самореєстрація студентів;
-- повторювані заняття (серії) та скасування занять викладачем.
+Key features:
+- management of reference data: faculties, departments, subjects, rooms, groups;
+- management of users and roles;
+- creating, editing and cancelling lessons, with conflict checks;
+- personal schedule (teacher, student) and schedule of a group or a room;
+- self-registration of students;
+- repeated lessons (series), and cancelling lessons by the teacher.
 
 ## 2. Roles
 
-Є чотири основні ролі: ADMIN, STAFF, TEACHER і STUDENT. Вони взаємовиключні: кожен користувач має рівно одну роль, і поєднувати їх не можна. Ролі зберігаються в таблиці `Role`, але вона містить лише назви. 
-Права кожної ролі визначені в коді застосунку, тому нова роль без змін коду нічого не дозволяє. Користувач бачить лише сторінки, доступні його ролі. Неавторизований користувач бачить тільки сторінки реєстрації та входу.
+There are five roles: OWNER, ADMIN, STAFF, TEACHER and STUDENT. A user can have several roles at the same time (for example, TEACHER and STAFF). In this case the rights of all roles are added together.
+If a user has the role ADMIN or OWNER, the user gets access to everything, no matter what other roles they have. Roles are stored in the table `Role`, but this table only has the names of the roles.
+The rights of each role are defined in the application code. So a new role does nothing until the code is changed.
+A user sees only the pages that are allowed for their roles. A user who is not logged in sees only the registration and login pages.
 
-Хто створює акаунти:
-- студент реєструється сам і отримує роль STUDENT;
-- викладача створює ADMIN або STAFF через окрему форму «Створення викладача»;
-- STAFF і ADMIN створює лише ADMIN.
+Who creates accounts:
+- a student registers by themselves and gets the role STUDENT;
+- only ADMIN or OWNER has access to the form "Create teacher".
 
-Анонімний користувач — це людина, яка ще не увійшла в систему. Це не запис у таблиці `Role`, а просто стан «без входу»:
-- бачить лише сторінки реєстрації та входу;
-- може зареєструватися як студент або увійти;
-- не бачить жодного розкладу чи інших даних;
-- на будь-яку іншу сторінку його перенаправляють на вхід (US-5).
+Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not logged in":
+- sees only the registration and login pages;
+- can register as a student or log in;
+- does not see any schedule or other data;
+- is redirected to the login page when opening any other page (US-5).
 
-ADMIN — адміністратор системи, має повні права:
-- створює користувачів, призначає та змінює їхню роль, деактивує користувачів (крім ADMIN) та активує їх знову;
-- змінює дані будь-якого користувача: імʼя, прізвище, email, а також задає новий пароль;
-- керує довідниками, групами та заняттями так само, як STAFF;
-- єдиний може редагувати минулі заняття;
-- єдиний може видаляти записи довідників і групи, але лише якщо на них більше ніде немає посилань (занять, студентів, викладачів, дисциплін тощо); інакше видалити не можна;
-- ADMIN не може бути деактивований: ні сам себе, ні іншим ADMIN.
+OWNER is the owner of the system. The OWNER has the same rights as ADMIN, and also:
+- there can be only one OWNER in the system;
+- can deactivate any user except themselves;
+- cannot be deactivated, and nobody changes their roles and data (first name, last name, email); the OWNER changes their own password by themselves, like everyone;
+- the OWNER account is created only by the initial migration (section 5);
+- the role OWNER cannot be created, assigned or removed in the application;
+- can edit past lessons;
+- can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers, subjects, etc.); otherwise deleting is not possible.
 
-STAFF — співробітник деканату, складає розклад:
-- створює, змінює й скасовує заняття та серії повторюваних занять;
-- керує довідниками (факультети, кафедри, дисципліни, аудиторії, пари) і групами, додає студентів до груп та переводить їх;
-- створює викладачів через окрему форму «Створення викладача»;
-- не керує ролями й деактивацією користувачів, не видаляє записи, не редагує минулі заняття.
+ADMIN is the administrator of the system and has full rights:
+- creates users; together with the OWNER, is the only one who adds and removes roles; deactivates any users except the OWNER and themselves, and activates them again;
+- changes data of any user: first name, last name, email; and resets the password of a user (the system generates a one-time password itself and sends it to the user's email), ADMIN does not enter or see the password;
+- manages reference data, groups and lessons in the same way as STAFF;
+- can edit past lessons;
+- can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers, subjects, etc.); otherwise deleting is not possible.
 
-TEACHER — викладач:
-- переглядає свій розклад і розклад будь-якої групи, викладача чи аудиторії;
-- скасовує лише власні заняття: окремо або всі повторювані заняття одразу;
-- не створює та не змінює заняття.
+STAFF is a dean's office employee who makes the schedule:
+- sees the schedule of any group, teacher or room;
+- creates, changes and cancels lessons and series of repeated lessons;
+- manages reference data (faculties, departments, subjects, rooms, pairs) and groups; adds students to groups and moves them;
+- does not edit past lessons.
 
-STUDENT — студент:
-- переглядає розклад своєї групи (вона стоїть у фільтрі за замовчуванням) і розклад будь-якої групи;
-- не обирає пари: розклад привʼязаний до групи;
-- не створює та не змінює заняття.
+TEACHER is a teacher:
+- sees their own schedule and the schedule of any group, teacher or room;
+- cancels only their own lessons: one by one or all repeated lessons at once;
+- does not create or change lessons.
 
-Усі ролі можуть змінювати лише власний пароль. Змінювати своє імʼя чи email користувачі не можуть.
+STUDENT is a student:
+- sees the schedule of their group (it is set in the filter by default) and the schedule of any group;
+- does not choose pairs: the schedule is linked to the group;
+- does not create or change lessons.
+
+All roles can change only their own password. Users cannot change their own first name or email.
 
 ## 3. Domain model
 
 ### 3.1 Entities
 
 ```
-User        // обліковий запис, спільний для всіх ролей
-  id, email (унікальний), passwordHash, firstName, lastName, role, active
+User        // user account, common for all roles
+  id, email (unique), passwordHash, firstName, lastName, roles, active
 
-Role        // назва ролі (ADMIN, STAFF, TEACHER, STUDENT); права ролі визначені в коді
-  id, name (унікальна)
+Role        // role name (OWNER, ADMIN, STAFF, TEACHER, STUDENT); the rights of a role are defined in code
+  id, name (unique)
 
-Student     // профіль студента
+Student     // student profile
   id, user, group
 
-Teacher     // профіль викладача
+Teacher     // teacher profile
   id, user, department
 
-Faculty     // факультет
-  id, name, shortName (коротка назва, унікальна)
+Faculty     // faculty
+  id, name, shortName (short name, unique)
 
-Department  // кафедра
+Department  // department
   id, name, faculty
 
-Subject     // навчальна дисципліна
+Subject     // school subject (what the task calls a "course")
   id, name, code, department
 
-Group       // студентська група; номер із трьох цифр: перша цифра — курс, дві інші — номер групи (напр. 107 — 1-й курс, 207 — 2-й)
-  id, number (три цифри, унікальний в межах факультету), faculty
+Group       // student group; the name has three digits: the first digit is the year of study, the other two are the group number in that year (e.g. 107 is year 1, 207 is year 2)
+  id, name (three digits, unique inside a faculty), faculty
 
-Room        // аудиторія
-  id, number, building, capacity
+Room        // room
+  id, name (unique inside a building), building, capacity
 
-TimeSlot    // пара в сітці розкладу: номер, час і перерва до 25 хв після неї (напр. 1-ша пара 08:30–10:00, перерва 15 хв)
+TimeSlot    // pair in the timetable grid: number, time and break after it (e.g. pair 1 is 08:30-10:00, break 15 min)
   id, pairNumber, startTime, endTime, breakMinutes
 
-LessonSeries // серія повторюваних занять (щотижня або раз на два тижні до вказаної дати)
-  id, intervalWeeks (1 або 2), untilDate
+LessonSeries // series of repeated lessons (every week or every two weeks until a given date)
+  id, intervalWeeks (1 or 2), untilDate
 
-Lesson      // конкретне заняття
-  id, subject, teacher, room, timeSlot, date, cancelled, type, series (необовʼязково)
+Lesson      // one lesson
+  id, subject, teacher, room, timeSlot, date, cancelled, type, series (optional)
 ```
 
 ### 3.2 Modeling decisions
 
-- Користувач і профілі. Обліковий запис один — `User`. Студент і викладач — це окремі профілі, які посилаються на `User`. Спільні дані (імʼя, email) зберігаються лише в `User`.
-- Розклад. Окремої сутності «розклад» немає. Розклад — це просто список занять за потрібний період для викладача, групи чи аудиторії.
-- Час. Заняття має дату й номер пари (`TimeSlot`). Час пар задається в одному місці.
-- Групи в занятті. Одне заняття може бути для кількох груп (наприклад, лекція). Студент бачить заняття своєї групи.
-- Студенти й заняття. Студент не обирає, на які пари ходити: усі заняття призначаються групі, і кожен студент групи відвідує всі заняття своєї групи. Окремого звʼязку «студент — дисципліна» чи «студент — заняття» немає.
-- Група студента. Студент належить не більше ніж до однієї групи.
-- Групи й факультети. Група належить факультету, а не кафедрі. Нумерація груп внутрішня для факультету: номер унікальний лише в межах факультету, тому «107» може бути на кількох факультетах, а відрізняє їх коротка назва факультету («ФІТ-107»).
-- Група без студентів. Група може існувати без студентів, наприклад одразу після створення, до того, як до неї додали студентів.
-- Студент і викладач без акаунта. Профіль студента чи викладача завжди повʼязаний з одним акаунтом `User` і без нього не існує. Профіль створюється разом з акаунтом.
-- Дисципліни й викладачі. Окремого звʼязку «дисципліна — викладач» немає: заняття призначає STAFF, і будь-який викладач може вести будь-яку дисципліну. Дисципліна може існувати без викладача (поки немає занять), а викладач — без занять.
-- Обовʼязкові поля заняття. Заняття завжди має дисципліну, викладача, аудиторію, пару (`TimeSlot`), дату, тип і щонайменше одну групу. Викладач у занятті рівно один. Посилання на серію необовʼязкове, а `cancelled` за замовчуванням `false`.
-- Терміни. Те, що в завданні названо «курсом» (навчальна дисципліна), у цьому документі називається `Subject` («дисципліна»). Слово «курс» окремо означає рік навчання групи (перша цифра її номера).
-- Видалення. Запис можна видалити, лише якщо на нього більше ніде немає посилань (наприклад, у групи немає студентів і занять, у кафедри немає викладачів і дисциплін). Інакше видалити його не можна.
-- Звʼязки в обидва боки. Група знає своїх студентів, а студент знає свою групу.
+- User and profiles. There is one account: `User`. Student and teacher are separate profiles that refer to `User`. Common data (name, email) is stored only in `User`.
+- Schedule. There is no separate "schedule" entity. A schedule is just a list of lessons for a period, for a teacher, a group or a room.
+- Time. A lesson has a date and a pair number (`TimeSlot`). The times of the pairs are set in one place.
+- Groups in a lesson. One lesson can be for several groups (for example, a lecture). A student sees the lessons of their group.
+- Students and lessons. A student does not choose which pairs to attend: all lessons are assigned to groups, and every student of a group attends all lessons of their group. There is no direct link "student - subject" or "student - lesson".
+- Student's group. A student belongs to at most one group.
+- Groups and faculties. A group belongs to a faculty, not to a department. Group names are unique only inside a faculty, so "107" can exist in many faculties. They are told apart by the short name of the faculty ("FIT-107").
+- Group without students. A group can exist without students, for example right after it was created, before students are added.
+- Student and teacher without an account. A student or teacher profile is always linked to exactly one `User` account and cannot exist without it. The profile is created together with the account. Profiles are not deleted when a role is removed, they are kept for history.
+- Subjects and teachers. There is no link "subject - teacher": STAFF assigns lessons, and any teacher can teach any subject. A subject can exist without a teacher (while there are no lessons), and a teacher can exist without lessons.
+- Required lesson fields. A lesson always has a subject, a teacher, a room, a pair (`TimeSlot`), a date, a type and at least one group. A lesson has exactly one teacher. The link to a series is optional, and `cancelled` is `false` by default.
+- Terms. What the task calls a "course" (a school subject) is called `Subject` in this document. The words "year of study" mean the year of a group (the first digit of its name).
+- Deleting. A record can be deleted only if nothing else refers to it (for example, a group has no students and no lessons, a department has no teachers and no subjects). Otherwise it cannot be deleted. To avoid changing links one by one by hand, a separate feature for group changes (mass re-assigning of links) will need to be implemented later. It is not in this specification yet.
+- Links in both directions. A group knows its students, and a student knows their group.
 
 ### 3.3 Mermaid diagram
 
@@ -166,11 +176,11 @@ classDiagram
     }
     class Group {
         +Long id
-        +String number
+        +String name
     }
     class Room {
         +Long id
-        +String number
+        +String name
         +String building
         +int capacity
     }
@@ -198,346 +208,405 @@ classDiagram
         PRACTICE
         LAB
     }
-    User "*" --> "1" Role : має
-    Student "1" --> "1" User : обліковий запис
-    Teacher "1" --> "1" User : обліковий запис
-    Faculty "1" *-- "*" Department : складається з
-    Faculty "1" o-- "*" Group : має
-    Department "1" o-- "*" Subject : веде
-    Department "1" o-- "*" Teacher : працюють
-    Group "0..1" o-- "*" Student : містить
+    User "*" --> "*" Role : has
+    Student "1" --> "1" User : user account
+    Teacher "1" --> "1" User : user account
+    Faculty "1" *-- "*" Department : consists of
+    Faculty "1" o-- "*" Group : has
+    Department "1" o-- "*" Subject : teaches
+    Department "1" o-- "*" Teacher : employs
+    Group "0..1" o-- "*" Student : contains
     Lesson "*" --> "1" Subject
     Lesson "*" --> "1" Teacher
     Lesson "*" --> "1" Room
     Lesson "*" --> "1" TimeSlot
-    Lesson "*" --> "1..*" Group : для груп
+    Lesson "*" --> "1..*" Group : for groups
     Lesson --> LessonType
-    Lesson "*" --> "0..1" LessonSeries : належить до
+    Lesson "*" --> "0..1" LessonSeries : belongs to
 ```
 
 ### 3.4 Invariants and business rules
 
-1. Викладач не може вести два заняття одночасно: в один день у нього не може бути двох занять на одній парі.
-2. В одній аудиторії не може бути двох різних занять одночасно: в один день на одній парі.
-3. Група не може мати два різні заняття одночасно: в один день на одній парі.
-4. Місць в аудиторії має бути не менше, ніж активних студентів у групах заняття (деактивовані студенти не враховуються). Якщо місць не вистачає, система лише попереджає, заняття все одно можна зберегти.
-5. Email користувача унікальний і має бути валідним (коректний формат адреси, наприклад `name@example.com`). Пароль зберігається лише у вигляді хешу.
-6. Скасоване заняття (`cancelled = true`) не видаляється й залишається в історії. Для правил 1–3 воно не рахується, тобто його пара вільна.
-7. Створювати, змінювати й скасовувати заняття з минулою датою може лише ADMIN. Для інших ролей минулі заняття доступні тільки для перегляду. Минулим вважається заняття з датою раніше за сьогоднішню; заняття сьогодні ще вважається майбутнім, навіть якщо його час уже минув.
-8. Між парами є перерва (`breakMinutes`) від 1 до 25 хвилин. Наступна пара починається не раніше, ніж закінчиться попередня й перерва.
-9. Пароль має містити щонайменше 8 символів, хоча б одну літеру й одну цифру. Правило діє під час реєстрації, зміни пароля та створення акаунта адміном.
-10. Кожен користувач має рівно одну роль: ADMIN, STAFF, TEACHER або STUDENT. Ролі не поєднуються (наприклад, викладач не може одночасно бути STAFF). Якщо людині потрібні дві ролі, їй створюють два окремі акаунти. Роль ADMIN призначається лише під час створення акаунта й надалі не змінюється.
-11. Деактивувати можна лише користувачів з ролями STUDENT, TEACHER і STAFF; користувача з роллю ADMIN деактивувати не можна. Викладача з майбутніми заняттями деактивувати не можна, доки ці заняття не передано іншому викладачу. Інші записи (групи, дисципліни, аудиторії тощо) не деактивуються. Деактивація користувача разом деактивує і його профіль студента чи викладача. Деактивований користувач не може входити й не пропонується у формах вибору, наприклад не призначається на нові заняття. У вже створених заняттях і в історії він лишається.
-12. У фільтрах перегляду розкладу показуються лише групи, у яких є хоча б один активний студент. Решта груп (наприклад, після випуску) там не пропонуються, але їхні заняття лишаються в історії.
-13. Номер групи складається з трьох цифр: перша цифра — курс (1–6), дві інші — номер групи на курсі (наприклад, 107 — перший курс, 207 — другий). Номер унікальний лише в межах факультету (на різних факультетах можуть бути групи з однаковим номером). Курс студента — це перша цифра номера його групи.
-14. Скрізь у застосунку групу показують у форматі «коротка назва факультету-номер», наприклад «ФІТ-107».
+1. A teacher cannot teach two lessons at the same time: on one day, a teacher cannot have two lessons in the same pair.
+2. A room cannot have two different lessons at the same time: on one day, in the same pair.
+3. A group cannot have two different lessons at the same time: on one day, in the same pair.
+4. The room must have at least as many seats as there are active students in the groups of the lesson (deactivated students are not counted).
+   If there are not enough seats, the system only shows a warning, and the lesson can still be saved.
+5. The email of a user is unique and must be valid (correct email format, for example `name@example.com`). The password is stored only as a hash.
+6. A cancelled lesson (`cancelled = true`) is not deleted and stays in the history. For rules 1-3 it does not count, so its pair is free.
+7. Only ADMIN or OWNER can create, change and cancel lessons with a past date. For other roles, past lessons are read-only.
+   A lesson is past if its date is earlier than today. A lesson today is still not past, even if its time has already gone.
+8. There is a break (`breakMinutes`) of 10 to 25 minutes between pairs. The next pair starts not earlier than the end of the previous pair plus the break.
+9. A password must have at least 8 characters, at least one letter and at least one digit. This rule works when a user registers and when a user changes their own password.
+10. A user can have several roles, and their rights are added together. If one of the roles is ADMIN or OWNER, the user has access to everything, no matter what other roles they have.
+    The role ADMIN can be added to a user only by someone who already has the role ADMIN, or by the OWNER.
+    The role OWNER is created only by the initial migration, it belongs to exactly one user, and it is not assigned or removed in the application.
+11. Only users can be deactivated. A user with the role OWNER cannot be deactivated. All other users can be deactivated by ADMIN or OWNER.
+    Nobody can deactivate themselves. A teacher with future lessons cannot be deactivated until these lessons are given to another teacher.
+    Other records (groups, subjects, rooms, etc.) are not deactivated. The state "active" is stored only in `User.active`, and is changed only there; student and teacher profiles have no state of their own.
+    A deactivated user cannot log in and is not offered in selection forms, for example is not assigned to new lessons. The user stays in already created lessons and in the history.
+12. In the filters of the schedule view, only groups that have at least one active student are shown.
+    An active student is a student whose user has `active = true`; the role is not checked, and the profile and the group stay for history.
+    All other groups (for example, after graduation) are not offered there, but their lessons stay in the history.
+13. A group name has three digits: the first digit is the year of study (1-6), the other two digits are the group number in that year (for example, 107 is year 1, 207 is year 2).
+    The name is unique only inside a faculty (different faculties can have groups with the same name).
+    The year of study of a student is the first digit of the name of their group. A group name does not change after creation: to move students to the next year, they are moved to another group (US-38).
+14. Everywhere in the application a group is shown in the format "short faculty name-group name", for example "FIT-107".
+15. Passwords that are created or reset for other people are not typed by a person: the system generates a one-time password and sends it to the email of the user.
+    A one-time password has no expiry time. It is considered used only when the user has set their own password.
+    If the user logged in but did not finish changing the password, the one-time password can be used again. Nobody, including ADMIN and OWNER, can see this password.
+    At the first login the user must set their own password by rule 9, and cannot work in the system without it.
+    Exception: the password of the OWNER is set by an environment variable during the initial setup (section 5).
 
 ## 4. User stories
 
-Кожна історія записана за схемою:
-- **Given** — що є на початку (хто користувач і який стан системи);
-- **When** — що користувач робить;
-- **Then** — що має статися в результаті.
+Every story is written in this form:
+- **Given** - what is true at the start (who the user is and what the state of the system is);
+- **When** - what the user does;
+- **Then** - what must happen as a result.
 
-Позначки: ✅ — звичайний успішний сценарій, ⚠️ — виняток або помилка (наприклад, порожній розклад чи конфлікт).
+Marks: ✅ - a normal successful scenario, ⚠️ - an exception or an error (for example, an empty schedule or a conflict).
 
-На кожній сторінці розкладу є випадаючий список «Період» зі значеннями «День» і «Місяць» та поле вибору дати. «День» показує обрану дату, «Місяць» — календарний місяць, до якого належить обрана дата. За замовчуванням стоїть «День» і сьогоднішня дата.
+Every schedule page has a drop-down list "Period" with the values "Day" and "Month", and a date field. "Day" shows the chosen date, "Month" shows the calendar month of the chosen date. By default "Day" and today's date are selected.
 
 ### 4.1 Anonymous user
 
-Анонімний користувач — людина, яка ще не увійшла в систему.
+An anonymous user is a person who is not logged in.
 
-US-1. Реєстрація студента ✅
-- **Given** людина ще не має облікового запису,
-- **When** вона на сторінці реєстрації вводить email, імʼя, прізвище та пароль,
-- **Then** створюється обліковий запис із роллю STUDENT і профіль студента (без підтвердження), а студент бачить повідомлення «Вас ще не додано до групи».
+US-1. Student registration ✅
+- **Given** a person does not have an account yet,
+- **When** the person enters email, first name, last name and password on the registration page,
+- **Then** an account with the role STUDENT and a student profile are created (no confirmation), and the student sees the message "You are not in a group yet".
 
-US-2. Помилки реєстрації ⚠️
-- **Given** людина заповнює форму реєстрації,
-- **When** email уже зайнятий, має неправильний формат або пароль не відповідає правилам,
-- **Then** система показує помилку біля відповідного поля й акаунт не створює.
+US-2. Registration errors ⚠️
+- **Given** a person fills in the registration form,
+- **When** the email is already taken, has a wrong format, or the password does not follow the rules,
+- **Then** the system shows an error near the field and does not create the account.
 
-US-3. Вхід у систему ✅
-- **Given** користувач має активний обліковий запис,
-- **When** він вводить правильні email і пароль,
-- **Then** його перенаправляють на головну сторінку, відповідну до його ролі.
+US-3. Login ✅
+- **Given** a user has an active account,
+- **When** the user enters a correct email and password,
+- **Then** the user is redirected to the home page for their roles, with a menu of all sections allowed for their roles.
 
-US-4. Невдалий вхід ⚠️
-- **Given** користувач вводить неправильний пароль або його обліковий запис деактивовано,
-- **When** він натискає «Увійти»,
-- **Then** система показує загальне повідомлення «Невірний email або пароль» і не розкриває, що саме не так.
+US-4. Failed login ⚠️
+- **Given** a user enters a wrong password, or the account is deactivated,
+- **When** the user clicks "Log in",
+- **Then** the system shows the general message "Wrong email or password" and does not say what exactly is wrong.
 
-US-5. Захист сторінок ⚠️
-- **Given** неавторизований користувач,
-- **When** він відкриває будь-яку сторінку, крім реєстрації та входу,
-- **Then** його перенаправляють на сторінку входу.
+US-5. Page protection ⚠️
+- **Given** a user is not logged in,
+- **When** the user opens any page except registration and login,
+- **Then** the user is redirected to the login page.
+
+US-6. Change interface language ✅
+- **Given** any user, including an anonymous one,
+- **When** the user chooses a language in the language drop-down list on the page ("English" or "Українська"),
+- **Then** all interface texts are shown in the chosen language, the choice is remembered for next visits, and English is selected by default.
 
 ### 4.2 All authenticated users
 
-Ці історії стосуються кожного, хто увійшов у систему, незалежно від ролі.
+These stories are for everyone who is logged in, whatever the role.
 
-US-6. Вихід із системи ✅
-- **Given** авторизований користувач,
-- **When** він натискає «Вийти»,
-- **Then** сесію завершено, його перенаправляють на сторінку входу.
+US-7. Log out ✅
+- **Given** a logged-in user,
+- **When** the user clicks "Log out",
+- **Then** the session ends and the user is redirected to the login page.
 
-US-7. Сторінки відповідно до ролі ✅
-- **Given** користувач авторизований із роллю STUDENT,
-- **When** він відкриває будь-яку сторінку застосунку,
-- **Then** у меню й на сторінках він бачить лише ті розділи, що доступні його ролі, і не бачить сторінок викладача, STAFF чи ADMIN.
+US-8. Pages by role ✅
+- **Given** a user is logged in with the role STUDENT,
+- **When** the user opens any page of the application,
+- **Then** in the menu and on pages the user sees only the sections allowed for their roles, and does not see pages of a teacher, STAFF or ADMIN.
 
-US-8. Недостатньо прав ⚠️
-- **Given** користувач із роллю STUDENT,
-- **When** він вводить в адресному рядку адресу чужої сторінки, наприклад керування заняттями,
-- **Then** система повертає відповідь 403 і показує сторінку «Доступ заборонено».
+US-9. Not enough rights ⚠️
+- **Given** a user with the role STUDENT,
+- **When** the user types in the address bar the address of a page that is not theirs, for example lesson management,
+- **Then** the system returns the response 403 and shows the page "Access denied".
 
-US-9. Зміна пароля ✅
-- **Given** авторизований користувач,
-- **When** він вводить правильний поточний пароль і новий пароль, що відповідає правилам,
-- **Then** пароль змінюється, активні сесії інших пристроїв завершуються.
+US-10. Change password ✅
+- **Given** a logged-in user,
+- **When** the user enters the correct current password and a new password that follows the rules,
+- **Then** the password is changed, and active sessions on other devices end.
 
-US-10. Порожній розклад ⚠️
-- **Given** викладач (або студент) не має занять за обраний період,
-- **When** він переглядає розклад,
-- **Then** система показує повідомлення «На цей період занять немає».
+US-11. Login with a one-time password ✅
+- **Given** a user got a one-time password by email,
+- **When** the user logs in with this password,
+- **Then** the system requires the user to set their own password by rule 9, and other pages are not available until the user does it.
 
-US-11. Скасоване заняття ⚠️
-- **Given** заняття скасоване (`cancelled = true`),
-- **When** його переглядає викладач або студент,
-- **Then** воно відображається позначкою «Скасовано» і не приховується.
+US-12. Used one-time password ⚠️
+- **Given** a user has already set their own password, so the one-time password is considered used,
+- **When** the user tries to log in with it,
+- **Then** the system shows the message "Wrong email or password", and ADMIN can send a new one-time password to the user (password reset).
+
+US-13. Empty schedule ⚠️
+- **Given** a teacher (or a student) has no lessons in the chosen period,
+- **When** the user looks at the schedule,
+- **Then** the system shows the message "No lessons for this period".
+
+US-14. Cancelled lesson ⚠️
+- **Given** a lesson is cancelled (`cancelled = true`),
+- **When** a teacher or a student looks at it,
+- **Then** it is shown with the mark "Cancelled" and is not hidden.
 
 ### 4.3 STUDENT
 
-US-12. Розклад студента ✅
-- **Given** користувач авторизований із роллю STUDENT і належить до групи,
-- **When** він відкриває «Мій розклад» і в списку «Період» обирає «День» або «Місяць»,
-- **Then** бачить заняття своєї групи за обраним періодом; у фільтрі за групою за замовчуванням стоїть його група.
+US-15. Student schedule ✅
+- **Given** a user is logged in with the role STUDENT and belongs to a group,
+- **When** the user opens "My schedule" and chooses "Day" or "Month" in the "Period" list,
+- **Then** the user sees the lessons of their group for the chosen period; in the group filter, the user's own group is selected by default.
 
-US-13. Студент без групи ⚠️
-- **Given** студент не належить до жодної групи,
-- **When** він відкриває розклад,
-- **Then** бачить повідомлення «Вас ще не додано до групи. Зверніться до деканату».
+US-16. Student without a group ⚠️
+- **Given** a student does not belong to any group,
+- **When** the student opens the schedule,
+- **Then** the student sees the message "You are not in a group yet. Contact the dean's office".
 
-US-14. Розклад іншої групи для студента ✅
-- **Given** користувач авторизований із роллю STUDENT,
-- **When** він у фільтрі обирає курс (першу цифру номера групи), іншу групу та в списку «Період» «День» або «Місяць»,
-- **Then** бачить розклад цієї групи (групи в списку підписані короткою назвою факультету, наприклад «ФІТ-107»); розклади викладачів та аудиторій студенту недоступні, а за замовчуванням у фільтрі стоїть його власна група.
+US-17. Schedule of another group for a student ✅
+- **Given** a user is logged in with the role STUDENT,
+- **When** the user chooses in the filter a year of study (the first digit of the group name), another group, and "Day" or "Month" in the "Period" list,
+- **Then** the user sees the schedule of this group (groups in the list are shown with the short faculty name, for example "FIT-107"); schedules of teachers and rooms are not available to the student, and the student's own group is selected in the filter by default.
 
 ### 4.4 TEACHER
 
-US-15. Розклад викладача ✅
-- **Given** користувач авторизований із роллю TEACHER,
-- **When** він відкриває «Мій розклад» і в списку «Період» обирає «День» або «Місяць»,
-- **Then** бачить свої заняття, відсортовані за датою та номером пари, із дисципліною, аудиторією та групами.
+US-18. Teacher schedule ✅
+- **Given** a user is logged in with the role TEACHER,
+- **When** the user opens "My schedule" and chooses "Day" or "Month" in the "Period" list,
+- **Then** the user sees their own lessons, sorted by date and pair number, with subject, room and groups.
 
-US-16. Розклад групи, викладача, аудиторії ✅
-- **Given** користувач авторизований із роллю TEACHER, STAFF або ADMIN,
-- **When** він обирає групу, викладача або аудиторію та в списку «Період» «День» або «Місяць» (групи в списку підписані короткою назвою факультету, наприклад «ФІТ-107»),
-- **Then** бачить відповідний розклад.
+US-19. Schedule of a group, teacher or room ✅
+- **Given** a user is logged in with the role TEACHER, STAFF or ADMIN,
+- **When** the user chooses a group, teacher or room, and "Day" or "Month" in the "Period" list (groups in the list are shown with the short faculty name, for example "FIT-107"),
+- **Then** the user sees the matching schedule.
 
-US-17. Скасування заняття викладачем ✅
-- **Given** існує заняття, яке веде цей викладач (TEACHER), і його дата ще не минула,
-- **When** він його скасовує,
-- **Then** для заняття встановлюється `cancelled = true`, а студенти бачать його зі статусом «Скасовано».
+US-20. Teacher cancels a lesson ✅
+- **Given** there is a lesson taught by this teacher (TEACHER), and its date is not past,
+- **When** the teacher cancels it,
+- **Then** the lesson gets `cancelled = true`, and students see it with the status "Cancelled".
 
-US-18. Скасування чужого заняття ⚠️
-- **Given** існує заняття, яке веде інший викладач,
-- **When** TEACHER намагається його скасувати,
-- **Then** система відмовляє: викладач може скасовувати лише власні заняття.
+US-21. Cancelling someone else's lesson ⚠️
+- **Given** there is a lesson taught by another teacher,
+- **When** a TEACHER tries to cancel it,
+- **Then** the system refuses: a teacher can cancel only their own lessons.
 
 ### 4.5 STAFF
 
-Дозволені дії (✅) з цього розділу доступні й ADMIN, а обмеження (⚠️) стосуються лише STAFF.
+The allowed actions (✅) in this section are also available to ADMIN, and the limits (⚠️) are only for STAFF.
 
-US-19. Створення заняття ✅
-- **Given** користувач із роллю STAFF або ADMIN,
-- **When** він обирає дисципліну, викладача, аудиторію, групи, дату, пару та тип заняття (лекція, практика, лабораторна) й зберігає,
-- **Then** заняття створюється (`cancelled = false`) і зʼявляється в розкладах викладача та груп.
+US-22. Create a lesson ✅
+- **Given** a user with the role STAFF or ADMIN,
+- **When** the user chooses subject, teacher, room, groups, date, pair and lesson type (lecture, practice, lab) and saves,
+- **Then** the lesson is created (`cancelled = false`) and appears in the schedules of the teacher and the groups.
 
-US-20. Створення повторюваних занять ✅
-- **Given** користувач із роллю STAFF або ADMIN створює заняття,
-- **When** він вмикає повторення (щотижня або раз на два тижні) і вказує дату закінчення,
-- **Then** система створює окреме заняття на кожну дату серії, і кожне можна змінити чи скасувати окремо.
+US-23. Create repeated lessons ✅
+- **Given** a user with the role STAFF or ADMIN is creating a lesson,
+- **When** the user turns on repeating (every week or every two weeks) and gives an end date,
+- **Then** the system creates a separate lesson for every date of the series, and each of them can be changed or cancelled separately.
 
-US-21. Конфлікт у серії ⚠️
-- **Given** на одну або кілька дат серії викладач, аудиторія чи група вже зайняті,
-- **When** STAFF або ADMIN зберігає серію,
-- **Then** система не створює жодного заняття й показує список дат, на які є конфлікт.
+US-24. Conflict in a series ⚠️
+- **Given** on one or more dates of the series the teacher, the room or a group is already busy,
+- **When** STAFF or ADMIN saves the series,
+- **Then** the system creates no lessons at all and shows the list of dates with conflicts.
 
-US-22. Конфлікт викладача ⚠️
-- **Given** викладач уже має заняття на цю дату й пару,
-- **When** STAFF або ADMIN намагається створити ще одне,
-- **Then** система відхиляє збереження й вказує, з яким заняттям конфлікт.
+US-25. Teacher conflict ⚠️
+- **Given** a teacher already has a lesson on this date and pair,
+- **When** STAFF or ADMIN tries to create one more,
+- **Then** the system rejects saving and tells which lesson is in conflict.
 
-US-23. Конфлікт аудиторії або групи ⚠️
-- **Given** аудиторія (або група) зайнята на цю дату й пару,
-- **When** STAFF або ADMIN намагається створити заняття,
-- **Then** система відхиляє збереження з поясненням.
+US-26. Room or group conflict ⚠️
+- **Given** a room (or a group) is busy on this date and pair,
+- **When** STAFF or ADMIN tries to create a lesson,
+- **Then** the system rejects saving and explains why.
 
-US-24. Редагування заняття ✅
-- **Given** існує заняття у майбутньому,
-- **When** STAFF або ADMIN змінює дисципліну, викладача, групи, аудиторію, дату, пару або тип заняття,
-- **Then** зміни зберігаються після повторної перевірки конфліктів.
+US-27. Edit a lesson ✅
+- **Given** there is a lesson in the future,
+- **When** STAFF or ADMIN changes the subject, teacher, groups, room, date, pair or lesson type,
+- **Then** the changes are saved after the conflicts are checked again.
 
-US-25. Скасування заняття ✅
-- **Given** існує заняття, дата якого ще не минула,
-- **When** STAFF або ADMIN його скасовує,
-- **Then** для заняття встановлюється `cancelled = true`, слот звільняється для нових занять.
+US-28. Cancel a lesson ✅
+- **Given** there is a lesson whose date is not past,
+- **When** STAFF or ADMIN cancels it,
+- **Then** the lesson gets `cancelled = true`, and its slot is free for new lessons.
 
-US-26. Скасування всієї серії ✅
-- **Given** існує серія повторюваних занять із майбутніми датами,
-- **When** STAFF, ADMIN або викладач скасовує серію (викладач скасовує лише ті заняття серії, які веде сам),
-- **Then** усі майбутні заняття серії (для викладача — лише його власні) отримують `cancelled = true`, а минулі не змінюються.
+US-29. Cancel a whole series ✅
+- **Given** there is a series of repeated lessons with future dates,
+- **When** STAFF, ADMIN or a teacher cancels the series (a teacher cancels only the lessons of the series that they teach themselves),
+- **Then** all future lessons of the series (for a teacher, only their own lessons) get `cancelled = true`, and past lessons do not change.
 
-US-27. Заняття в минулому ⚠️
-- **Given** дата заняття вже минула,
-- **When** STAFF або TEACHER намагається змінити заняття або скасувати його,
-- **Then** система забороняє зміну.
+US-30. Lesson in the past ⚠️
+- **Given** the date of a lesson is already past,
+- **When** STAFF or TEACHER tries to change or cancel it,
+- **Then** the system does not allow the change.
 
-US-28. Створення заняття з минулою датою ⚠️
-- **Given** користувач із роллю STAFF,
-- **When** він намагається створити заняття (чи серію) з датою, що вже минула,
-- **Then** система забороняє збереження; таке заняття може створити лише ADMIN.
+US-31. Create a lesson with a past date ⚠️
+- **Given** a user with the role STAFF,
+- **When** the user tries to create a lesson (or a series) with a date that is already past,
+- **Then** the system does not allow saving; only ADMIN can create such a lesson.
 
-US-29. Перевищення вмістимості ⚠️
-- **Given** сумарна кількість активних студентів груп перевищує вмістимість аудиторії,
-- **When** STAFF або ADMIN зберігає заняття,
-- **Then** система показує попередження «Місць в аудиторії менше, ніж студентів», але заняття зберігається.
+US-32. Room is too small ⚠️
+- **Given** the number of active students in the groups is bigger than the capacity of the room,
+- **When** STAFF or ADMIN saves the lesson,
+- **Then** the system shows the warning "The room has fewer seats than students", but the lesson is saved.
 
-US-30. Створення викладача (окрема форма) ✅
-- **Given** користувач із роллю ADMIN або STAFF,
-- **When** він відкриває окрему форму «Створення викладача» й вводить email, імʼя, прізвище, кафедру та тимчасовий пароль,
-- **Then** створюється обліковий запис із роллю TEACHER і профіль викладача. Роль TEACHER призначається автоматично, її не обирають у формі.
+US-33. Create a teacher (separate form) ✅
+- **Given** a user with the role ADMIN or STAFF,
+- **When** the user opens the separate form "Create teacher" and enters email, first name, last name and department,
+- **Then** an account with the role TEACHER and a teacher profile are created, and the system generates a one-time password and sends it to the teacher's email (rule 15). The role TEACHER is assigned automatically and is not chosen in the form.
 
-US-31. Дубль email ⚠️
-- **Given** користувач із таким email уже існує,
-- **When** ADMIN або STAFF намагається створити ще одного,
-- **Then** система показує помилку валідації.
+US-34. Duplicate email ⚠️
+- **Given** a user with this email already exists,
+- **When** ADMIN or STAFF tries to create one more,
+- **Then** the system shows a validation error.
 
-US-32. STAFF не керує користувачами ⚠️
-- **Given** користувач із роллю STAFF,
-- **When** він відкриває сторінку керування користувачами (зміна ролей, деактивація, створення STAFF і ADMIN),
-- **Then** отримує 403. Єдиний виняток — форма «Створення викладача», вона доступна STAFF.
+US-35. STAFF does not manage users ⚠️
+- **Given** a user with the role STAFF,
+- **When** the user opens the user management page (changing roles, deactivation, creating STAFF and ADMIN),
+- **Then** the user gets 403. The only exception is the form "Create teacher", which is available to STAFF.
 
-US-33. Керування групами та складом ✅
-- **Given** STAFF або ADMIN,
-- **When** він створює групу й додає до неї студентів,
-- **Then** студенти бачать розклад цієї групи.
+US-36. Manage groups and their students ✅
+- **Given** STAFF or ADMIN,
+- **When** the user creates a group and adds students to it,
+- **Then** the students see the schedule of this group.
 
-US-34. Переведення студента ✅
-- **Given** студент належить до групи А,
-- **When** STAFF або ADMIN переводить його до групи Б,
-- **Then** розклад студента змінюється на розклад групи Б, а історія занять групи А не змінюється.
+US-37. Move a student ✅
+- **Given** a student belongs to group A,
+- **When** STAFF or ADMIN moves the student to group B,
+- **Then** the schedule of the student changes to the schedule of group B, and the lesson history of group A does not change.
 
-US-35. Переведення групи на наступний курс ✅
-- **Given** номер групи починається з цифри менше 6 (наприклад, 107),
-- **When** STAFF або ADMIN переводить групу на наступний курс (номер 107 стає 207),
-- **Then** усі студенти групи автоматично опиняються на наступному курсі; якщо на цьому факультеті вже є група з новим номером, система відмовляє; для групи 6-го курсу переведення недоступне.
+US-38. Move the students of a group to the next year ✅
+- **Given** there is group A (for example, 107) and group B of the same faculty whose first digit is one more (for example, 208),
+- **When** STAFF or ADMIN moves all students of group A to group B,
+- **Then** all active students of group A move to group B, the names of both groups do not change, and the past lessons of group A stay with it in the history; if group B is not from the next year or is from another faculty, the system refuses.
 
-US-36. Випуск студентів ✅
-- **Given** студенти групи закінчили навчання,
-- **When** STAFF або ADMIN деактивує цих студентів,
-- **Then** вони більше не можуть входити, їхні заняття лишаються в історії, а група зникає зі списків вибору розкладу, коли в ній не лишається активних студентів.
-
-US-37. Створення та зміна довідників ✅
-- **Given** STAFF або ADMIN,
-- **When** він створює або змінює факультет, кафедру, дисципліну, аудиторію чи пари,
-- **Then** зміни доступні в усіх формах вибору.
+US-39. Create and change reference data ✅
+- **Given** STAFF or ADMIN,
+- **When** the user creates or changes a faculty, department, subject, room or pair,
+- **Then** the changes are available in all selection forms.
 
 ### 4.6 ADMIN
 
-ADMIN може все, що STAFF (розділ 4.5), і додатково:
+ADMIN can do everything STAFF can do (section 4.5), and also:
 
-US-38. Редагування минулого заняття адміном ✅
-- **Given** дата заняття вже минула,
-- **When** ADMIN змінює заняття або скасовує його,
-- **Then** зміни зберігаються після перевірки конфліктів.
+US-40. Add and remove roles ✅
+- **Given** a user with the role ADMIN,
+- **When** the user adds the role STAFF, STUDENT or ADMIN to a user, or removes such a role (for example, adds STAFF to a teacher),
+- **Then** the rights of the user change at the next login and the menu matches all their roles; when the role STUDENT is removed, the student profile is not deleted but kept for history (if the role is added again, the profile is restored).
 
-US-39. Створення STAFF і ADMIN ✅
-- **Given** користувач із роллю ADMIN,
-- **When** він створює обліковий запис із роллю STAFF або ADMIN,
-- **Then** акаунт створюється; STAFF такого права не має.
+US-41. Add the role TEACHER ✅
+- **Given** there is a user without the roles STUDENT and TEACHER (for example, STAFF),
+- **When** ADMIN adds the role TEACHER and gives a department,
+- **Then** TEACHER is added to the existing roles and a teacher profile with this department is created; without a department the role is not added.
 
-US-40. Деактивація користувача ✅
-- **Given** існує активний користувач без ролі ADMIN,
-- **When** ADMIN його деактивує,
-- **Then** користувач і його профіль студента чи викладача деактивуються, він більше не може входити, його історичні заняття зберігаються.
+US-42. Add the role TEACHER to a student ⚠️
+- **Given** a user has the role STUDENT,
+- **When** ADMIN tries to add the role TEACHER to this user,
+- **Then** the system refuses and suggests creating a new account for the teacher with the form "Create teacher".
 
-US-41. Деактивація викладача з майбутніми заняттями ⚠️
-- **Given** у викладача є майбутні заняття,
-- **When** ADMIN намагається його деактивувати,
-- **Then** система відмовляє й пропонує спершу передати ці заняття іншому викладачу.
+US-43. Remove the role TEACHER ⚠️
+- **Given** a teacher has future lessons,
+- **When** ADMIN tries to remove the role TEACHER from this teacher,
+- **Then** the system refuses and suggests giving these lessons to another teacher first.
 
-US-42. Зміна ролі користувача ✅
-- **Given** користувач із роллю ADMIN,
-- **When** він змінює роль іншого користувача на STAFF або STUDENT (наприклад, зі STUDENT на STAFF),
-- **Then** стара роль замінюється новою, права користувача змінюються при наступному вході, меню відповідає новій ролі; профіль студента при цьому видаляється, а профіль викладача зберігається для історії занять.
+US-44. Admin edits a past lesson ✅
+- **Given** the date of a lesson is already past,
+- **When** ADMIN changes or cancels the lesson,
+- **Then** the changes are saved after the conflicts are checked.
 
-US-43. Зміна ролі на TEACHER ✅
-- **Given** існує користувач із роллю STUDENT або STAFF,
-- **When** ADMIN змінює його роль на TEACHER і вказує кафедру,
-- **Then** роль замінюється на TEACHER і створюється профіль викладача з цією кафедрою; без вказаної кафедри роль не змінюється.
+US-45. Create STAFF and ADMIN ✅
+- **Given** a user with the role ADMIN,
+- **When** the user creates an account with the role STAFF or ADMIN,
+- **Then** the account is created, and the system generates a one-time password and sends it to the email of the new user (rule 15); STAFF does not have this right.
 
-US-44. Змінити роль викладача ⚠️
-- **Given** у викладача є майбутні заняття,
-- **When** ADMIN намагається змінити його роль на іншу,
-- **Then** система відмовляє й пропонує спершу передати ці заняття іншому викладачу.
+US-46. Deactivate a user ✅
+- **Given** there is an active user who is not the OWNER and is not the ADMIN themselves,
+- **When** ADMIN deactivates this user,
+- **Then** the user gets `active = false`, cannot log in any more, and their past lessons are kept.
 
-US-45. Деактивація ADMIN ⚠️
-- **Given** користувач із роллю ADMIN,
-- **When** він намагається деактивувати себе або іншого користувача з роллю ADMIN,
-- **Then** система відмовляє: користувача з роллю ADMIN деактивувати не можна.
+US-47. Activate a user again ✅
+- **Given** there is a deactivated user,
+- **When** ADMIN or OWNER activates the user,
+- **Then** the user gets `active = true` and can log in again; the profile, the group and the lessons stay as they were.
 
-US-46. Зміна даних користувача адміном ✅
-- **Given** користувач із роллю ADMIN і існує користувач із помилкою в даних,
-- **When** ADMIN змінює його імʼя, прізвище, email або задає новий пароль,
-- **Then** зміни зберігаються після перевірки email (унікальність і формат, правило 5) та пароля (правило 9).
+US-48. Graduation of students ✅
+- **Given** the students of a group have finished their studies,
+- **When** ADMIN or OWNER deactivates these students (STAFF cannot do it),
+- **Then** they cannot log in any more, their lessons stay in the history, and the group disappears from the schedule selection lists when it has no active students left.
 
-US-47. Видалення запису, на який є посилання ⚠️
-- **Given** на групу, дисципліну, аудиторію, кафедру чи факультет є посилання з інших записів (заняття, студенти, викладачі, дисципліни),
-- **When** ADMIN намагається видалити їх,
-- **Then** система відмовляє й пояснює, що спочатку треба прибрати посилання.
+US-49. Deactivate a teacher with future lessons ⚠️
+- **Given** a teacher has future lessons,
+- **When** ADMIN tries to deactivate this teacher,
+- **Then** the system refuses and suggests giving these lessons to another teacher first.
 
-US-48. Видалення запису без посилань ✅
-- **Given** на групу, дисципліну, аудиторію, кафедру чи факультет більше ніде немає посилань,
-- **When** ADMIN їх видаляє,
-- **Then** запис видаляється; STAFF такого права не має.
+US-50. Admin changes user data ✅
+- **Given** a user with the role ADMIN, and there is a user with a mistake in their data,
+- **When** ADMIN changes first name, last name or email of this user,
+- **Then** the changes are saved after the email is checked (unique and correct format, rule 5).
+
+US-51. Admin resets a password ✅
+- **Given** a user with the role ADMIN, and there is a user who forgot their password,
+- **When** ADMIN clicks "Reset password" next to this user,
+- **Then** the system generates a one-time password and sends it to the email of the user (rule 15), the old password stops working, and ADMIN does not see the new password.
+
+US-52. Delete a record that is referenced ⚠️
+- **Given** other records refer to a group, subject, room, department or faculty (lessons, students, teachers, subjects),
+- **When** ADMIN tries to delete it,
+- **Then** the system refuses and explains that the references must be removed first. A convenient mass re-assigning of links (group changes) will need a separate feature, which does not exist yet.
+
+US-53. Delete a record without references ✅
+- **Given** nothing refers to a group, subject, room, department or faculty,
+- **When** ADMIN deletes it,
+- **Then** the record is deleted; STAFF does not have this right.
+
+### 4.7 OWNER
+
+OWNER can do everything ADMIN can do (section 4.6). Special rules:
+
+US-54. Owner deactivates users ✅
+- **Given** a user with the role OWNER,
+- **When** the OWNER deactivates any other user, including an ADMIN,
+- **Then** this user cannot log in any more, and their data and actions stay in the history.
+
+US-55. Owner protection ⚠️
+- **Given** a user with the role STAFF, ADMIN or OWNER,
+- **When** the user tries to deactivate a user with the role OWNER, or to change their roles or data (first name, last name, email),
+- **Then** the system refuses: the OWNER cannot be deactivated or changed.
+
+US-56. Self-deactivation ⚠️
+- **Given** a logged-in user,
+- **When** the user tries to deactivate their own account,
+- **Then** the system refuses: nobody can deactivate themselves.
 
 ## 5. Tech stack & constraints
 
 - Java 25 (LTS)
 - Spring Boot 4.x
-- Spring MVC + Thymeleaf (серверний рендеринг, без SPA)
+- Spring MVC + Thymeleaf (server-side rendering, no SPA)
 - Spring Data JPA (Hibernate)
-- Spring Security, форма входу, паролі в BCrypt, CSRF увімкнений
-- Flyway (схему змінюють лише міграції, `ddl-auto=validate`)
-- PostgreSQL, запуск через Docker Compose
+- Spring Security, login form, BCrypt passwords, CSRF enabled
+- Flyway (the schema is changed only by migrations, `ddl-auto=validate`)
+- PostgreSQL, started with Docker Compose
 - Bootstrap 5
 - Maven
-- JUnit 5, Spring Boot Test; інтеграційні тести на тій самій PostgreSQL через Testcontainers (H2 не використовується)
+- JUnit 5, Spring Boot Test; integration tests run on the same PostgreSQL with Testcontainers (H2 is not used)
 
-Обмеження:
-- Мова інтерфейсу — українська; дати у форматі `дд.мм.рррр`, 24-годинний час.
-- Часова зона — одна (`Europe/Kyiv`), зберігання `LocalDate` / `LocalTime`.
-- Архітектура: `controller → service → repository`; сутності не повертаються з контролерів напряму, лише DTO.
-- Секрети (паролі БД, ключі) не зберігаються в репозиторії; конфігурація через змінні середовища.
-- Валідація вводу на сервері (Bean Validation) обовʼязкова.
-- Початкові дані (перший ADMIN, сітка пар) створюються міграцією Flyway. Email і пароль першого ADMIN беруться зі змінних середовища, а не з коду чи репозиторію.
-- Орієнтовне навантаження: до кількох тисяч користувачів, без вимог до горизонтального масштабування.
+Constraints:
+- Internationalization (i18n): all interface texts (labels, menus, error and warning messages) come from message files. There are no hard-coded texts in code or templates.
+  Two languages are supported: English (default) and Ukrainian; the language is chosen in a drop-down list.
+  Data that users type (names of faculties, subjects, people, etc.) is not translated.
+- Architecture: `controller → service → repository`; entities are not returned from controllers directly, only DTOs.
+- Secrets (database passwords, keys) are not stored in the repository; configuration is done with environment variables.
+- Server-side input validation (Bean Validation) is required.
+- Emails with one-time passwords are sent through SMTP; for development, a test mail server runs in Docker Compose.
+- Initial data (OWNER, the pair grid) is created by a Flyway migration. The email and the password of the OWNER come from environment variables, not from code or the repository.
 
 ## 6. Out of scope
 
-- Закриття аудиторії на ремонт чи інші блокування: окремої функції немає, STAFF або викладач просто скасовують заняття вручну.
-- Відновлення пароля через email.
-- Оцінки, журнал відвідуваності, домашні завдання, екзамени, залікові відомості.
-- Складні правила повторення (окремі дні тижня, винятки на свята) і зміна всієї серії одразу: серію можна лише створити й скасувати, а змінювати заняття по одному.
-- Імпорт/експорт (Excel, iCal, PDF), інтеграції з Google Calendar.
-- Сповіщення (email, push, месенджери).
-- Кілька університетів, кілька кампусів і часових зон.
-- Багатомовний інтерфейс.
-- REST API для зовнішніх клієнтів і мобільний застосунок.
-- Вхід через зовнішніх провайдерів (SSO, OAuth).
+- Closing a room for repair or other blocking: there is no special feature. It is planned to do this when needed with group changes or by manual editing.
+- Password recovery by email.
+- Grades, attendance journal, homework, exams, exam sheets.
+- Complex repeat rules (single weekdays, holiday exceptions) and changing a whole series at once: a series can only be created and cancelled, and lessons are changed one by one.
+- Import/export (Excel, iCal, PDF), integrations with Google Calendar.
+- Notifications about schedule changes (email, push, messengers). Email is used only to send one-time passwords.
+- Several universities, several campuses and several time zones.
+- Login with external providers (SSO, OAuth).
 
 ## 7. Open questions
 
-Відкритих питань немає.
+There are no open questions.

@@ -1,40 +1,13 @@
 # University Schedule App
 
-Вебзастосунок для ведення розкладу занять університету. 
-Основна функція: студенти та викладачі переглядають свій розклад на день або на місяць, 
-а співробітники деканату складають розклад із автоматичною перевіркою конфліктів (викладач, аудиторія, група).
+A web application for managing the lesson schedule of a university.
+The main feature: students and teachers see their schedule for a day or for a month,
+and dean's office employees make the schedule with automatic conflict checks (teacher, room, group).
 
-## Статус
+## Status
 
-Зараз у репозиторії лише специфікація продукту. Коду ще немає: наступні завдання серії реалізують її частинами.
+At the moment the repository has only the product specification. There is no code yet.
 
-Єдине джерело правди для всього проєкту: **[SPEC.md](SPEC.md)**. Якщо реалізація розходиться зі специфікацією, спершу оновлюється SPEC.md.
+## Documentation
 
-## Що описано в SPEC.md
-
-1. Огляд продукту.
-2. Ролі: ADMIN, STAFF, TEACHER, STUDENT та анонімний користувач, їхні можливості.
-3. Доменна модель: сутності, атрибути, зв'язки, діаграма класів Mermaid, бізнес-правила.
-4. User stories, згруповані по ролях (Given / When / Then).
-5. Технічний стек та обмеження.
-6. Що свідомо не робимо (Out of scope).
-
-## Технічний стек
-
-- Java 25 (LTS)
-- Spring Boot 4.x
-- Spring MVC + Thymeleaf
-- Spring Data JPA
-- Spring Security
-- Flyway
-- PostgreSQL (Docker Compose)
-- Bootstrap 5
-- Maven
-
-## Ролі коротко
-
-- **ADMIN** — повний доступ: користувачі, ролі, довідники, групи, заняття, видалення.
-- **STAFF** — співробітник деканату: складає розклад, керує довідниками, групами та студентами, створює викладачів.
-- **TEACHER** — переглядає розклад, скасовує власні заняття.
-- **STUDENT** — переглядає розклад своєї групи (та інших груп).
-- **Анонімний користувач** — бачить лише сторінки реєстрації та входу.
+- [SPEC.md](SPEC.md) - product specification: roles, domain model, user stories, tech stack, constraints.
