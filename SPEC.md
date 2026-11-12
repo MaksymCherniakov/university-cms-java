@@ -4,10 +4,12 @@
 
 University Schedule App is a web application for managing the lesson schedule of a university.
 
-Problem. Today the schedule is made by hand (tables, messengers). This causes conflicts: a teacher or a room is booked for two lessons at the same time, and students do not know the current schedule.
+Problem. Today the schedule is made by hand (tables, messengers). This causes conflicts: a teacher or a room is booked
+for two lessons at the same time, and students do not know the current schedule.
 
 Users:
-- OWNER - the owner of the system. There is only one OWNER. The OWNER has the same rights as ADMIN, but cannot be deactivated or changed.
+- OWNER - the owner of the system. There is only one OWNER. The OWNER has the same rights as ADMIN, but cannot be
+  deactivated or changed.
 - ADMIN - the administrator of the system.
 - STAFF - dean's office employees.
 - TEACHER - teachers.
@@ -15,8 +17,10 @@ Users:
 
 Value:
 - STAFF makes the schedule, and the system does not allow conflicting lessons.
-- TEACHER sees their own schedule: all lessons they teach, for a chosen day or calendar month, with subject, groups, room, pair and time. Cancelled lessons are marked.
-- STUDENT sees the schedule of their group for a chosen day or calendar month, with subject, teacher, room, pair and time.
+- TEACHER sees their own schedule: all lessons they teach, for a chosen day or calendar month, with subject, groups,
+  room, pair and time. Cancelled lessons are marked.
+- STUDENT sees the schedule of their group for a chosen day or calendar month, with subject, teacher, room, pair and
+  time.
 - The student's own group is open by default, but the student can also look at the schedule of other groups.
 - ADMIN manages user accounts and reference data.
 
@@ -30,16 +34,20 @@ Key features:
 
 ## 2. Roles
 
-There are five roles: OWNER, ADMIN, STAFF, TEACHER and STUDENT. A user can have several roles at the same time (for example, TEACHER and STAFF). In this case the rights of all roles are added together.
-If a user has the role ADMIN or OWNER, the user gets access to everything, no matter what other roles they have. Roles are stored in the table `Role`, but this table only has the names of the roles.
+There are five roles: OWNER, ADMIN, STAFF, TEACHER and STUDENT. A user can have several roles at the same time (for
+example, TEACHER and STAFF). In this case the rights of all roles are added together.
+If a user has the role ADMIN or OWNER, the user gets access to everything, no matter what other roles they have. Roles
+are stored in the table `Role`, but this table only has the names of the roles.
 The rights of each role are defined in the application code. So a new role does nothing until the code is changed.
-A user sees only the pages that are allowed for their roles. A user who is not logged in sees only the registration and login pages.
+A user sees only the pages that are allowed for their roles. A user who is not logged in sees only the registration and
+login pages.
 
 Who creates accounts:
 - a student registers by themselves and gets the role STUDENT;
 - only ADMIN or OWNER has access to the form "Create teacher".
 
-Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not logged in":
+Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not
+logged in":
 - sees only the registration and login pages;
 - can register as a student or log in;
 - does not see any schedule or other data;
@@ -48,23 +56,29 @@ Anonymous user is a person who is not logged in. It is not a record in the table
 OWNER is the owner of the system. The OWNER has the same rights as ADMIN, and also:
 - there can be only one OWNER in the system;
 - can deactivate any user except themselves;
-- cannot be deactivated, and nobody changes their roles and data (first name, last name, email); the OWNER changes their own password by themselves, like everyone;
+- cannot be deactivated, and nobody changes their roles and data (first name, last name, email); the OWNER changes their
+  own password by themselves, like everyone;
 - the OWNER account is created only by the initial migration (section 5);
 - the role OWNER cannot be created, assigned or removed in the application;
 - can edit past lessons;
-- can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers, subjects, etc.); otherwise deleting is not possible.
+- can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers,
+  subjects, etc.); otherwise deleting is not possible.
 
 ADMIN is the administrator of the system and has full rights:
-- creates users; together with the OWNER, is the only one who adds and removes roles; deactivates any users except the OWNER and themselves, and activates them again;
-- changes data of any user: first name, last name, email; and resets the password of a user (the system generates a one-time password itself and sends it to the user's email), ADMIN does not enter or see the password;
+- creates users; together with the OWNER, is the only one who adds and removes roles; deactivates any users except the
+  OWNER and themselves, and activates them again;
+- changes data of any user: first name, last name, email; and resets the password of a user (the system generates a
+  one-time password itself and sends it to the user's email), ADMIN does not enter or see the password;
 - manages reference data, groups and lessons in the same way as STAFF;
 - can edit past lessons;
-- can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers, subjects, etc.); otherwise deleting is not possible.
+- can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers,
+  subjects, etc.); otherwise deleting is not possible.
 
 STAFF is a dean's office employee who makes the schedule:
 - sees the schedule of any group, teacher or room;
 - creates, changes and cancels lessons and series of repeated lessons;
-- manages reference data (faculties, departments, subjects, rooms, pairs) and groups; adds students to groups and moves them;
+- manages reference data (faculties, departments, subjects, rooms, pairs) and groups; adds students to groups and moves
+  them;
 - does not edit past lessons.
 
 TEACHER is a teacher:
@@ -105,7 +119,8 @@ Department  // department
 Subject     // school subject (what the task calls a "course")
   id, name, code, department
 
-Group       // student group; the name has three digits: the first digit is the year of study, the other two are the group number in that year (e.g. 107 is year 1, 207 is year 2)
+Group       // student group; the name has three digits: the first digit is the year of study, the other two are the
+            // group number in that year (e.g. 107 is year 1, 207 is year 2)
   id, name (three digits, unique inside a faculty), faculty
 
 Room        // room
@@ -123,19 +138,35 @@ Lesson      // one lesson
 
 ### 3.2 Modeling decisions
 
-- User and profiles. There is one account: `User`. Student and teacher are separate profiles that refer to `User`. Common data (name, email) is stored only in `User`.
-- Schedule. There is no separate "schedule" entity. A schedule is just a list of lessons for a period, for a teacher, a group or a room.
+- User and profiles. There is one account: `User`. Student and teacher are separate profiles that refer to `User`.
+  Common data (name, email) is stored only in `User`.
+- Schedule. There is no separate "schedule" entity. A schedule is just a list of lessons for a period, for a teacher, a
+  group or a room.
 - Time. A lesson has a date and a pair number (`TimeSlot`). The times of the pairs are set in one place.
-- Groups in a lesson. One lesson can be for several groups (for example, a lecture). A student sees the lessons of their group.
-- Students and lessons. A student does not choose which pairs to attend: all lessons are assigned to groups, and every student of a group attends all lessons of their group. There is no direct link "student - subject" or "student - lesson".
+- Groups in a lesson. One lesson can be for several groups (for example, a lecture). A student sees the lessons of their
+  group.
+- Students and lessons. A student does not choose which pairs to attend: all lessons are assigned to groups, and every
+  student of a group attends all lessons of their group. There is no direct link "student - subject" or "student -
+  lesson".
 - Student's group. A student belongs to at most one group.
-- Groups and faculties. A group belongs to a faculty, not to a department. Group names are unique only inside a faculty, so "107" can exist in many faculties. They are told apart by the short name of the faculty ("FIT-107").
-- Group without students. A group can exist without students, for example right after it was created, before students are added.
-- Student and teacher without an account. A student or teacher profile is always linked to exactly one `User` account and cannot exist without it. The profile is created together with the account. Profiles are not deleted when a role is removed, they are kept for history.
-- Subjects and teachers. There is no link "subject - teacher": STAFF assigns lessons, and any teacher can teach any subject. A subject can exist without a teacher (while there are no lessons), and a teacher can exist without lessons.
-- Required lesson fields. A lesson always has a subject, a teacher, a room, a pair (`TimeSlot`), a date, a type and at least one group. A lesson has exactly one teacher. The link to a series is optional, and `cancelled` is `false` by default.
-- Terms. What the task calls a "course" (a school subject) is called `Subject` in this document. The words "year of study" mean the year of a group (the first digit of its name).
-- Deleting. A record can be deleted only if nothing else refers to it (for example, a group has no students and no lessons, a department has no teachers and no subjects). Otherwise it cannot be deleted. To avoid changing links one by one by hand, a separate feature for group changes (mass re-assigning of links) will need to be implemented later. It is not in this specification yet.
+- Groups and faculties. A group belongs to a faculty, not to a department. Group names are unique only inside a faculty,
+  so "107" can exist in many faculties. They are told apart by the short name of the faculty ("FIT-107").
+- Group without students. A group can exist without students, for example right after it was created, before students
+  are added.
+- Student and teacher without an account. A student or teacher profile is always linked to exactly one `User` account
+  and cannot exist without it. The profile is created together with the account. Profiles are not deleted when a role is
+  removed, they are kept for history.
+- Subjects and teachers. There is no link "subject - teacher": STAFF assigns lessons, and any teacher can teach any
+  subject. A subject can exist without a teacher (while there are no lessons), and a teacher can exist without lessons.
+- Required lesson fields. A lesson always has a subject, a teacher, a room, a pair (`TimeSlot`), a date, a type and at
+  least one group. A lesson has exactly one teacher. The link to a series is optional, and `cancelled` is `false` by
+  default.
+- Terms. What the task calls a "course" (a school subject) is called `Subject` in this document. The words "year of
+  study" mean the year of a group (the first digit of its name).
+- Deleting. A record can be deleted only if nothing else refers to it (for example, a group has no students and no
+  lessons, a department has no teachers and no subjects). Otherwise it cannot be deleted. To avoid changing links one by
+  one by hand, a separate feature for group changes (mass re-assigning of links) will need to be implemented later. It
+  is not in this specification yet.
 - Links in both directions. A group knows its students, and a student knows their group.
 
 ### 3.3 Mermaid diagram
@@ -230,31 +261,49 @@ classDiagram
 1. A teacher cannot teach two lessons at the same time: on one day, a teacher cannot have two lessons in the same pair.
 2. A room cannot have two different lessons at the same time: on one day, in the same pair.
 3. A group cannot have two different lessons at the same time: on one day, in the same pair.
-4. The room must have at least as many seats as there are active students in the groups of the lesson (deactivated students are not counted).
+4. The room must have at least as many seats as there are active students in the groups of the lesson (deactivated
+   students are not counted).
    If there are not enough seats, the system only shows a warning, and the lesson can still be saved.
-5. The email of a user is unique and must be valid (correct email format, for example `name@example.com`). The password is stored only as a hash.
-6. A cancelled lesson (`cancelled = true`) is not deleted and stays in the history. For rules 1-3 it does not count, so its pair is free.
-7. Only ADMIN or OWNER can create, change and cancel lessons with a past date. For other roles, past lessons are read-only.
-   A lesson is past if its date is earlier than today. A lesson today is still not past, even if its time has already gone.
-8. There is a break (`breakMinutes`) of 10 to 25 minutes between pairs. The next pair starts not earlier than the end of the previous pair plus the break.
-9. A password must have at least 8 characters, at least one letter and at least one digit. This rule works when a user registers and when a user changes their own password.
-10. A user can have several roles, and their rights are added together. If one of the roles is ADMIN or OWNER, the user has access to everything, no matter what other roles they have.
+5. The email of a user is unique and must be valid (correct email format, for example `name@example.com`). The password
+   is stored only as a hash.
+6. A cancelled lesson (`cancelled = true`) is not deleted and stays in the history. For rules 1-3 it does not count, so
+   its pair is free.
+7. Only ADMIN or OWNER can create, change and cancel lessons with a past date. For other roles, past lessons are
+   read-only.
+   A lesson is past if its date is earlier than today. A lesson today is still not past, even if its time has already
+   gone.
+8. There is a break (`breakMinutes`) of 10 to 25 minutes between pairs. The next pair starts not earlier than the end of
+   the previous pair plus the break.
+9. A password must have at least 8 characters, at least one letter and at least one digit. This rule works when a user
+   registers and when a user changes their own password.
+10. A user can have several roles, and their rights are added together. If one of the roles is ADMIN or OWNER, the user
+    has access to everything, no matter what other roles they have.
     The role ADMIN can be added to a user only by someone who already has the role ADMIN, or by the OWNER.
-    The role OWNER is created only by the initial migration, it belongs to exactly one user, and it is not assigned or removed in the application.
-11. Only users can be deactivated. A user with the role OWNER cannot be deactivated. All other users can be deactivated by ADMIN or OWNER.
-    Nobody can deactivate themselves. A teacher with future lessons cannot be deactivated until these lessons are given to another teacher.
-    Other records (groups, subjects, rooms, etc.) are not deactivated. The state "active" is stored only in `User.active`, and is changed only there; student and teacher profiles have no state of their own.
-    A deactivated user cannot log in and is not offered in selection forms, for example is not assigned to new lessons. The user stays in already created lessons and in the history.
+    The role OWNER is created only by the initial migration, it belongs to exactly one user, and it is not assigned or
+    removed in the application.
+11. Only users can be deactivated. A user with the role OWNER cannot be deactivated. All other users can be deactivated
+    by ADMIN or OWNER.
+    Nobody can deactivate themselves. A teacher with future lessons cannot be deactivated until these lessons are given
+    to another teacher.
+    Other records (groups, subjects, rooms, etc.) are not deactivated. The state "active" is stored only in
+    `User.active`, and is changed only there; student and teacher profiles have no state of their own.
+    A deactivated user cannot log in and is not offered in selection forms, for example is not assigned to new lessons.
+    The user stays in already created lessons and in the history.
 12. In the filters of the schedule view, only groups that have at least one active student are shown.
-    An active student is a student whose user has `active = true`; the role is not checked, and the profile and the group stay for history.
+    An active student is a student whose user has `active = true`; the role is not checked, and the profile and the
+    group stay for history.
     All other groups (for example, after graduation) are not offered there, but their lessons stay in the history.
-13. A group name has three digits: the first digit is the year of study (1-6), the other two digits are the group number in that year (for example, 107 is year 1, 207 is year 2).
+13. A group name has three digits: the first digit is the year of study (1-6), the other two digits are the group number
+    in that year (for example, 107 is year 1, 207 is year 2).
     The name is unique only inside a faculty (different faculties can have groups with the same name).
-    The year of study of a student is the first digit of the name of their group. A group name does not change after creation: to move students to the next year, they are moved to another group (US-38).
+    The year of study of a student is the first digit of the name of their group. A group name does not change after
+    creation: to move students to the next year, they are moved to another group (US-38).
 14. Everywhere in the application a group is shown in the format "short faculty name-group name", for example "FIT-107".
-15. Passwords that are created or reset for other people are not typed by a person: the system generates a one-time password and sends it to the email of the user.
+15. Passwords that are created or reset for other people are not typed by a person: the system generates a one-time
+    password and sends it to the email of the user.
     A one-time password has no expiry time. It is considered used only when the user has set their own password.
-    If the user logged in but did not finish changing the password, the one-time password can be used again. Nobody, including ADMIN and OWNER, can see this password.
+    If the user logged in but did not finish changing the password, the one-time password can be used again. Nobody,
+    including ADMIN and OWNER, can see this password.
     At the first login the user must set their own password by rule 9, and cannot work in the system without it.
     Exception: the password of the OWNER is set by an environment variable during the initial setup (section 5).
 
@@ -267,7 +316,8 @@ Every story is written in this form:
 
 Marks: ✅ - a normal successful scenario, ⚠️ - an exception or an error (for example, an empty schedule or a conflict).
 
-Every schedule page has a drop-down list "Period" with the values "Day" and "Month", and a date field. "Day" shows the chosen date, "Month" shows the calendar month of the chosen date. By default "Day" and today's date are selected.
+Every schedule page has a drop-down list "Period" with the values "Day" and "Month", and a date field. "Day" shows the
+chosen date, "Month" shows the calendar month of the chosen date. By default "Day" and today's date are selected.
 
 ### 4.1 Anonymous user
 
@@ -276,7 +326,8 @@ An anonymous user is a person who is not logged in.
 US-1. Student registration ✅
 - **Given** a person does not have an account yet,
 - **When** the person enters email, first name, last name and password on the registration page,
-- **Then** an account with the role STUDENT and a student profile are created (no confirmation), and the student sees the message "You are not in a group yet".
+- **Then** an account with the role STUDENT and a student profile are created (no confirmation), and the student sees
+  the message "You are not in a group yet".
 
 US-2. Registration errors ⚠️
 - **Given** a person fills in the registration form,
@@ -301,7 +352,8 @@ US-5. Page protection ⚠️
 US-6. Change interface language ✅
 - **Given** any user, including an anonymous one,
 - **When** the user chooses a language in the language drop-down list on the page ("English" or "Українська"),
-- **Then** all interface texts are shown in the chosen language, the choice is remembered for next visits, and English is selected by default.
+- **Then** all interface texts are shown in the chosen language, the choice is remembered for next visits, and English
+  is selected by default.
 
 ### 4.2 All authenticated users
 
@@ -315,7 +367,8 @@ US-7. Log out ✅
 US-8. Pages by role ✅
 - **Given** a user is logged in with the role STUDENT,
 - **When** the user opens any page of the application,
-- **Then** in the menu and on pages the user sees only the sections allowed for their roles, and does not see pages of a teacher, STAFF or ADMIN.
+- **Then** in the menu and on pages the user sees only the sections allowed for their roles, and does not see pages of a
+  teacher, STAFF or ADMIN.
 
 US-9. Not enough rights ⚠️
 - **Given** a user with the role STUDENT,
@@ -330,12 +383,14 @@ US-10. Change password ✅
 US-11. Login with a one-time password ✅
 - **Given** a user got a one-time password by email,
 - **When** the user logs in with this password,
-- **Then** the system requires the user to set their own password by rule 9, and other pages are not available until the user does it.
+- **Then** the system requires the user to set their own password by rule 9, and other pages are not available until the
+  user does it.
 
 US-12. Used one-time password ⚠️
 - **Given** a user has already set their own password, so the one-time password is considered used,
 - **When** the user tries to log in with it,
-- **Then** the system shows the message "Wrong email or password", and ADMIN can send a new one-time password to the user (password reset).
+- **Then** the system shows the message "Wrong email or password", and ADMIN can send a new one-time password to the
+  user (password reset).
 
 US-13. Empty schedule ⚠️
 - **Given** a teacher (or a student) has no lessons in the chosen period,
@@ -352,7 +407,8 @@ US-14. Cancelled lesson ⚠️
 US-15. Student schedule ✅
 - **Given** a user is logged in with the role STUDENT and belongs to a group,
 - **When** the user opens "My schedule" and chooses "Day" or "Month" in the "Period" list,
-- **Then** the user sees the lessons of their group for the chosen period; in the group filter, the user's own group is selected by default.
+- **Then** the user sees the lessons of their group for the chosen period; in the group filter, the user's own group is
+  selected by default.
 
 US-16. Student without a group ⚠️
 - **Given** a student does not belong to any group,
@@ -361,8 +417,11 @@ US-16. Student without a group ⚠️
 
 US-17. Schedule of another group for a student ✅
 - **Given** a user is logged in with the role STUDENT,
-- **When** the user chooses in the filter a year of study (the first digit of the group name), another group, and "Day" or "Month" in the "Period" list,
-- **Then** the user sees the schedule of this group (groups in the list are shown with the short faculty name, for example "FIT-107"); schedules of teachers and rooms are not available to the student, and the student's own group is selected in the filter by default.
+- **When** the user chooses in the filter a year of study (the first digit of the group name), another group, and "Day"
+  or "Month" in the "Period" list,
+- **Then** the user sees the schedule of this group (groups in the list are shown with the short faculty name, for
+  example "FIT-107"); schedules of teachers and rooms are not available to the student, and the student's own group is
+  selected in the filter by default.
 
 ### 4.4 TEACHER
 
@@ -373,7 +432,8 @@ US-18. Teacher schedule ✅
 
 US-19. Schedule of a group, teacher or room ✅
 - **Given** a user is logged in with the role TEACHER, STAFF or ADMIN,
-- **When** the user chooses a group, teacher or room, and "Day" or "Month" in the "Period" list (groups in the list are shown with the short faculty name, for example "FIT-107"),
+- **When** the user chooses a group, teacher or room, and "Day" or "Month" in the "Period" list (groups in the list are
+  shown with the short faculty name, for example "FIT-107"),
 - **Then** the user sees the matching schedule.
 
 US-20. Teacher cancels a lesson ✅
@@ -392,13 +452,15 @@ The allowed actions (✅) in this section are also available to ADMIN, and the l
 
 US-22. Create a lesson ✅
 - **Given** a user with the role STAFF or ADMIN,
-- **When** the user chooses subject, teacher, room, groups, date, pair and lesson type (lecture, practice, lab) and saves,
+- **When** the user chooses subject, teacher, room, groups, date, pair and lesson type (lecture, practice, lab) and
+  saves,
 - **Then** the lesson is created (`cancelled = false`) and appears in the schedules of the teacher and the groups.
 
 US-23. Create repeated lessons ✅
 - **Given** a user with the role STAFF or ADMIN is creating a lesson,
 - **When** the user turns on repeating (every week or every two weeks) and gives an end date,
-- **Then** the system creates a separate lesson for every date of the series, and each of them can be changed or cancelled separately.
+- **Then** the system creates a separate lesson for every date of the series, and each of them can be changed or
+  cancelled separately.
 
 US-24. Conflict in a series ⚠️
 - **Given** on one or more dates of the series the teacher, the room or a group is already busy,
@@ -427,8 +489,10 @@ US-28. Cancel a lesson ✅
 
 US-29. Cancel a whole series ✅
 - **Given** there is a series of repeated lessons with future dates,
-- **When** STAFF, ADMIN or a teacher cancels the series (a teacher cancels only the lessons of the series that they teach themselves),
-- **Then** all future lessons of the series (for a teacher, only their own lessons) get `cancelled = true`, and past lessons do not change.
+- **When** STAFF, ADMIN or a teacher cancels the series (a teacher cancels only the lessons of the series that they
+  teach themselves),
+- **Then** all future lessons of the series (for a teacher, only their own lessons) get `cancelled = true`, and past
+  lessons do not change.
 
 US-30. Lesson in the past ⚠️
 - **Given** the date of a lesson is already past,
@@ -448,7 +512,9 @@ US-32. Room is too small ⚠️
 US-33. Create a teacher (separate form) ✅
 - **Given** a user with the role ADMIN or STAFF,
 - **When** the user opens the separate form "Create teacher" and enters email, first name, last name and department,
-- **Then** an account with the role TEACHER and a teacher profile are created, and the system generates a one-time password and sends it to the teacher's email (rule 15). The role TEACHER is assigned automatically and is not chosen in the form.
+- **Then** an account with the role TEACHER and a teacher profile are created, and the system generates a one-time
+  password and sends it to the teacher's email (rule 15). The role TEACHER is assigned automatically and is not chosen
+  in the form.
 
 US-34. Duplicate email ⚠️
 - **Given** a user with this email already exists,
@@ -468,12 +534,16 @@ US-36. Manage groups and their students ✅
 US-37. Move a student ✅
 - **Given** a student belongs to group A,
 - **When** STAFF or ADMIN moves the student to group B,
-- **Then** the schedule of the student changes to the schedule of group B, and the lesson history of group A does not change.
+- **Then** the schedule of the student changes to the schedule of group B, and the lesson history of group A does not
+  change.
 
 US-38. Move the students of a group to the next year ✅
-- **Given** there is group A (for example, 107) and group B of the same faculty whose first digit is one more (for example, 208),
+- **Given** there is group A (for example, 107) and group B of the same faculty whose first digit is one more (for
+  example, 208),
 - **When** STAFF or ADMIN moves all students of group A to group B,
-- **Then** all active students of group A move to group B, the names of both groups do not change, and the past lessons of group A stay with it in the history; if group B is not from the next year or is from another faculty, the system refuses.
+- **Then** all active students of group A move to group B, the names of both groups do not change, and the past lessons
+  of group A stay with it in the history; if group B is not from the next year or is from another faculty, the system
+  refuses.
 
 US-39. Create and change reference data ✅
 - **Given** STAFF or ADMIN,
@@ -486,13 +556,17 @@ ADMIN can do everything STAFF can do (section 4.5), and also:
 
 US-40. Add and remove roles ✅
 - **Given** a user with the role ADMIN,
-- **When** the user adds the role STAFF, STUDENT or ADMIN to a user, or removes such a role (for example, adds STAFF to a teacher),
-- **Then** the rights of the user change at the next login and the menu matches all their roles; when the role STUDENT is removed, the student profile is not deleted but kept for history (if the role is added again, the profile is restored).
+- **When** the user adds the role STAFF, STUDENT or ADMIN to a user, or removes such a role (for example, adds STAFF to
+  a teacher),
+- **Then** the rights of the user change at the next login and the menu matches all their roles; when the role STUDENT
+  is removed, the student profile is not deleted but kept for history (if the role is added again, the profile is
+  restored).
 
 US-41. Add the role TEACHER ✅
 - **Given** there is a user without the roles STUDENT and TEACHER (for example, STAFF),
 - **When** ADMIN adds the role TEACHER and gives a department,
-- **Then** TEACHER is added to the existing roles and a teacher profile with this department is created; without a department the role is not added.
+- **Then** TEACHER is added to the existing roles and a teacher profile with this department is created; without a
+  department the role is not added.
 
 US-42. Add the role TEACHER to a student ⚠️
 - **Given** a user has the role STUDENT,
@@ -512,7 +586,8 @@ US-44. Admin edits a past lesson ✅
 US-45. Create STAFF and ADMIN ✅
 - **Given** a user with the role ADMIN,
 - **When** the user creates an account with the role STAFF or ADMIN,
-- **Then** the account is created, and the system generates a one-time password and sends it to the email of the new user (rule 15); STAFF does not have this right.
+- **Then** the account is created, and the system generates a one-time password and sends it to the email of the new
+  user (rule 15); STAFF does not have this right.
 
 US-46. Deactivate a user ✅
 - **Given** there is an active user who is not the OWNER and is not the ADMIN themselves,
@@ -527,7 +602,8 @@ US-47. Activate a user again ✅
 US-48. Graduation of students ✅
 - **Given** the students of a group have finished their studies,
 - **When** ADMIN or OWNER deactivates these students (STAFF cannot do it),
-- **Then** they cannot log in any more, their lessons stay in the history, and the group disappears from the schedule selection lists when it has no active students left.
+- **Then** they cannot log in any more, their lessons stay in the history, and the group disappears from the schedule
+  selection lists when it has no active students left.
 
 US-49. Deactivate a teacher with future lessons ⚠️
 - **Given** a teacher has future lessons,
@@ -542,12 +618,15 @@ US-50. Admin changes user data ✅
 US-51. Admin resets a password ✅
 - **Given** a user with the role ADMIN, and there is a user who forgot their password,
 - **When** ADMIN clicks "Reset password" next to this user,
-- **Then** the system generates a one-time password and sends it to the email of the user (rule 15), the old password stops working, and ADMIN does not see the new password.
+- **Then** the system generates a one-time password and sends it to the email of the user (rule 15), the old password
+  stops working, and ADMIN does not see the new password.
 
 US-52. Delete a record that is referenced ⚠️
-- **Given** other records refer to a group, subject, room, department or faculty (lessons, students, teachers, subjects),
+- **Given** other records refer to a group, subject, room, department or faculty (lessons, students, teachers,
+  subjects),
 - **When** ADMIN tries to delete it,
-- **Then** the system refuses and explains that the references must be removed first. A convenient mass re-assigning of links (group changes) will need a separate feature, which does not exist yet.
+- **Then** the system refuses and explains that the references must be removed first. A convenient mass re-assigning of
+  links (group changes) will need a separate feature, which does not exist yet.
 
 US-53. Delete a record without references ✅
 - **Given** nothing refers to a group, subject, room, department or faculty,
@@ -565,7 +644,8 @@ US-54. Owner deactivates users ✅
 
 US-55. Owner protection ⚠️
 - **Given** a user with the role STAFF, ADMIN or OWNER,
-- **When** the user tries to deactivate a user with the role OWNER, or to change their roles or data (first name, last name, email),
+- **When** the user tries to deactivate a user with the role OWNER, or to change their roles or data (first name, last
+  name, email),
 - **Then** the system refuses: the OWNER cannot be deactivated or changed.
 
 US-56. Self-deactivation ⚠️
@@ -587,21 +667,25 @@ US-56. Self-deactivation ⚠️
 - JUnit 5, Spring Boot Test; integration tests run on the same PostgreSQL with Testcontainers (H2 is not used)
 
 Constraints:
-- Internationalization (i18n): all interface texts (labels, menus, error and warning messages) come from message files. There are no hard-coded texts in code or templates.
+- Internationalization (i18n): all interface texts (labels, menus, error and warning messages) come from message files.
+  There are no hard-coded texts in code or templates.
   Two languages are supported: English (default) and Ukrainian; the language is chosen in a drop-down list.
   Data that users type (names of faculties, subjects, people, etc.) is not translated.
 - Architecture: `controller → service → repository`; entities are not returned from controllers directly, only DTOs.
 - Secrets (database passwords, keys) are not stored in the repository; configuration is done with environment variables.
 - Server-side input validation (Bean Validation) is required.
 - Emails with one-time passwords are sent through SMTP; for development, a test mail server runs in Docker Compose.
-- Initial data (OWNER, the pair grid) is created by a Flyway migration. The email and the password of the OWNER come from environment variables, not from code or the repository.
+- Initial data (OWNER, the pair grid) is created by a Flyway migration. The email and the password of the OWNER come
+  from environment variables, not from code or the repository.
 
 ## 6. Out of scope
 
-- Closing a room for repair or other blocking: there is no special feature. It is planned to do this when needed with group changes or by manual editing.
+- Closing a room for repair or other blocking: there is no special feature. It is planned to do this when needed with
+  group changes or by manual editing.
 - Password recovery by email.
 - Grades, attendance journal, homework, exams, exam sheets.
-- Complex repeat rules (single weekdays, holiday exceptions) and changing a whole series at once: a series can only be created and cancelled, and lessons are changed one by one.
+- Complex repeat rules (single weekdays, holiday exceptions) and changing a whole series at once: a series can only be
+  created and cancelled, and lessons are changed one by one.
 - Import/export (Excel, iCal, PDF), integrations with Google Calendar.
 - Notifications about schedule changes (email, push, messengers). Email is used only to send one-time passwords.
 - Several universities, several campuses and several time zones.
