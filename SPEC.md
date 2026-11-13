@@ -99,7 +99,7 @@ All roles can change only their own password. Users cannot change their own firs
 
 ```
 User        // user account, common for all roles
-  id, email (unique), passwordHash, firstName, lastName, roles, active
+  id, email (unique), passwordHash, passwordChangeRequired, firstName, lastName, roles, active
 
 Role        // role name (OWNER, ADMIN, STAFF, TEACHER, STUDENT); the rights of a role are defined in code
   id, name (unique)
@@ -130,7 +130,7 @@ TimeSlot    // pair in the timetable grid: number, time and break after it (e.g.
   id, pairNumber, startTime, endTime, breakMinutes
 
 LessonSeries // series of repeated lessons (every week or every two weeks until a given date)
-  id, intervalWeeks (1 or 2), untilDate
+  id, lessonFrequency (EVERY_WEEK or EVERY_TWO_WEEKS), untilDate
 
 Lesson      // one lesson
   id, subject, teacher, room, timeSlot, date, cancelled, type, series (optional)
@@ -177,6 +177,7 @@ classDiagram
         +Long id
         +String email
         +String passwordHash
+        +boolean passwordChangeRequired
         +String firstName
         +String lastName
         +boolean active
@@ -224,8 +225,13 @@ classDiagram
     }
     class LessonSeries {
         +Long id
-        +int intervalWeeks
+        +LessonFrequency lessonFrequency
         +LocalDate untilDate
+    }
+    class LessonFrequency {
+        <<enumeration>>
+        EVERY_WEEK
+        EVERY_TWO_WEEKS
     }
     class Lesson {
         +Long id
@@ -254,6 +260,7 @@ classDiagram
     Lesson "*" --> "1..*" Group : for groups
     Lesson --> LessonType
     Lesson "*" --> "0..1" LessonSeries : belongs to
+    LessonSeries --> LessonFrequency
 ```
 
 ### 3.4 Invariants and business rules
@@ -264,8 +271,8 @@ classDiagram
 4. The room must have at least as many seats as there are active students in the groups of the lesson (deactivated
    students are not counted).
    If there are not enough seats, the system only shows a warning, and the lesson can still be saved.
-5. The email of a user is unique and must be valid (correct email format, for example `name@example.com`). The password
-   is stored only as a hash.
+5. The email of a user is unique and must be valid (correct email format, for example `name@example.com`). The email is
+   compared without regard to case and is stored in lower case. The password is stored only as a hash.
 6. A cancelled lesson (`cancelled = true`) is not deleted and stays in the history. For rules 1-3 it does not count, so
    its pair is free.
 7. Only ADMIN or OWNER can create, change and cancel lessons with a past date. For other roles, past lessons are
@@ -306,6 +313,10 @@ classDiagram
     including ADMIN and OWNER, can see this password.
     At the first login the user must set their own password by rule 9, and cannot work in the system without it.
     Exception: the password of the OWNER is set by an environment variable during the initial setup (section 5).
+    This state is stored in `User.passwordChangeRequired`. It is `true` while the user has only a one-time password:
+    it is set to `true` when the system creates or resets a one-time password, and set to `false` when the user sets
+    their own password. For an account whose password is chosen by the user (student registration, OWNER) it is `false`.
+    While it is `true`, the user can only open the page for setting a password (US-11).
 
 ## 4. User stories
 
