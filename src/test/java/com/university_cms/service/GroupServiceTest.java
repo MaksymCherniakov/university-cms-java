@@ -24,6 +24,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class GroupServiceTest {
 
+    private static final Long FACULTY_ID = 1L;
+
+    private static final String GROUP_NAME = "107";
+
     @Mock
     private GroupRepository groupRepository;
 
@@ -35,29 +39,39 @@ class GroupServiceTest {
 
     @Test
     void create_savesGroupWithFaculty_whenFacultyExists() {
+
         Faculty faculty = new Faculty();
-        when(facultyRepository.findById(1L)).thenReturn(Optional.of(faculty));
+
+        when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(faculty));
         when(groupRepository.save(any(Group.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Group group = groupService.create(groupForm("107", 1L));
+        Group group = groupService.create(groupForm());
 
-        assertThat(group.getName()).isEqualTo("107");
+        assertThat(group.getName()).isEqualTo(GROUP_NAME);
         assertThat(group.getFaculty()).isSameAs(faculty);
+
     }
 
     @Test
     void create_throwsEntityNotFoundException_andSavesNothing_whenFacultyDoesNotExist() {
-        when(facultyRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> groupService.create(groupForm("107", 1L)))
+        when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> groupService.create(groupForm()))
                 .isInstanceOf(EntityNotFoundException.class);
+
         verify(groupRepository, never()).save(any());
+
     }
 
-    private static GroupForm groupForm(String name, Long facultyId) {
+    private static GroupForm groupForm() {
+
         GroupForm form = new GroupForm();
-        form.setName(name);
-        form.setFacultyId(facultyId);
+        form.setName(GROUP_NAME);
+        form.setFacultyId(FACULTY_ID);
+
         return form;
+
     }
+
 }

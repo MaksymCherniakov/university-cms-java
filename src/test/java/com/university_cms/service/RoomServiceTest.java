@@ -19,6 +19,13 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class RoomServiceTest {
 
+    private static final Long ROOM_ID = 1L;
+
+    private static final int ROOM_CAPACITY = 40;
+
+    private static final String ROOM_NAME     = "301";
+    private static final String ROOM_BUILDING = "Main";
+
     @Mock
     private RoomRepository roomRepository;
 
@@ -27,29 +34,38 @@ class RoomServiceTest {
 
     @Test
     void update_changesAllFields_whenRoomExists() {
+
         Room room = new Room();
-        when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
 
-        Room updatedRoom = roomService.update(1L, roomForm());
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
 
-        assertThat(updatedRoom.getName()).isEqualTo("301");
-        assertThat(updatedRoom.getBuilding()).isEqualTo("Main");
-        assertThat(updatedRoom.getCapacity()).isEqualTo(40);
+        Room updatedRoom = roomService.update(ROOM_ID, roomForm());
+
+        assertThat(updatedRoom.getName()).isEqualTo(ROOM_NAME);
+        assertThat(updatedRoom.getBuilding()).isEqualTo(ROOM_BUILDING);
+        assertThat(updatedRoom.getCapacity()).isEqualTo(ROOM_CAPACITY);
+
     }
 
     @Test
     void update_throwsEntityNotFoundException_whenRoomDoesNotExist() {
-        when(roomRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> roomService.update(1L, roomForm()))
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> roomService.update(ROOM_ID, roomForm()))
                 .isInstanceOf(EntityNotFoundException.class);
+
     }
 
     private static RoomForm roomForm() {
+
         RoomForm form = new RoomForm();
-        form.setName("301");
-        form.setBuilding("Main");
-        form.setCapacity(40);
+        form.setName(ROOM_NAME);
+        form.setBuilding(ROOM_BUILDING);
+        form.setCapacity(ROOM_CAPACITY);
+
         return form;
+
     }
+
 }

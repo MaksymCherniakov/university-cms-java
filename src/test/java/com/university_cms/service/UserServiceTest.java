@@ -19,6 +19,13 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
+    private static final Long USER_ID = 1L;
+
+    private static final String FIRST_NAME       = "Ivan";
+    private static final String LAST_NAME        = "Petrenko";
+    private static final String EMAIL_AS_TYPED   = "  Ivan.Petrenko@Example.COM ";
+    private static final String NORMALIZED_EMAIL = "ivan.petrenko@example.com";
+
     @Mock
     private UserRepository userRepository;
 
@@ -27,29 +34,38 @@ class UserServiceTest {
 
     @Test
     void updateData_changesNames_andStoresEmailInLowerCase() {
+
         User user = new User();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        User updatedUser = userService.updateData(1L, userDataForm("  Ivan.Petrenko@Example.COM "));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
-        assertThat(updatedUser.getFirstName()).isEqualTo("Ivan");
-        assertThat(updatedUser.getLastName()).isEqualTo("Petrenko");
-        assertThat(updatedUser.getEmail()).isEqualTo("ivan.petrenko@example.com");
+        User updatedUser = userService.updateData(USER_ID, userDataForm(EMAIL_AS_TYPED));
+
+        assertThat(updatedUser.getFirstName()).isEqualTo(FIRST_NAME);
+        assertThat(updatedUser.getLastName()).isEqualTo(LAST_NAME);
+        assertThat(updatedUser.getEmail()).isEqualTo(NORMALIZED_EMAIL);
+
     }
 
     @Test
     void updateData_throwsEntityNotFoundException_whenUserDoesNotExist() {
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateData(1L, userDataForm("ivan@example.com")))
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, userDataForm(NORMALIZED_EMAIL)))
                 .isInstanceOf(EntityNotFoundException.class);
+
     }
 
     private static UserDataForm userDataForm(String email) {
+
         UserDataForm form = new UserDataForm();
-        form.setFirstName("Ivan");
-        form.setLastName("Petrenko");
+        form.setFirstName(FIRST_NAME);
+        form.setLastName(LAST_NAME);
         form.setEmail(email);
+
         return form;
+
     }
+
 }

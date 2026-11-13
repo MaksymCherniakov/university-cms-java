@@ -36,7 +36,22 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class LessonServiceTest {
 
-    private static final LocalDate LESSON_DATE = LocalDate.of(2026, 12, 1);
+    private static final Long LESSON_ID    = 1L;
+    private static final Long SUBJECT_ID   = 10L;
+    private static final Long TEACHER_ID   = 20L;
+    private static final Long ROOM_ID      = 30L;
+    private static final Long TIME_SLOT_ID = 40L;
+
+    private static final Long FIRST_GROUP_ID  = 1L;
+    private static final Long SECOND_GROUP_ID = 2L;
+    private static final Long NEXT_GROUP_ID   = 3L;
+
+    private static final String FIRST_GROUP_NAME  = "107";
+    private static final String SECOND_GROUP_NAME = "108";
+    private static final String NEXT_GROUP_NAME   = "207";
+
+    private static final LocalDate  LESSON_DATE = LocalDate.of(2026, 12, 1);
+    private static final LessonType LESSON_TYPE = LessonType.LECTURE;
 
     @Mock
     private LessonRepository lessonRepository;
@@ -59,102 +74,137 @@ class LessonServiceTest {
     @InjectMocks
     private LessonService lessonService;
 
-    private final Subject subject = new Subject();
-    private final Teacher teacher = new Teacher();
-    private final Room room = new Room();
+    private final Subject  subject  = new Subject();
+    private final Teacher  teacher  = new Teacher();
+    private final Room     room     = new Room();
     private final TimeSlot timeSlot = new TimeSlot();
 
     @Test
     void create_savesLessonWithAllLinks_whenAllReferencedRecordsExist() {
-        Group firstGroup = new Group();
-        firstGroup.setName("107");
-        Group secondGroup = new Group();
-        secondGroup.setName("108");
+
+        Group firstGroup  = group(FIRST_GROUP_NAME);
+        Group secondGroup = group(SECOND_GROUP_NAME);
+
         mockReferencedRecords();
-        when(groupRepository.findAllById(Set.of(1L, 2L))).thenReturn(List.of(firstGroup, secondGroup));
+
+        when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID)))
+                .thenReturn(List.of(firstGroup, secondGroup));
         when(lessonRepository.save(any(Lesson.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Lesson lesson = lessonService.create(lessonForm(Set.of(1L, 2L)));
+        Lesson lesson = lessonService.create(lessonForm(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID)));
 
         assertThat(lesson.getSubject()).isSameAs(subject);
         assertThat(lesson.getTeacher()).isSameAs(teacher);
         assertThat(lesson.getRoom()).isSameAs(room);
         assertThat(lesson.getTimeSlot()).isSameAs(timeSlot);
         assertThat(lesson.getDate()).isEqualTo(LESSON_DATE);
-        assertThat(lesson.getType()).isEqualTo(LessonType.LECTURE);
+        assertThat(lesson.getType()).isEqualTo(LESSON_TYPE);
         assertThat(lesson.isCancelled()).isFalse();
-        assertThat(lesson.getGroups()).extracting(Group::getName).containsExactlyInAnyOrder("107", "108");
+        assertThat(lesson.getGroups())
+                .extracting(Group::getName)
+                .containsExactlyInAnyOrder(FIRST_GROUP_NAME, SECOND_GROUP_NAME);
+
     }
 
     @Test
     void create_throwsEntityNotFoundException_andSavesNothing_whenOneOfTheGroupsDoesNotExist() {
-        mockReferencedRecords();
-        when(groupRepository.findAllById(Set.of(1L, 2L))).thenReturn(List.of(new Group()));
 
-        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(1L, 2L))))
+        mockReferencedRecords();
+        when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID)))
+                .thenReturn(List.of(group(FIRST_GROUP_NAME)));
+
+        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID))))
                 .isInstanceOf(EntityNotFoundException.class);
+
         verify(lessonRepository, never()).save(any());
+
     }
 
     @Test
     void create_throwsEntityNotFoundException_andSavesNothing_whenTeacherDoesNotExist() {
-        when(subjectRepository.findById(10L)).thenReturn(Optional.of(subject));
-        when(teacherRepository.findById(20L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(1L))))
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(teacherRepository.findById(TEACHER_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(FIRST_GROUP_ID))))
                 .isInstanceOf(EntityNotFoundException.class);
+
         verify(lessonRepository, never()).save(any());
+
     }
 
     @Test
     void cancel_marksLessonAsCancelled_whenLessonExists() {
-        Lesson lesson = new Lesson();
-        when(lessonRepository.findById(1L)).thenReturn(Optional.of(lesson));
 
-        Lesson cancelledLesson = lessonService.cancel(1L);
+        Lesson lesson = new Lesson();
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(lesson));
+
+        Lesson cancelledLesson = lessonService.cancel(LESSON_ID);
 
         assertThat(cancelledLesson.isCancelled()).isTrue();
+
     }
 
     @Test
     void cancel_throwsEntityNotFoundException_whenLessonDoesNotExist() {
-        when(lessonRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> lessonService.cancel(1L))
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> lessonService.cancel(LESSON_ID))
                 .isInstanceOf(EntityNotFoundException.class);
+
     }
 
     @Test
     void update_replacesGroupsOfTheLesson() {
+
         Lesson lesson = new Lesson();
-        lesson.getGroups().add(new Group());
-        Group currentGroup = new Group();
-        currentGroup.setName("207");
-        when(lessonRepository.findById(1L)).thenReturn(Optional.of(lesson));
+        lesson.getGroups().add(group(FIRST_GROUP_NAME));
+
+        Group nextGroup = group(NEXT_GROUP_NAME);
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(lesson));
         mockReferencedRecords();
-        when(groupRepository.findAllById(Set.of(3L))).thenReturn(List.of(currentGroup));
+        when(groupRepository.findAllById(Set.of(NEXT_GROUP_ID))).thenReturn(List.of(nextGroup));
 
-        Lesson updatedLesson = lessonService.update(1L, lessonForm(Set.of(3L)));
+        Lesson updatedLesson = lessonService.update(LESSON_ID, lessonForm(Set.of(NEXT_GROUP_ID)));
 
-        assertThat(updatedLesson.getGroups()).containsExactly(currentGroup);
+        assertThat(updatedLesson.getGroups()).containsExactly(nextGroup);
+
     }
 
     private void mockReferencedRecords() {
-        when(subjectRepository.findById(10L)).thenReturn(Optional.of(subject));
-        when(teacherRepository.findById(20L)).thenReturn(Optional.of(teacher));
-        when(roomRepository.findById(30L)).thenReturn(Optional.of(room));
-        when(timeSlotRepository.findById(40L)).thenReturn(Optional.of(timeSlot));
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(teacherRepository.findById(TEACHER_ID)).thenReturn(Optional.of(teacher));
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.of(timeSlot));
+
+    }
+
+    private static Group group(String name) {
+
+        Group group = new Group();
+        group.setName(name);
+
+        return group;
+
     }
 
     private static LessonForm lessonForm(Set<Long> groupIds) {
+
         LessonForm form = new LessonForm();
-        form.setSubjectId(10L);
-        form.setTeacherId(20L);
-        form.setRoomId(30L);
-        form.setTimeSlotId(40L);
+        form.setSubjectId(SUBJECT_ID);
+        form.setTeacherId(TEACHER_ID);
+        form.setRoomId(ROOM_ID);
+        form.setTimeSlotId(TIME_SLOT_ID);
         form.setDate(LESSON_DATE);
-        form.setType(LessonType.LECTURE);
+        form.setType(LESSON_TYPE);
         form.setGroupIds(groupIds);
+
         return form;
+
     }
+
 }

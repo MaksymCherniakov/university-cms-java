@@ -24,6 +24,11 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class DepartmentServiceTest {
 
+    private static final Long DEPARTMENT_ID = 5L;
+    private static final Long FACULTY_ID    = 1L;
+
+    private static final String DEPARTMENT_NAME = "Software Engineering";
+
     @Mock
     private DepartmentRepository departmentRepository;
 
@@ -35,43 +40,57 @@ class DepartmentServiceTest {
 
     @Test
     void create_savesDepartmentWithFaculty_whenFacultyExists() {
+
         Faculty faculty = new Faculty();
-        when(facultyRepository.findById(1L)).thenReturn(Optional.of(faculty));
+
+        when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(faculty));
         when(departmentRepository.save(any(Department.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Department department = departmentService.create(departmentForm("Software Engineering", 1L));
+        Department department = departmentService.create(departmentForm());
 
-        assertThat(department.getName()).isEqualTo("Software Engineering");
+        assertThat(department.getName()).isEqualTo(DEPARTMENT_NAME);
         assertThat(department.getFaculty()).isSameAs(faculty);
+
     }
 
     @Test
     void create_throwsEntityNotFoundException_andSavesNothing_whenFacultyDoesNotExist() {
-        when(facultyRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> departmentService.create(departmentForm("Software Engineering", 1L)))
+        when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> departmentService.create(departmentForm()))
                 .isInstanceOf(EntityNotFoundException.class);
+
         verify(departmentRepository, never()).save(any());
+
     }
 
     @Test
     void update_changesNameAndFaculty_whenBothExist() {
+
         Department department = new Department();
         department.setName("Old name");
+
         Faculty currentFaculty = new Faculty();
-        when(departmentRepository.findById(5L)).thenReturn(Optional.of(department));
-        when(facultyRepository.findById(2L)).thenReturn(Optional.of(currentFaculty));
 
-        Department updatedDepartment = departmentService.update(5L, departmentForm("Applied Mathematics", 2L));
+        when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
+        when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(currentFaculty));
 
-        assertThat(updatedDepartment.getName()).isEqualTo("Applied Mathematics");
+        Department updatedDepartment = departmentService.update(DEPARTMENT_ID, departmentForm());
+
+        assertThat(updatedDepartment.getName()).isEqualTo(DEPARTMENT_NAME);
         assertThat(updatedDepartment.getFaculty()).isSameAs(currentFaculty);
+
     }
 
-    private static DepartmentForm departmentForm(String name, Long facultyId) {
+    private static DepartmentForm departmentForm() {
+
         DepartmentForm form = new DepartmentForm();
-        form.setName(name);
-        form.setFacultyId(facultyId);
+        form.setName(DEPARTMENT_NAME);
+        form.setFacultyId(FACULTY_ID);
+
         return form;
+
     }
+
 }

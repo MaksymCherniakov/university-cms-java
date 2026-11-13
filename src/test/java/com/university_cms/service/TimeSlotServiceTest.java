@@ -20,6 +20,13 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class TimeSlotServiceTest {
 
+    private static final Long TIME_SLOT_ID = 1L;
+
+    private static final int       PAIR_NUMBER   = 1;
+    private static final LocalTime START_TIME    = LocalTime.of(8, 30);
+    private static final LocalTime END_TIME      = LocalTime.of(10, 0);
+    private static final int       BREAK_MINUTES = 15;
+
     @Mock
     private TimeSlotRepository timeSlotRepository;
 
@@ -28,31 +35,40 @@ class TimeSlotServiceTest {
 
     @Test
     void update_changesAllFields_whenTimeSlotExists() {
+
         TimeSlot timeSlot = new TimeSlot();
-        when(timeSlotRepository.findById(1L)).thenReturn(Optional.of(timeSlot));
 
-        TimeSlot updatedTimeSlot = timeSlotService.update(1L, timeSlotForm());
+        when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.of(timeSlot));
 
-        assertThat(updatedTimeSlot.getPairNumber()).isEqualTo(1);
-        assertThat(updatedTimeSlot.getStartTime()).isEqualTo(LocalTime.of(8, 30));
-        assertThat(updatedTimeSlot.getEndTime()).isEqualTo(LocalTime.of(10, 0));
-        assertThat(updatedTimeSlot.getBreakMinutes()).isEqualTo(15);
+        TimeSlot updatedTimeSlot = timeSlotService.update(TIME_SLOT_ID, timeSlotForm());
+
+        assertThat(updatedTimeSlot.getPairNumber()).isEqualTo(PAIR_NUMBER);
+        assertThat(updatedTimeSlot.getStartTime()).isEqualTo(START_TIME);
+        assertThat(updatedTimeSlot.getEndTime()).isEqualTo(END_TIME);
+        assertThat(updatedTimeSlot.getBreakMinutes()).isEqualTo(BREAK_MINUTES);
+
     }
 
     @Test
     void update_throwsEntityNotFoundException_whenTimeSlotDoesNotExist() {
-        when(timeSlotRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> timeSlotService.update(1L, timeSlotForm()))
+        when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> timeSlotService.update(TIME_SLOT_ID, timeSlotForm()))
                 .isInstanceOf(EntityNotFoundException.class);
+
     }
 
     private static TimeSlotForm timeSlotForm() {
+
         TimeSlotForm form = new TimeSlotForm();
-        form.setPairNumber(1);
-        form.setStartTime(LocalTime.of(8, 30));
-        form.setEndTime(LocalTime.of(10, 0));
-        form.setBreakMinutes(15);
+        form.setPairNumber(PAIR_NUMBER);
+        form.setStartTime(START_TIME);
+        form.setEndTime(END_TIME);
+        form.setBreakMinutes(BREAK_MINUTES);
+
         return form;
+
     }
+
 }
