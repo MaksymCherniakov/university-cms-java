@@ -1,0 +1,124 @@
+package com.university_cms.service;
+
+import com.university_cms.dto.LessonForm;
+import com.university_cms.model.Group;
+import com.university_cms.model.Lesson;
+import com.university_cms.repository.GroupRepository;
+import com.university_cms.repository.LessonRepository;
+import com.university_cms.repository.RoomRepository;
+import com.university_cms.repository.SubjectRepository;
+import com.university_cms.repository.TeacherRepository;
+import com.university_cms.repository.TimeSlotRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Basic lesson CRUD. A lesson is not deleted, it is cancelled (rule 6).
+ * Conflict checks (rules 1-4) and the past-date rule (rule 7) are added with the schedule features.
+ */
+@Service
+@Transactional(readOnly = true)
+public class LessonService {
+
+    private final LessonRepository      lessonRepository;
+    private final SubjectRepository     subjectRepository;
+    private final TeacherRepository     teacherRepository;
+    private final RoomRepository        roomRepository;
+    private final TimeSlotRepository    timeSlotRepository;
+    private final GroupRepository       groupRepository;
+
+    public LessonService(LessonRepository lessonRepository, SubjectRepository subjectRepository,
+                         TeacherRepository teacherRepository, RoomRepository roomRepository,
+                         TimeSlotRepository timeSlotRepository, GroupRepository groupRepository) {
+
+        this.lessonRepository   = lessonRepository;
+        this.subjectRepository  = subjectRepository;
+        this.teacherRepository  = teacherRepository;
+        this.roomRepository     = roomRepository;
+        this.timeSlotRepository = timeSlotRepository;
+        this.groupRepository    = groupRepository;
+
+    }
+
+    public List<Lesson> findAll() {
+        return lessonRepository.findAll();
+    }
+
+    public Lesson findById(Long id) {
+        return lessonRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Lesson %d not found".formatted(id)));
+    }
+
+    @Transactional
+    public Lesson create(LessonForm form) {
+
+        Lesson lesson = new Lesson();
+
+        copyFormToEntity(lesson, form);
+
+        return lessonRepository.save(lesson);
+
+    }
+
+    @Transactional
+    public Lesson update(Long id, LessonForm form) {
+
+        Lesson lesson = findById(id);
+
+        copyFormToEntity(lesson, form);
+
+        return lesson;
+
+    }
+
+    /** The lesson stays in the history, and its pair becomes free (rule 6). */
+    @Transactional
+    public Lesson cancel(Long id) {
+
+        Lesson lesson = findById(id);
+        lesson.setCancelled(true);
+
+        return lesson;
+
+    }
+
+    private void copyFormToEntity(Lesson lesson, LessonForm form) {
+
+        lesson.setSubject(subjectRepository.findById(form.getSubjectId())
+                .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(form.getSubjectId()))));
+
+        lesson.setTeacher(teacherRepository.findById(form.getTeacherId())
+                .orElseThrow(() -> new EntityNotFoundException("Teacher %d not found".formatted(form.getTeacherId()))));
+
+        lesson.setRoom(roomRepository.findById(form.getRoomId())
+                .orElseThrow(() -> new EntityNotFoundException("Room %d not found".formatted(form.getRoomId()))));
+
+        lesson.setTimeSlot(timeSlotRepository.findById(form.getTimeSlotId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Time slot %d not found".formatted(form.getTimeSlotId()))));
+
+        lesson.setDate(form.getDate());
+        lesson.setType(form.getType());
+        lesson.setGroups(findGroups(form.getGroupIds()));
+
+    }
+
+    /** All groups are loaded with one query; a missing id is an error, not silently skipped. */
+    private Set<Group> findGroups(Set<Long> groupIds) {
+
+        List<Group> groups = groupRepository.findAllById(groupIds);
+
+        if (groups.size() != groupIds.size()) {
+            throw new EntityNotFoundException("Some of the groups %s not found".formatted(groupIds));
+        }
+
+        return new HashSet<>(groups);
+
+    }
+
+}

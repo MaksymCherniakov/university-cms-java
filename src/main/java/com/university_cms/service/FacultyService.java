@@ -1,0 +1,65 @@
+package com.university_cms.service;
+
+import com.university_cms.dto.FacultyForm;
+import com.university_cms.model.Faculty;
+import com.university_cms.repository.FacultyRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@Transactional(readOnly = true)
+public class FacultyService {
+
+    private final FacultyRepository facultyRepository;
+
+    public FacultyService(FacultyRepository facultyRepository) {
+        this.facultyRepository = facultyRepository;
+    }
+
+    public List<Faculty> findAll() {
+        return facultyRepository.findAll();
+    }
+
+    public Faculty findById(Long id) {
+        return facultyRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(id)));
+    }
+
+    @Transactional
+    public Faculty create(FacultyForm form) {
+
+        Faculty faculty = new Faculty();
+
+        copyFormToEntity(faculty, form);
+
+        return facultyRepository.save(faculty);
+
+    }
+
+    /** The changes are saved at commit by Hibernate dirty checking, so no explicit save() is needed. */
+    @Transactional
+    public Faculty update(Long id, FacultyForm form) {
+
+        Faculty faculty = findById(id);
+
+        copyFormToEntity(faculty, form);
+
+        return faculty;
+
+    }
+
+    /** Fails with DataIntegrityViolationException if departments or groups still refer to the faculty (US-52). */
+    @Transactional
+    public void deleteById(Long id) {
+        facultyRepository.deleteById(id);
+    }
+
+    private static void copyFormToEntity(Faculty faculty, FacultyForm form) {
+        faculty.setName(form.getName());
+        faculty.setShortName(form.getShortName());
+    }
+
+}
