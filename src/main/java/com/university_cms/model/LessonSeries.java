@@ -1,5 +1,6 @@
 package com.university_cms.model;
 
+import com.university_cms.model.enums.LessonFrequency;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

@@ -1,4 +1,4 @@
-package com.university_cms.model;
+package com.university_cms.model.enums;
 
 /**
  * How often the lessons of a series repeat. Stored in the database by name.

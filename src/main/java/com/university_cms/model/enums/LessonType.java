@@ -1,4 +1,4 @@
-package com.university_cms.model;
+package com.university_cms.model.enums;
 
 public enum LessonType {
     LECTURE,

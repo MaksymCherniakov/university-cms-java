@@ -675,7 +675,8 @@ US-56. Self-deactivation ⚠️
 - PostgreSQL, started with Docker Compose
 - Bootstrap 5
 - Maven
-- JUnit 5, Spring Boot Test; integration tests run on the same PostgreSQL with Testcontainers (H2 is not used)
+- JUnit 5, Spring Boot Test; integration tests run on PostgreSQL (H2 is not used): locally on the database from
+  Docker Compose, in CI on a PostgreSQL service of the GitLab job
 
 Constraints:
 - Internationalization (i18n): all interface texts (labels, menus, error and warning messages) come from message files.
