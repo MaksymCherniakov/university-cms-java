@@ -39,10 +39,14 @@ create table user_roles
 create index idx_user_roles_role on user_roles (role_id);
 
 -- A student belongs to at most one group, so group_id can be null.
+-- Students are added in bulk, so ids come from a sequence: Hibernate reserves 50 ids at once
+-- (allocationSize = 50 in the Student entity) and can batch the INSERT statements.
+create sequence students_seq increment by 50;
+
 create table students
 (
 
-    id       bigint generated always as identity primary key,
+    id       bigint primary key,
     user_id  bigint not null,
     group_id bigint,
 

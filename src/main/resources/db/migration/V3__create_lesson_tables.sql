@@ -9,10 +9,14 @@ create table lesson_series
 
 );
 
+-- A series creates many lessons at once, so ids come from a sequence: Hibernate reserves 50 ids at once
+-- (allocationSize = 50 in the Lesson entity) and can batch the INSERT statements.
+create sequence lessons_seq increment by 50;
+
 create table lessons
 (
 
-    id           bigint generated always as identity primary key,
+    id           bigint primary key,
     subject_id   bigint      not null,
     teacher_id   bigint      not null,
     room_id      bigint      not null,
