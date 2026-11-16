@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * A teacher profile is created together with the account (US-33), so here it is only read.
+ * A teacher profile is created together with the account, so here it is only read.
  */
 @Service
 @Transactional(readOnly = true)

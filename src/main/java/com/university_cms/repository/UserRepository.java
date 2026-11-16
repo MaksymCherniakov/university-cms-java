@@ -9,9 +9,9 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    /** The email must already be in lower case: it is stored in lower case (rule 5). */
+    /** The email must already be in lower case: it is stored in lower case. */
     Optional<User> findByEmail(String email);
 
-    /** The email must already be in lower case: it is stored in lower case (rule 5). */
+    /** The email must already be in lower case: it is stored in lower case. */
     boolean existsByEmail(String email);
 }

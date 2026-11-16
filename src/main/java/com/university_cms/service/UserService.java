@@ -33,7 +33,7 @@ public class UserService {
                 .orElseThrow(() -> new EntityNotFoundException("User %d not found".formatted(id)));
     }
 
-    /** The email is stored in lower case (rule 5); uniqueness is guarded by the unique index on lower(email). */
+    /** The email is stored in lower case; uniqueness is guarded by the unique index on lower(email). */
     @Transactional
     public User updateData(Long id, UserDataForm form) {
 

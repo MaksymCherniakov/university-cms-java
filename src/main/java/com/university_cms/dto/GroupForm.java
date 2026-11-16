@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Pattern;
 
 public class GroupForm {
 
-    /** Rule 13: three digits, the first one is the year of study (1-6). */
+    /** Three digits, the first one is the year of study (1-6). */
     @NotBlank
     @Pattern(regexp = "^[1-6][0-9]{2}$")
     private String name;

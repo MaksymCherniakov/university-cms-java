@@ -29,7 +29,7 @@ public class TimeSlot {
     @Column(name = "end_time", nullable = false)
     private LocalTime endTime;
 
-    /** 10 to 25 minutes (rule 8). */
+    /** 10 to 25 minutes. */
     @Column(name = "break_minutes", nullable = false)
     private int breakMinutes;
 

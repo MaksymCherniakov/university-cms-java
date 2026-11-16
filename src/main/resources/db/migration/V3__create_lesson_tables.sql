@@ -32,8 +32,8 @@ create table lessons
 
 );
 
--- Rules 1 and 2: a teacher and a room cannot have two lessons on the same date in the same pair.
--- A cancelled lesson does not count (rule 6), so the pair is free.
+-- A teacher and a room cannot have two lessons on the same date in the same pair.
+-- A cancelled lesson does not count, so the pair is free.
 create unique index uq_lessons_teacher_slot
     on lessons (teacher_id, lesson_date, time_slot_id)
     where not cancelled;
@@ -50,7 +50,7 @@ create index idx_lessons_subject on lessons (subject_id);
 create index idx_lessons_time_slot on lessons (time_slot_id);
 create index idx_lessons_series on lessons (series_id);
 
--- One lesson can be for several groups. Rule 3 (a group cannot have two lessons at the same time) and
+-- One lesson can be for several groups. "A group cannot have two lessons at the same time" and
 -- "at least one group per lesson" cannot be expressed by a constraint here, so the service layer checks them.
 create table lesson_groups
 (

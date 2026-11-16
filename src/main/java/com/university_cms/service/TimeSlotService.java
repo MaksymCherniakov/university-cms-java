@@ -51,7 +51,7 @@ public class TimeSlotService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if lessons still refer to the pair (US-52). */
+    /** Fails with DataIntegrityViolationException if lessons still refer to the pair. */
     @Transactional
     public void deleteById(Long id) {
         timeSlotRepository.deleteById(id);

@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * There is no update: a group name does not change after creation (rule 13).
+ * There is no update: a group name does not change after creation.
  */
 @Service
 @Transactional(readOnly = true)
@@ -49,7 +49,7 @@ public class GroupService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if students or lessons still refer to the group (US-52). */
+    /** Fails with DataIntegrityViolationException if students or lessons still refer to the group. */
     @Transactional
     public void deleteById(Long id) {
         groupRepository.deleteById(id);

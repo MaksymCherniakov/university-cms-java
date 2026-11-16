@@ -50,7 +50,7 @@ public class RoomService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if lessons still refer to the room (US-52). */
+    /** Fails with DataIntegrityViolationException if lessons still refer to the room. */
     @Transactional
     public void deleteById(Long id) {
         roomRepository.deleteById(id);

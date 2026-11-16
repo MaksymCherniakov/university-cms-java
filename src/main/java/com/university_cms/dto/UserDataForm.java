@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * User data that ADMIN can change (US-50): first name, last name and email.
+ * User data that ADMIN can change: first name, last name and email.
  */
 public class UserDataForm {
 

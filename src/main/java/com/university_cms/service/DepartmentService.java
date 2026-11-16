@@ -54,7 +54,7 @@ public class DepartmentService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if teachers or subjects still refer to the department (US-52). */
+    /** Fails with DataIntegrityViolationException if teachers or subjects still refer to the department. */
     @Transactional
     public void deleteById(Long id) {
         departmentRepository.deleteById(id);

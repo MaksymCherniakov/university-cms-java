@@ -18,7 +18,6 @@ public class Faculty {
     @Column(nullable = false)
     private String name;
 
-    /** Short name, used to show groups as "FIT-107" (rule 14). */
     @Column(name = "short_name", nullable = false, unique = true, length = 20)
     private String shortName;
 

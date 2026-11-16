@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Basic lesson CRUD. A lesson is not deleted, it is cancelled (rule 6).
- * Conflict checks (rules 1-4) and the past-date rule (rule 7) are added with the schedule features.
+ * Basic lesson CRUD. A lesson is not deleted, it is cancelled.
+ * Conflict checks and the past-date rule are added with the schedule features.
  */
 @Service
 @Transactional(readOnly = true)
@@ -76,7 +76,7 @@ public class LessonService {
 
     }
 
-    /** The lesson stays in the history, and its pair becomes free (rule 6). */
+    /** The lesson stays in the history, and its pair becomes free. */
     @Transactional
     public Lesson cancel(Long id) {
 

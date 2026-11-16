@@ -25,14 +25,14 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Stored in lower case (rule 5); uniqueness without regard to case is checked by the index on lower(email). */
+    /** Stored in lower case; uniqueness without regard to case is checked by the index on lower(email). */
     @Column(nullable = false)
     private String email;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    /** {@code true} while the user has only a one-time password (rule 15). */
+    /** {@code true} while the user has only a one-time password. */
     @Column(name = "password_change_required", nullable = false)
     private boolean passwordChangeRequired = false;
 

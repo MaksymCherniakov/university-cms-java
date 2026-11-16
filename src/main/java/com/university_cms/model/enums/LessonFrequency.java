@@ -1,21 +1,24 @@
 package com.university_cms.model.enums;
 
+import java.time.Period;
+import java.time.temporal.TemporalAmount;
+
 /**
  * How often the lessons of a series repeat. Stored in the database by name.
  */
 public enum LessonFrequency {
-    EVERY_WEEK(1),
-    EVERY_TWO_WEEKS(2);
+    EVERY_WEEK(Period.ofWeeks(1)),
+    EVERY_TWO_WEEKS(Period.ofWeeks(2));
 
-    private final int weeks;
+    private final TemporalAmount period;
 
-    LessonFrequency(int weeks) {
-        this.weeks = weeks;
+    LessonFrequency(TemporalAmount period) {
+        this.period = period;
     }
 
-    /** Number of weeks between two lessons of the series, e.g. for {@code date.plusWeeks(frequency.getWeeks())}. */
-    public int getWeeks() {
-        return weeks;
+    /** Time between two lessons of the series, e.g. for {@code date.plus(frequency.getPeriod())}. */
+    public TemporalAmount getPeriod() {
+        return period;
     }
 
 }

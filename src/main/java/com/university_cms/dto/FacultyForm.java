@@ -9,7 +9,6 @@ public class FacultyForm {
     @Size(max = 255)
     private String name;
 
-    /** Used to show groups as "FIT-107" (rule 14). */
     @NotBlank
     @Size(max = 20)
     private String shortName;

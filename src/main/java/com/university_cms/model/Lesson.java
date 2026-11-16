@@ -20,7 +20,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * One lesson. A cancelled lesson is not deleted and stays in the history (rule 6).
+ * One lesson. A cancelled lesson is not deleted and stays in the history.
  */
 @Entity
 @Table(name = "lessons")

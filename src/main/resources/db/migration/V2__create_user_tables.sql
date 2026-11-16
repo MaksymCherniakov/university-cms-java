@@ -20,7 +20,7 @@ create table users
     active                   boolean      not null default true
 );
 
--- Email is compared without regard to case (rule 5); the service also stores it in lower case.
+-- Email is compared without regard to case; the service also stores it in lower case.
 create unique index uq_users_email_lower on users (lower(email));
 
 create table user_roles

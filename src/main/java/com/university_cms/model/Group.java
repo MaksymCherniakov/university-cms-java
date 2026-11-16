@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Student group. "group" is a reserved word in PostgreSQL, so the table is called student_groups.
- * The name has three digits: the first one is the year of study, the other two are the group number (rule 13).
+ * The name has three digits: the first one is the year of study, the other two are the group number.
  */
 @Entity
 @Table(name = "student_groups")

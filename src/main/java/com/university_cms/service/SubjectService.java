@@ -54,7 +54,7 @@ public class SubjectService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if lessons still refer to the subject (US-52). */
+    /** Fails with DataIntegrityViolationException if lessons still refer to the subject. */
     @Transactional
     public void deleteById(Long id) {
         subjectRepository.deleteById(id);

@@ -51,7 +51,7 @@ public class FacultyService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if departments or groups still refer to the faculty (US-52). */
+    /** Fails with DataIntegrityViolationException if departments or groups still refer to the faculty. */
     @Transactional
     public void deleteById(Long id) {
         facultyRepository.deleteById(id);

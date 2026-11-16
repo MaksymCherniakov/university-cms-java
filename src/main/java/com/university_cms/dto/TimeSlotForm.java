@@ -19,7 +19,6 @@ public class TimeSlotForm {
     @NotNull
     private LocalTime endTime;
 
-    /** Rule 8: 10 to 25 minutes. */
     @NotNull
     @Min(10)
     @Max(25)
