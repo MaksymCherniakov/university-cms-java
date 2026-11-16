@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Basic lesson CRUD. A lesson is not deleted, it is cancelled.
@@ -113,8 +114,16 @@ public class LessonService {
 
         List<Group> groups = groupRepository.findAllById(groupIds);
 
-        if (groups.size() != groupIds.size()) {
-            throw new EntityNotFoundException("Some of the groups %s not found".formatted(groupIds));
+        Set<Long> foundGroupIds = groups.stream()
+                .map(Group::getId)
+                .collect(Collectors.toSet());
+
+        Set<Long> missingGroupIds = groupIds.stream()
+                .filter(groupId -> !foundGroupIds.contains(groupId))
+                .collect(Collectors.toSet());
+
+        if (!missingGroupIds.isEmpty()) {
+            throw new EntityNotFoundException("Groups %s not found".formatted(missingGroupIds));
         }
 
         return new HashSet<>(groups);

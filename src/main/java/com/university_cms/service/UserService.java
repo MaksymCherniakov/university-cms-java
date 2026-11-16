@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Reading users and changing their data. Creating accounts, passwords, roles and deactivation are added together with
@@ -33,21 +32,17 @@ public class UserService {
                 .orElseThrow(() -> new EntityNotFoundException("User %d not found".formatted(id)));
     }
 
-    /** The email is stored in lower case; uniqueness is guarded by the unique index on lower(email). */
+    /** Uniqueness of the email is guarded by the unique index on lower(email). */
     @Transactional
     public User updateData(Long id, UserDataForm form) {
 
         User user = findById(id);
         user.setFirstName(form.getFirstName());
         user.setLastName(form.getLastName());
-        user.setEmail(normalizeEmail(form.getEmail()));
+        user.setEmail(form.getEmail());
 
         return user;
 
-    }
-
-    static String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
     }
 
 }

@@ -17,10 +17,12 @@ create table users
     password_change_required boolean      not null default false,
     first_name               varchar(100) not null,
     last_name                varchar(100) not null,
-    active                   boolean      not null default true
+    active                   boolean      not null default true,
+    -- The application stores email trimmed and in lower case; the database rejects any other value.
+    constraint ck_users_email_normalized check (email = lower(trim(email)))
 );
 
--- Email is compared without regard to case; the service also stores it in lower case.
+-- Email is compared without regard to case.
 create unique index uq_users_email_lower on users (lower(email));
 
 create table user_roles
