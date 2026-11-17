@@ -10,7 +10,7 @@ class UserTest {
     private static final String NORMALIZED_EMAIL = "ivan.petrenko@example.com";
 
     @Test
-    void setEmail_storesEmailTrimmedAndInLowerCase() {
+    void setEmail_shouldStoreEmailTrimmedAndInLowerCase_whenEmailHasSpacesAndUpperCase() {
 
         User user = new User();
 
@@ -21,7 +21,7 @@ class UserTest {
     }
 
     @Test
-    void setEmail_keepsNull_whenEmailIsNull() {
+    void setEmail_shouldKeepNull_whenEmailIsNull() {
 
         User user = new User();
 

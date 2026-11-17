@@ -42,7 +42,7 @@ class UserRepositoryTest {
     }
 
     @Test
-    void findByEmail_findsUser_whenEmailIsGivenInAnotherCase() {
+    void findByEmail_shouldFindUser_whenEmailIsGivenInAnotherCase() {
 
         Optional<User> foundUser = userRepository.findByEmail(EMAIL_IN_MIXED_CASE);
 
@@ -51,21 +51,21 @@ class UserRepositoryTest {
     }
 
     @Test
-    void findByEmail_returnsEmpty_whenNoUserHasTheEmail() {
+    void findByEmail_shouldReturnEmpty_whenNoUserHasTheEmail() {
 
         assertThat(userRepository.findByEmail(UNKNOWN_EMAIL)).isEmpty();
 
     }
 
     @Test
-    void existsByEmail_returnsTrue_whenEmailIsGivenInAnotherCase() {
+    void existsByEmail_shouldReturnTrue_whenEmailIsGivenInAnotherCase() {
 
         assertThat(userRepository.existsByEmail(EMAIL_IN_MIXED_CASE)).isTrue();
 
     }
 
     @Test
-    void existsByEmail_returnsFalse_whenNoUserHasTheEmail() {
+    void existsByEmail_shouldReturnFalse_whenNoUserHasTheEmail() {
 
         assertThat(userRepository.existsByEmail(UNKNOWN_EMAIL)).isFalse();
 

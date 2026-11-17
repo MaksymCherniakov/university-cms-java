@@ -33,7 +33,7 @@ class RoomServiceTest {
     private RoomService roomService;
 
     @Test
-    void update_changesAllFields_whenRoomExists() {
+    void update_shouldChangeAllFields_whenRoomExists() {
 
         Room room = new Room();
 
@@ -48,7 +48,7 @@ class RoomServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenRoomDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenRoomDoesNotExist() {
 
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
 

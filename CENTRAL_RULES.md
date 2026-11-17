@@ -102,6 +102,7 @@
 ## Testing
 - Unit tests: JUnit 5 + Mockito
 - Do not use @SpringBootTest for simple unit tests
+- Name every test method `<method>_should<Result>_when<Condition>`
 
 ## Do NOT
 - Do not add changes in this file without asking

@@ -7,6 +7,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 class UniversityCmsApplicationTests {
 
     @Test
-    void contextLoads() {
+    void contextLoads_shouldStartApplication_whenDatabaseIsAvailable() {
     }
 }

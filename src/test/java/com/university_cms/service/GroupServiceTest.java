@@ -38,7 +38,7 @@ class GroupServiceTest {
     private GroupService groupService;
 
     @Test
-    void create_savesGroupWithFaculty_whenFacultyExists() {
+    void create_shouldSaveGroupWithFaculty_whenFacultyExists() {
 
         Faculty faculty = new Faculty();
 
@@ -53,7 +53,7 @@ class GroupServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenFacultyDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenFacultyDoesNotExist() {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 

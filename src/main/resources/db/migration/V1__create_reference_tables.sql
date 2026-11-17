@@ -42,8 +42,8 @@ create table student_groups
 (
 
     id         bigint generated always as identity primary key,
-    name       varchar(10) not null,
-    faculty_id bigint     not null,
+    name       varchar(10)  not null,
+    faculty_id bigint       not null,
 
     constraint fk_student_groups_faculty foreign key (faculty_id) references faculties (id),
 

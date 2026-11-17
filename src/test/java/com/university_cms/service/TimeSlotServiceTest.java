@@ -34,7 +34,7 @@ class TimeSlotServiceTest {
     private TimeSlotService timeSlotService;
 
     @Test
-    void update_changesAllFields_whenTimeSlotExists() {
+    void update_shouldChangeAllFields_whenTimeSlotExists() {
 
         TimeSlot timeSlot = new TimeSlot();
 
@@ -50,7 +50,7 @@ class TimeSlotServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenTimeSlotDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenTimeSlotDoesNotExist() {
 
         when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.empty());
 

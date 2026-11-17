@@ -39,7 +39,7 @@ class DepartmentServiceTest {
     private DepartmentService departmentService;
 
     @Test
-    void create_savesDepartmentWithFaculty_whenFacultyExists() {
+    void create_shouldSaveDepartmentWithFaculty_whenFacultyExists() {
 
         Faculty faculty = new Faculty();
 
@@ -54,7 +54,7 @@ class DepartmentServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenFacultyDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenFacultyDoesNotExist() {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 
@@ -66,7 +66,7 @@ class DepartmentServiceTest {
     }
 
     @Test
-    void update_changesNameAndFaculty_whenBothExist() {
+    void update_shouldChangeNameAndFaculty_whenDepartmentAndFacultyExist() {
 
         Department department = new Department();
         department.setName("Old name");

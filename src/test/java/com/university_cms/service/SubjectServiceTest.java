@@ -40,7 +40,7 @@ class SubjectServiceTest {
     private SubjectService subjectService;
 
     @Test
-    void create_savesSubjectWithDepartment_whenDepartmentExists() {
+    void create_shouldSaveSubjectWithDepartment_whenDepartmentExists() {
 
         Department department = new Department();
 
@@ -56,7 +56,7 @@ class SubjectServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenDepartmentDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenDepartmentDoesNotExist() {
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.empty());
 
@@ -68,7 +68,7 @@ class SubjectServiceTest {
     }
 
     @Test
-    void update_changesFieldsAndDepartment_whenSubjectAndDepartmentExist() {
+    void update_shouldChangeFieldsAndDepartment_whenSubjectAndDepartmentExist() {
 
         Subject subject = new Subject();
         subject.setName("Old name");
@@ -88,7 +88,7 @@ class SubjectServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenSubjectDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenSubjectDoesNotExist() {
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
 

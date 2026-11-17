@@ -33,7 +33,7 @@ class UserServiceTest {
     private UserService userService;
 
     @Test
-    void updateData_changesNames_andStoresEmailInLowerCase() {
+    void updateData_shouldChangeNamesAndStoreEmailInLowerCase_whenUserExists() {
 
         User user = new User();
 
@@ -48,7 +48,7 @@ class UserServiceTest {
     }
 
     @Test
-    void updateData_throwsEntityNotFoundException_whenUserDoesNotExist() {
+    void updateData_shouldThrowEntityNotFoundException_whenUserDoesNotExist() {
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 

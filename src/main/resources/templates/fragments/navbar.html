@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* The menu comes from the model attribute "menuGroups" (see MenuAdvice): every group is a drop-down list. */-->
+<nav th:fragment="navbar" class="navbar navbar-expand-xl navbar-dark bg-primary">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/}" th:text="#{app.name}">University Schedule</a>
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                aria-controls="mainNavbar" aria-expanded="false"
+                th:attr="aria-label=#{navbar.toggle}">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNavbar">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item dropdown" th:each="menuGroup : ${menuGroups}">
+                    <a class="nav-link dropdown-toggle" href="#" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false"
+                       th:text="#{${menuGroup.key.messageKey}}">Group</a>
+                    <ul class="dropdown-menu">
+                        <li th:each="section : ${menuGroup.value}">
+                            <a class="dropdown-item"
+                               th:href="@{${section.path}}"
+                               th:text="#{${section.messageKey}}">Section</a>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+</body>
+</html>

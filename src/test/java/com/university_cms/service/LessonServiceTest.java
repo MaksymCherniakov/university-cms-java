@@ -81,7 +81,7 @@ class LessonServiceTest {
     private final TimeSlot timeSlot = new TimeSlot();
 
     @Test
-    void create_savesLessonWithAllLinks_whenAllReferencedRecordsExist() {
+    void create_shouldSaveLessonWithAllLinks_whenAllReferencedRecordsExist() {
 
         Group firstGroup  = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
         Group secondGroup = group(SECOND_GROUP_ID, SECOND_GROUP_NAME);
@@ -108,7 +108,7 @@ class LessonServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenOneOfTheGroupsDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenOneOfTheGroupsDoesNotExist() {
 
         mockReferencedRecords();
         when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID)))
@@ -123,7 +123,7 @@ class LessonServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenTeacherDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenTeacherDoesNotExist() {
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
         when(teacherRepository.findById(TEACHER_ID)).thenReturn(Optional.empty());
@@ -136,7 +136,7 @@ class LessonServiceTest {
     }
 
     @Test
-    void cancel_marksLessonAsCancelled_whenLessonExists() {
+    void cancel_shouldMarkLessonAsCancelled_whenLessonExists() {
 
         Lesson lesson = new Lesson();
 
@@ -149,7 +149,7 @@ class LessonServiceTest {
     }
 
     @Test
-    void cancel_throwsEntityNotFoundException_whenLessonDoesNotExist() {
+    void cancel_shouldThrowEntityNotFoundException_whenLessonDoesNotExist() {
 
         when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.empty());
 
@@ -159,7 +159,7 @@ class LessonServiceTest {
     }
 
     @Test
-    void update_replacesGroupsOfTheLesson() {
+    void update_shouldReplaceGroupsOfTheLesson_whenOtherGroupsAreGiven() {
 
         Lesson lesson = new Lesson();
         lesson.getGroups().add(group(FIRST_GROUP_ID, FIRST_GROUP_NAME));

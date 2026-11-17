@@ -31,7 +31,7 @@ class FacultyServiceTest {
     private FacultyService facultyService;
 
     @Test
-    void update_changesNameAndShortName_whenFacultyExists() {
+    void update_shouldChangeNameAndShortName_whenFacultyExists() {
 
         Faculty faculty = new Faculty();
         faculty.setName("Old name");
@@ -47,7 +47,7 @@ class FacultyServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenFacultyDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenFacultyDoesNotExist() {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 
