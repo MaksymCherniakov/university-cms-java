@@ -1,0 +1,111 @@
+package com.university_cms.service;
+
+import com.university_cms.dto.SubjectForm;
+import com.university_cms.model.Department;
+import com.university_cms.model.Subject;
+import com.university_cms.repository.DepartmentRepository;
+import com.university_cms.repository.SubjectRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class SubjectServiceTest {
+
+    private static final Long SUBJECT_ID    = 5L;
+    private static final Long DEPARTMENT_ID = 1L;
+
+    private static final String SUBJECT_NAME = "Databases";
+    private static final String SUBJECT_CODE = "DB-101";
+
+    @Mock
+    private SubjectRepository subjectRepository;
+
+    @Mock
+    private DepartmentRepository departmentRepository;
+
+    @InjectMocks
+    private SubjectService subjectService;
+
+    @Test
+    void create_savesSubjectWithDepartment_whenDepartmentExists() {
+
+        Department department = new Department();
+
+        when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
+        when(subjectRepository.save(any(Subject.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Subject subject = subjectService.create(subjectForm());
+
+        assertThat(subject.getName()).isEqualTo(SUBJECT_NAME);
+        assertThat(subject.getCode()).isEqualTo(SUBJECT_CODE);
+        assertThat(subject.getDepartment()).isSameAs(department);
+
+    }
+
+    @Test
+    void create_throwsEntityNotFoundException_andSavesNothing_whenDepartmentDoesNotExist() {
+
+        when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> subjectService.create(subjectForm()))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(subjectRepository, never()).save(any());
+
+    }
+
+    @Test
+    void update_changesFieldsAndDepartment_whenSubjectAndDepartmentExist() {
+
+        Subject subject = new Subject();
+        subject.setName("Old name");
+        subject.setCode("OLD-1");
+
+        Department currentDepartment = new Department();
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(currentDepartment));
+
+        Subject updatedSubject = subjectService.update(SUBJECT_ID, subjectForm());
+
+        assertThat(updatedSubject.getName()).isEqualTo(SUBJECT_NAME);
+        assertThat(updatedSubject.getCode()).isEqualTo(SUBJECT_CODE);
+        assertThat(updatedSubject.getDepartment()).isSameAs(currentDepartment);
+
+    }
+
+    @Test
+    void update_throwsEntityNotFoundException_whenSubjectDoesNotExist() {
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> subjectService.update(SUBJECT_ID, subjectForm()))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    private static SubjectForm subjectForm() {
+
+        SubjectForm form = new SubjectForm();
+        form.setName(SUBJECT_NAME);
+        form.setCode(SUBJECT_CODE);
+        form.setDepartmentId(DEPARTMENT_ID);
+
+        return form;
+
+    }
+
+}

@@ -1,0 +1,70 @@
+package com.university_cms.service;
+
+import com.university_cms.dto.FacultyForm;
+import com.university_cms.model.Faculty;
+import com.university_cms.repository.FacultyRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FacultyServiceTest {
+
+    private static final Long FACULTY_ID = 1L;
+
+    private static final String FACULTY_NAME        = "fuculty";
+    private static final String FACULTY_SHORT_NAME  = "FIT";
+
+    @Mock
+    private FacultyRepository facultyRepository;
+
+    @InjectMocks
+    private FacultyService facultyService;
+
+    @Test
+    void update_changesNameAndShortName_whenFacultyExists() {
+
+        Faculty faculty = new Faculty();
+        faculty.setName("Old name");
+        faculty.setShortName("OLD");
+
+        when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(faculty));
+
+        Faculty updatedFaculty = facultyService.update(FACULTY_ID, facultyForm());
+
+        assertThat(updatedFaculty.getName()).isEqualTo(FACULTY_NAME);
+        assertThat(updatedFaculty.getShortName()).isEqualTo(FACULTY_SHORT_NAME);
+
+    }
+
+    @Test
+    void update_throwsEntityNotFoundException_whenFacultyDoesNotExist() {
+
+        when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> facultyService.update(FACULTY_ID, facultyForm()))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    private static FacultyForm facultyForm() {
+
+        FacultyForm form = new FacultyForm();
+
+        form.setName(FACULTY_NAME);
+        form.setShortName(FACULTY_SHORT_NAME);
+
+        return form;
+
+    }
+
+}

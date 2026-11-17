@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/university
+    username: university
+    password: university
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # Send INSERT/UPDATE statements to the database in batches of up to 50
+        # (works for entities with SEQUENCE ids: Lesson, Student).
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
