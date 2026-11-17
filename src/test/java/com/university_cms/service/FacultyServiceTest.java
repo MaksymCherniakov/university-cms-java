@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.FacultyForm;
+import com.university_cms.dto.FacultyRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -10,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +31,17 @@ class FacultyServiceTest {
 
     @InjectMocks
     private FacultyService facultyService;
+
+    @Test
+    void findAllRows_shouldReturnRowsFromRepository_whenFacultiesExist() {
+
+        List<FacultyRow> rows = List.of(new FacultyRow(FACULTY_ID, FACULTY_NAME, FACULTY_SHORT_NAME));
+
+        when(facultyRepository.findAllRows()).thenReturn(rows);
+
+        assertThat(facultyService.findAllRows()).isEqualTo(rows);
+
+    }
 
     @Test
     void update_shouldChangeNameAndShortName_whenFacultyExists() {

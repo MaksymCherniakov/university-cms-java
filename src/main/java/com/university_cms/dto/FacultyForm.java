@@ -28,4 +28,5 @@ public class FacultyForm {
     public void setShortName(String shortName) {
         this.shortName = shortName;
     }
+
 }
