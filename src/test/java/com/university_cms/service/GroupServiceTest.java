@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.GroupForm;
+import com.university_cms.dto.row.GroupRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.repository.FacultyRepository;
@@ -12,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +38,17 @@ class GroupServiceTest {
 
     @InjectMocks
     private GroupService groupService;
+
+    @Test
+    void findAllRows_shouldReturnRowsFromRepository_whenGroupsExist() {
+
+        List<GroupRow> rows = List.of(new GroupRow(1L, "FIT", GROUP_NAME, "Faculty of IT", 25L));
+
+        when(groupRepository.findAllRows()).thenReturn(rows);
+
+        assertThat(groupService.findAllRows()).isEqualTo(rows);
+
+    }
 
     @Test
     void create_shouldSaveGroupWithFaculty_whenFacultyExists() {

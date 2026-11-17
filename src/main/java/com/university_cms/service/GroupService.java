@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.GroupForm;
+import com.university_cms.dto.row.GroupRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.repository.FacultyRepository;
@@ -28,6 +29,10 @@ public class GroupService {
 
     public List<Group> findAll() {
         return groupRepository.findAll();
+    }
+
+    public List<GroupRow> findAllRows() {
+        return groupRepository.findAllRows();
     }
 
     public Group findById(Long id) {
