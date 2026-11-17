@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.DepartmentForm;
+import com.university_cms.dto.DepartmentRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;
@@ -25,6 +26,10 @@ public class DepartmentService {
 
     public List<Department> findAll() {
         return departmentRepository.findAll();
+    }
+
+    public List<DepartmentRow> findAllRows() {
+        return departmentRepository.findAllRows();
     }
 
     public Department findById(Long id) {

@@ -1,5 +1,6 @@
 package com.university_cms.controller;
 
+import com.university_cms.controller.enums.MenuSection;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

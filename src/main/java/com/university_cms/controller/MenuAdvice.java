@@ -1,5 +1,7 @@
 package com.university_cms.controller;
 
+import com.university_cms.controller.enums.MenuGroup;
+import com.university_cms.controller.enums.MenuSection;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 

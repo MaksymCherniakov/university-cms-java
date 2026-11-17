@@ -1,4 +1,4 @@
-package com.university_cms.controller;
+package com.university_cms.controller.enums;
 
 import java.util.Arrays;
 import java.util.EnumMap;

@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.DepartmentForm;
+import com.university_cms.dto.DepartmentRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;
@@ -12,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,6 +39,17 @@ class DepartmentServiceTest {
 
     @InjectMocks
     private DepartmentService departmentService;
+
+    @Test
+    void findAllRows_shouldReturnRowsFromRepository_whenDepartmentsExist() {
+
+        List<DepartmentRow> rows = List.of(new DepartmentRow(DEPARTMENT_ID, DEPARTMENT_NAME, "Faculty of IT"));
+
+        when(departmentRepository.findAllRows()).thenReturn(rows);
+
+        assertThat(departmentService.findAllRows()).isEqualTo(rows);
+
+    }
 
     @Test
     void create_shouldSaveDepartmentWithFaculty_whenFacultyExists() {

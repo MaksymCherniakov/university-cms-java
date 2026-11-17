@@ -1,4 +1,4 @@
-package com.university_cms.controller;
+package com.university_cms.controller.enums;
 
 /**
  * Groups of the main menu. In the navbar every group is a drop-down list,
