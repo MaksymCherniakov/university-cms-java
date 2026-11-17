@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.RoomForm;
+import com.university_cms.dto.row.RoomRow;
 import com.university_cms.model.Room;
 import com.university_cms.repository.RoomRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -21,6 +22,10 @@ public class RoomService {
 
     public List<Room> findAll() {
         return roomRepository.findAll();
+    }
+
+    public List<RoomRow> findAllRows() {
+        return roomRepository.findAllRows();
     }
 
     public Room findById(Long id) {

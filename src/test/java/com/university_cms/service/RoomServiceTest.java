@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.RoomForm;
+import com.university_cms.dto.row.RoomRow;
 import com.university_cms.model.Room;
 import com.university_cms.repository.RoomRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -10,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,6 +33,17 @@ class RoomServiceTest {
 
     @InjectMocks
     private RoomService roomService;
+
+    @Test
+    void findAllRows_shouldReturnRowsFromRepository_whenRoomsExist() {
+
+        List<RoomRow> rows = List.of(new RoomRow(ROOM_ID, ROOM_BUILDING, ROOM_NAME, ROOM_CAPACITY));
+
+        when(roomRepository.findAllRows()).thenReturn(rows);
+
+        assertThat(roomService.findAllRows()).isEqualTo(rows);
+
+    }
 
     @Test
     void update_shouldChangeAllFields_whenRoomExists() {
