@@ -1,7 +1,7 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.DepartmentForm;
-import com.university_cms.dto.DepartmentRow;
+import com.university_cms.dto.form.DepartmentForm;
+import com.university_cms.dto.row.DepartmentRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;

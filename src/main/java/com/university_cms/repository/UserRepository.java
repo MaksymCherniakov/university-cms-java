@@ -25,4 +25,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
             WHERE LOWER(user.email) = LOWER(:email)
             """)
     boolean existsByEmail(@Param("email") String email);
+
 }

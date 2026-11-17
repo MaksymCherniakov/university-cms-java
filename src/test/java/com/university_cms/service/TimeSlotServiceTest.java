@@ -1,6 +1,6 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.TimeSlotForm;
+import com.university_cms.dto.form.TimeSlotForm;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.repository.TimeSlotRepository;
 import jakarta.persistence.EntityNotFoundException;

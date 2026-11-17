@@ -1,6 +1,6 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.GroupForm;
+import com.university_cms.dto.form.GroupForm;
 import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.repository.FacultyRepository;

@@ -1,6 +1,6 @@
 package com.university_cms.repository;
 
-import com.university_cms.dto.FacultyRow;
+import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.model.Faculty;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -22,4 +22,5 @@ public interface FacultyRepository extends JpaRepository<Faculty, Long> {
             ORDER BY faculty.name
             """)
     List<FacultyRow> findAllRows();
+
 }

@@ -1,4 +1,4 @@
-package com.university_cms.dto;
+package com.university_cms.dto.row;
 
 /**
  * One row of the faculty table. The repository builds it directly in the query, so the page gets only

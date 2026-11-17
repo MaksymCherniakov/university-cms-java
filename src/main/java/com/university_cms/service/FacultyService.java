@@ -1,7 +1,7 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.FacultyForm;
-import com.university_cms.dto.FacultyRow;
+import com.university_cms.dto.form.FacultyForm;
+import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
 import jakarta.persistence.EntityNotFoundException;

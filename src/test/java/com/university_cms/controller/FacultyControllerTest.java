@@ -1,6 +1,6 @@
 package com.university_cms.controller;
 
-import com.university_cms.dto.FacultyRow;
+import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.service.FacultyService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

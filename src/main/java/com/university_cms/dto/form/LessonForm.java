@@ -1,4 +1,4 @@
-package com.university_cms.dto;
+package com.university_cms.dto.form;
 
 import com.university_cms.model.enums.LessonType;
 import jakarta.validation.constraints.NotEmpty;

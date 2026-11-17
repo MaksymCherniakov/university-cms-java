@@ -1,6 +1,6 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.UserDataForm;
+import com.university_cms.dto.form.UserDataForm;
 import com.university_cms.model.User;
 import com.university_cms.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;

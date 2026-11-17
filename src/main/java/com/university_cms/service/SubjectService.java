@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.SubjectForm;
+import com.university_cms.dto.form.SubjectForm;
+import com.university_cms.dto.row.SubjectRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Subject;
 import com.university_cms.repository.DepartmentRepository;
@@ -25,6 +26,10 @@ public class SubjectService {
 
     public List<Subject> findAll() {
         return subjectRepository.findAll();
+    }
+
+    public List<SubjectRow> findAllRows() {
+        return subjectRepository.findAllRows();
     }
 
     public Subject findById(Long id) {

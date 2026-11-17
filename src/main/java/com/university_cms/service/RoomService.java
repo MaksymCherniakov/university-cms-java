@@ -1,6 +1,6 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.RoomForm;
+import com.university_cms.dto.form.RoomForm;
 import com.university_cms.model.Room;
 import com.university_cms.repository.RoomRepository;
 import jakarta.persistence.EntityNotFoundException;

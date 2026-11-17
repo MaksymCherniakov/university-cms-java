@@ -1,6 +1,6 @@
 package com.university_cms.repository;
 
-import com.university_cms.dto.DepartmentRow;
+import com.university_cms.dto.row.DepartmentRow;
 import com.university_cms.model.Department;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

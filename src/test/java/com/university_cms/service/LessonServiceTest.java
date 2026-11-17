@@ -1,6 +1,6 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.LessonForm;
+import com.university_cms.dto.form.LessonForm;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
 import com.university_cms.model.Room;

@@ -1,17 +1,17 @@
-package com.university_cms.dto;
+package com.university_cms.dto.form;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-public class DepartmentForm {
+public class FacultyForm {
 
     @NotBlank
     @Size(max = 255)
     private String name;
 
-    @NotNull
-    private Long facultyId;
+    @NotBlank
+    @Size(max = 20)
+    private String shortName;
 
     public String getName() {
         return name;
@@ -21,11 +21,12 @@ public class DepartmentForm {
         this.name = name;
     }
 
-    public Long getFacultyId() {
-        return facultyId;
+    public String getShortName() {
+        return shortName;
     }
 
-    public void setFacultyId(Long facultyId) {
-        this.facultyId = facultyId;
+    public void setShortName(String shortName) {
+        this.shortName = shortName;
     }
+
 }

@@ -14,4 +14,5 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     default List<TimeSlot> findAllOrderedByPairNumber() {
         return findAll(Sort.by("pairNumber"));
     }
+
 }

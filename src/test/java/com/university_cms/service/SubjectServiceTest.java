@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.SubjectForm;
+import com.university_cms.dto.form.SubjectForm;
+import com.university_cms.dto.row.SubjectRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Subject;
 import com.university_cms.repository.DepartmentRepository;
@@ -12,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +40,17 @@ class SubjectServiceTest {
 
     @InjectMocks
     private SubjectService subjectService;
+
+    @Test
+    void findAllRows_shouldReturnRowsFromRepository_whenSubjectsExist() {
+
+        List<SubjectRow> rows = List.of(new SubjectRow(SUBJECT_ID, SUBJECT_CODE, SUBJECT_NAME, "Software Engineering"));
+
+        when(subjectRepository.findAllRows()).thenReturn(rows);
+
+        assertThat(subjectService.findAllRows()).isEqualTo(rows);
+
+    }
 
     @Test
     void create_shouldSaveSubjectWithDepartment_whenDepartmentExists() {

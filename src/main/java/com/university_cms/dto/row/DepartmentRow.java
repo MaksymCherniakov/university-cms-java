@@ -1,4 +1,4 @@
-package com.university_cms.dto;
+package com.university_cms.dto.row;
 
 /**
  * One row of the department table: the department and the name of its faculty (not the faculty id).
