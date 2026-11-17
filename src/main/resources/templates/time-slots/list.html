@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{timeSlots.title}">Pairs</title>
+</head>
+<body>
+<main>
+    <h1 class="mb-4" th:text="#{timeSlots.heading}">Pairs</h1>
+
+    <p class="text-muted" th:if="${#lists.isEmpty(timeSlots)}" th:text="#{timeSlots.empty}">
+        There are no pairs yet.
+    </p>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(timeSlots)}">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col" th:text="#{timeSlots.column.pairNumber}">Pair</th>
+                <th scope="col" th:text="#{timeSlots.column.startTime}">Start</th>
+                <th scope="col" th:text="#{timeSlots.column.endTime}">End</th>
+                <th scope="col" th:text="#{timeSlots.column.breakMinutes}">Break after, min</th>
+            </tr>
+            </thead>
+            <tbody>
+            <!--/* The pair number is the row number of this table, so there is no separate "#" column. */-->
+            <tr th:each="timeSlot : ${timeSlots}">
+                <td th:text="${timeSlot.pairNumber}">1</td>
+                <td th:text="${#temporals.format(timeSlot.startTime, 'HH:mm')}">08:30</td>
+                <td th:text="${#temporals.format(timeSlot.endTime, 'HH:mm')}">10:00</td>
+                <td th:text="${timeSlot.breakMinutes}">15</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
