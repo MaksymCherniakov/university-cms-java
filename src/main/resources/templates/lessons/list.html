@@ -19,6 +19,7 @@
                 <th scope="col" th:text="#{table.number}">#</th>
                 <th scope="col" th:text="#{lessons.column.date}">Date</th>
                 <th scope="col" th:text="#{lessons.column.pair}">Pair</th>
+                <th scope="col" th:text="#{lessons.column.time}">Time</th>
                 <th scope="col" th:text="#{lessons.column.subject}">Subject</th>
                 <th scope="col" th:text="#{lessons.column.type}">Type</th>
                 <th scope="col" th:text="#{lessons.column.teacher}">Teacher</th>
@@ -28,16 +29,14 @@
             </tr>
             </thead>
             <tbody>
-            <!--/* A cancelled lesson is not hidden (SPEC US-14): it is shown greyed out with the mark "Cancelled". */-->
+            <!--/* A cancelled lesson is not hidden (SPEC US-14): it is greyed out with the mark "Cancelled". */-->
             <tr th:each="lesson, lessonStat : ${lessons}" th:classappend="${lesson.cancelled} ? 'text-muted'">
                 <td th:text="${lessonStat.count}">1</td>
                 <td th:text="${#temporals.format(lesson.date, 'dd.MM.yyyy')}">01.12.2026</td>
+                <td th:text="${lesson.pairNumber}">1</td>
                 <td>
-                    <span th:text="${lesson.pairNumber}">1</span>
-                    <small class="text-muted"
-                           th:text="${#temporals.format(lesson.startTime, 'HH:mm') + '–' + #temporals.format(lesson.endTime, 'HH:mm')}">
-                        08:30–10:00
-                    </small>
+                    <span th:text="${#temporals.format(lesson.startTime, 'HH:mm')}">08:30</span>–<span
+                        th:text="${#temporals.format(lesson.endTime, 'HH:mm')}">10:00</span>
                 </td>
                 <td th:text="${lesson.subjectName}">Databases</td>
                 <td th:text="#{|lessonType.${lesson.type}|}">Lecture</td>

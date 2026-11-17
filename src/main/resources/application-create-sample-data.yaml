@@ -1,0 +1,8 @@
+# Settings of the "create-sample-data" profile: fill an empty database with sample data. Spring Boot reads this file
+# in addition to application.yaml when the application starts with this profile, e.g.
+# ./mvnw spring-boot:run -Dspring-boot.run.profiles=create-sample-data
+
+# Sample data, created by SampleDataGenerator in an empty database. The email domain is in application.yaml.
+sample-data:
+  # BCrypt hash of the development password "Password1", shared by all sample users.
+  password-hash: "$2a$10$Jrahrtfz5avfCK.XYKE96eF0jydV7OnISUlEHU7YqAfhcDF/PL6Fu"
