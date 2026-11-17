@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.TimeSlotForm;
+import com.university_cms.dto.row.TimeSlotRow;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.repository.TimeSlotRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -11,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +34,17 @@ class TimeSlotServiceTest {
 
     @InjectMocks
     private TimeSlotService timeSlotService;
+
+    @Test
+    void findAllRows_shouldReturnRowsFromRepository_whenTimeSlotsExist() {
+
+        List<TimeSlotRow> rows = List.of(new TimeSlotRow(TIME_SLOT_ID, PAIR_NUMBER, START_TIME, END_TIME, BREAK_MINUTES));
+
+        when(timeSlotRepository.findAllRows()).thenReturn(rows);
+
+        assertThat(timeSlotService.findAllRows()).isEqualTo(rows);
+
+    }
 
     @Test
     void update_shouldChangeAllFields_whenTimeSlotExists() {

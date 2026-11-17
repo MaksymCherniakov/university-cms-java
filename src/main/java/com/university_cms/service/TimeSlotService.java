@@ -1,6 +1,7 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.TimeSlotForm;
+import com.university_cms.dto.row.TimeSlotRow;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.repository.TimeSlotRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -22,6 +23,10 @@ public class TimeSlotService {
     /** The pair grid in timetable order. */
     public List<TimeSlot> findAll() {
         return timeSlotRepository.findAllOrderedByPairNumber();
+    }
+
+    public List<TimeSlotRow> findAllRows() {
+        return timeSlotRepository.findAllRows();
     }
 
     public TimeSlot findById(Long id) {

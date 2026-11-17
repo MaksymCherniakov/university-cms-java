@@ -1,6 +1,8 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.LessonForm;
+import com.university_cms.dto.row.LessonGroupRow;
+import com.university_cms.dto.row.LessonRow;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
 import com.university_cms.model.Room;
@@ -23,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,7 +40,11 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class LessonServiceTest {
 
-    private static final Long LESSON_ID    = 1L;
+    private static final Long LESSON_ID        = 1L;
+    private static final Long SECOND_LESSON_ID = 2L;
+
+    private static final String FACULTY_SHORT_NAME = "FIT";
+
     private static final Long SUBJECT_ID   = 10L;
     private static final Long TEACHER_ID   = 20L;
     private static final Long ROOM_ID      = 30L;
@@ -79,6 +86,37 @@ class LessonServiceTest {
     private final Teacher  teacher  = new Teacher();
     private final Room     room     = new Room();
     private final TimeSlot timeSlot = new TimeSlot();
+
+    @Test
+    void findAllRows_shouldAddGroupsToTheirLessons_whenLessonsHaveGroups() {
+
+        LessonRow lectureForTwoGroups = lessonRow(LESSON_ID);
+        LessonRow practiceForOneGroup = lessonRow(SECOND_LESSON_ID);
+
+        when(lessonRepository.findAllRows()).thenReturn(List.of(lectureForTwoGroups, practiceForOneGroup));
+        when(lessonRepository.findGroupRowsByLessonIds(List.of(LESSON_ID, SECOND_LESSON_ID))).thenReturn(List.of(
+                new LessonGroupRow(LESSON_ID, FACULTY_SHORT_NAME, FIRST_GROUP_NAME),
+                new LessonGroupRow(LESSON_ID, FACULTY_SHORT_NAME, SECOND_GROUP_NAME),
+                new LessonGroupRow(SECOND_LESSON_ID, FACULTY_SHORT_NAME, NEXT_GROUP_NAME)));
+
+        List<LessonRow> rows = lessonService.findAllRows();
+
+        assertThat(rows).extracting(LessonRow::groupNames).containsExactly(
+                List.of("FIT-107", "FIT-108"),
+                List.of("FIT-207"));
+
+    }
+
+    @Test
+    void findAllRows_shouldNotQueryGroups_whenThereAreNoLessons() {
+
+        when(lessonRepository.findAllRows()).thenReturn(List.of());
+
+        assertThat(lessonService.findAllRows()).isEmpty();
+
+        verify(lessonRepository, never()).findGroupRowsByLessonIds(any());
+
+    }
 
     @Test
     void create_shouldSaveLessonWithAllLinks_whenAllReferencedRecordsExist() {
@@ -193,6 +231,13 @@ class LessonServiceTest {
         ReflectionTestUtils.setField(group, "id", id);
 
         return group;
+
+    }
+
+    private static LessonRow lessonRow(Long lessonId) {
+
+        return new LessonRow(lessonId, LESSON_DATE, 1, LocalTime.of(8, 30), LocalTime.of(10, 0), "Databases",
+                LESSON_TYPE, "Ivan", "Petrenko", "Main", "301", false);
 
     }
 

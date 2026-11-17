@@ -1,5 +1,6 @@
 package com.university_cms.service;
 
+import com.university_cms.dto.row.TeacherRow;
 import com.university_cms.model.Teacher;
 import com.university_cms.repository.TeacherRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -23,6 +24,10 @@ public class TeacherService {
 
     public List<Teacher> findAll() {
         return teacherRepository.findAll();
+    }
+
+    public List<TeacherRow> findAllRows() {
+        return teacherRepository.findAllRows();
     }
 
     public Teacher findById(Long id) {

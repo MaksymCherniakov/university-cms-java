@@ -1,6 +1,8 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.LessonForm;
+import com.university_cms.dto.row.LessonGroupRow;
+import com.university_cms.dto.row.LessonRow;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
 import com.university_cms.repository.GroupRepository;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -48,6 +51,34 @@ public class LessonService {
 
     public List<Lesson> findAll() {
         return lessonRepository.findAll();
+    }
+
+    /**
+     * All lessons for the lesson table with their groups. Two queries for any number of lessons:
+     * one for the lessons and one for the groups of all of them.
+     */
+    public List<LessonRow> findAllRows() {
+
+        List<LessonRow> lessonRows = lessonRepository.findAllRows();
+
+        if (lessonRows.isEmpty()) {
+            return lessonRows;
+        }
+
+        List<Long> lessonIds = lessonRows.stream()
+                .map(LessonRow::id)
+                .toList();
+
+        Map<Long, List<String>> groupNamesByLessonId = lessonRepository.findGroupRowsByLessonIds(lessonIds).stream()
+                .collect(Collectors.groupingBy(
+                        LessonGroupRow::lessonId,
+                        Collectors.mapping(LessonGroupRow::groupDisplayName, Collectors.toList())));
+
+        return lessonRows.stream()
+                .map(lessonRow -> lessonRow.withGroupNames(
+                        groupNamesByLessonId.getOrDefault(lessonRow.id(), List.of())))
+                .toList();
+
     }
 
     public Lesson findById(Long id) {
