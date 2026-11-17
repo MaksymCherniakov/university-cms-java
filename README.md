@@ -1,13 +1,50 @@
 # University Schedule App
 
 A web application for managing the lesson schedule of a university.
-The main feature: students and teachers see their schedule for a day or for a month,
-and dean's office employees make the schedule with automatic conflict checks (teacher, room, group).
+Students and teachers see their schedule for a day or a month, and dean's office employees make the schedule
+with automatic conflict checks (teacher, room, group).
 
-## Status
+Java 25, Spring Boot 4, Thymeleaf, PostgreSQL, Flyway, Bootstrap 5, Maven.
 
-At the moment the repository has only the product specification. There is no code yet.
+## How to run
+
+```bash
+docker compose up -d
+./mvnw spring-boot:run
+```
+
+Open <http://localhost:8080/>.
+
+### With sample data
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=create-sample-data
+```
+
+In PowerShell put the argument in quotes:
+
+```powershell
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=create-sample-data"
+```
+
+The data is added only to an empty database. Sample users: `first.last@university.example`, password `Password1`.
+
+To start again with an empty database:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+Some tests use PostgreSQL, so start it first (`docker compose up -d`).
 
 ## Documentation
 
-- [SPEC.md](SPEC.md) - product specification: roles, domain model, user stories, tech stack, constraints.
+- [SPEC.md](SPEC.md) - product specification.
+- [CENTRAL_RULES.md](CENTRAL_RULES.md) - project rules.
