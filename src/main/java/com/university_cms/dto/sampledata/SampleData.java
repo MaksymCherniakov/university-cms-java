@@ -11,8 +11,8 @@ import java.util.List;
  * a student and a lesson to a group as "FIT-107", a lesson to its teacher by the teacher last name, and so on.
  */
 public record SampleData(List<FacultyData> faculties, List<DepartmentData> departments, List<SubjectData> subjects,
-                         List<RoomData> rooms, List<GroupData> groups, List<TeacherData> teachers,
-                         List<StudentData> students, List<LessonData> lessons) {
+                         List<RoomData> rooms, List<GroupData> groups, List<UserData> users,
+                         List<TeacherData> teachers, List<StudentData> students, List<LessonData> lessons) {
 
     public record FacultyData(String name, String shortName) {
     }
@@ -30,6 +30,10 @@ public record SampleData(List<FacultyData> faculties, List<DepartmentData> depar
 
     /** name - three digits, the first one is the year of study (e.g. "107"); faculty - the faculty short name. */
     public record GroupData(String name, String faculty) {
+    }
+
+    /** A user without a teacher or student record. role - ADMIN or STAFF (OWNER is created only by a migration). */
+    public record UserData(String firstName, String lastName, String role) {
     }
 
     /** department - the name of the department. */

@@ -5,13 +5,16 @@ import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
+import com.university_cms.model.Role;
 import com.university_cms.model.Room;
 import com.university_cms.model.Student;
 import com.university_cms.model.Subject;
 import com.university_cms.model.Teacher;
+import com.university_cms.model.User;
 import com.university_cms.repository.FacultyRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -22,7 +25,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Fills an empty database with the sample data of src/main/resources/sample-data.json. The data lives only in that
@@ -50,15 +55,19 @@ public class SampleDataGenerator {
     private final SubjectSampleData    subjectSampleData;
     private final RoomSampleData       roomSampleData;
     private final GroupSampleData      groupSampleData;
+    private final SampleUsers          sampleUsers;
     private final TeacherSampleData    teacherSampleData;
     private final StudentSampleData    studentSampleData;
     private final LessonSampleData     lessonSampleData;
+    private final String               samplePassword;
 
     public SampleDataGenerator(JsonMapper jsonMapper, FacultyRepository facultyRepository,
                                FacultySampleData facultySampleData, DepartmentSampleData departmentSampleData,
                                SubjectSampleData subjectSampleData, RoomSampleData roomSampleData,
-                               GroupSampleData groupSampleData, TeacherSampleData teacherSampleData,
-                               StudentSampleData studentSampleData, LessonSampleData lessonSampleData) {
+                               GroupSampleData groupSampleData, SampleUsers sampleUsers,
+                               TeacherSampleData teacherSampleData, StudentSampleData studentSampleData,
+                               LessonSampleData lessonSampleData,
+                               @Value("${sample-data.password}") String samplePassword) {
 
         this.jsonMapper           = jsonMapper;
         this.facultyRepository    = facultyRepository;
@@ -67,9 +76,11 @@ public class SampleDataGenerator {
         this.subjectSampleData    = subjectSampleData;
         this.roomSampleData       = roomSampleData;
         this.groupSampleData      = groupSampleData;
+        this.sampleUsers          = sampleUsers;
         this.teacherSampleData    = teacherSampleData;
         this.studentSampleData    = studentSampleData;
         this.lessonSampleData     = lessonSampleData;
+        this.samplePassword       = samplePassword;
 
     }
 
@@ -94,6 +105,7 @@ public class SampleDataGenerator {
         List<Subject>    subjects    = subjectSampleData.create(sampleData.subjects(), departments);
         List<Room>       rooms       = roomSampleData.create(sampleData.rooms());
         List<Group>      groups      = groupSampleData.create(sampleData.groups(), faculties);
+        List<User>       users       = sampleUsers.create(sampleData.users());
         List<Teacher>    teachers    = teacherSampleData.create(sampleData.teachers(), departments);
         List<Student>    students    = studentSampleData.create(sampleData.students(), groups);
         List<Lesson>     lessons     = lessonSampleData.create(today, sampleData.lessons(), groups, rooms, teachers,
@@ -102,7 +114,26 @@ public class SampleDataGenerator {
         LOGGER.info("Sample data generated: {} groups, {} teachers, {} students, {} lessons",
                 groups.size(), teachers.size(), students.size(), lessons.size());
 
+        // One user of every role, so you can log in and try the application as that role.
+        List<User> loginUsers = new ArrayList<>(users);
+        loginUsers.add(teachers.getFirst().getUser());
+        loginUsers.add(students.getFirst().getUser());
+        logLoginUsers(loginUsers);
+
         return true;
+
+    }
+
+    private void logLoginUsers(List<User> loginUsers) {
+
+        LOGGER.info("Sample users to log in with, password \"{}\":", samplePassword);
+
+        for (User user : loginUsers) {
+            String roleNames = user.getRoles().stream()
+                    .map(Role::getName)
+                    .collect(Collectors.joining(", "));
+            LOGGER.info("  {} - {}", roleNames, user.getEmail());
+        }
 
     }
 

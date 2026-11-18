@@ -1,5 +1,6 @@
 package com.university_cms.service.sampledata;
 
+import com.university_cms.dto.sampledata.SampleData.UserData;
 import com.university_cms.model.Role;
 import com.university_cms.model.User;
 import com.university_cms.repository.RoleRepository;
@@ -10,10 +11,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Creates the user accounts of sample teachers and students: the same email format, password and one role.
+ * Creates the user accounts of sample data: the same email format, password and one role.
  */
 @Component
 @Profile("create-sample-data")
@@ -48,6 +52,27 @@ public class SampleUsers {
 
         return new User(firstName, lastName, firstName + "." + lastName + emailDomain, passwordHash,
                 new HashSet<>(Set.of(role)));
+
+    }
+
+    /** Creates the users of sample-data.json that are not teachers or students (ADMIN, STAFF). */
+    public List<User> create(List<UserData> userDataList) {
+
+        // All roles are loaded with one query, not one query per user.
+        Map<String, Role> roles = roleRepository.findAll().stream()
+                .collect(Collectors.toMap(Role::getName, role -> role));
+
+        List<User> users = userDataList.stream()
+                .map(userData -> {
+                    Role role = Objects.requireNonNull(roles.get(userData.role()),
+                            "sample-data.json: no role " + userData.role());
+                    return newUser(userData.firstName(), userData.lastName(), role);
+                })
+                .toList();
+
+        saveAll(users);
+
+        return users;
 
     }
 

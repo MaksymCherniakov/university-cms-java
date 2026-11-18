@@ -4,5 +4,8 @@
 
 # Sample data, created by SampleDataGenerator in an empty database. The email domain is in application.yaml.
 sample-data:
-  # BCrypt hash of the development password "Password1", shared by all sample users.
+  # The development password shared by all sample users. Only printed to the log, so you know how to log in;
+  # the database keeps only the hash below, which must be the BCrypt hash of this password.
+  password: "Password1"
+  # BCrypt hash of the password above.
   password-hash: "$2a$10$Jrahrtfz5avfCK.XYKE96eF0jydV7OnISUlEHU7YqAfhcDF/PL6Fu"

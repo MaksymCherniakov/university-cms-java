@@ -28,6 +28,7 @@ In PowerShell put the argument in quotes:
 ```
 
 The data is added only to an empty database. Sample users: `first.last@university.example`, password `Password1`.
+There is one ADMIN and one STAFF user; after the data is created, the log shows one user of every role to log in with.
 
 To start again with an empty database:
 

@@ -111,3 +111,6 @@
 - Do not change .gitlab-ci.yml
 - Do not change application.yaml
 - Do not rewrite existing working code without explaining why
+- Do not change, rename or delete an existing Flyway migration (`src/main/resources/db/migration`) without asking
+  first, not even whitespace. Flyway keeps a checksum of every applied migration, so any change makes the application
+  fail to start on a database where the migration was already applied. Put the change into a new migration instead

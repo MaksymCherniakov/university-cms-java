@@ -39,6 +39,11 @@
     { "name": "201", "faculty": "ECO" }
   ],
 
+  "users": [
+    { "firstName": "Olha"  , "lastName": "Romanenko", "role": "ADMIN" },
+    { "firstName": "Oleh"  , "lastName": "Didenko"  , "role": "STAFF" }
+  ],
+
   "teachers": [
     { "firstName": "Ivan"    , "lastName": "Petrenko"  , "department": "Software Engineering" },
     { "firstName": "Oksana"  , "lastName": "Kovalenko" , "department": "Software Engineering" },
