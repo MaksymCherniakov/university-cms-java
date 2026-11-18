@@ -1,6 +1,10 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.row.StudentRow;
+import com.university_cms.model.Faculty;
+import com.university_cms.model.Group;
+import com.university_cms.model.Student;
+import com.university_cms.model.User;
 import com.university_cms.repository.StudentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,14 +27,49 @@ class StudentServiceTest {
     private StudentService studentService;
 
     @Test
-    void findAllRows_shouldReturnRowsFromRepository_whenStudentsExist() {
+    void findAllRows_shouldTakeNameEmailStatusAndGroupFromLinkedRecords_whenStudentIsInGroup() {
 
-        List<StudentRow> rows = List.of(
-                new StudentRow(1L, "Olena", "Shevchenko", "olena.shevchenko@example.com", "FIT", "107", true));
+        Faculty faculty = new Faculty();
+        faculty.setShortName("FIT");
 
-        when(studentRepository.findAllRows()).thenReturn(rows);
+        Group group = new Group();
+        group.setName("107");
+        group.setFaculty(faculty);
 
-        assertThat(studentService.findAllRows()).isEqualTo(rows);
+        Student student = student("Olena", "Shevchenko", "olena.shevchenko@example.com", true);
+        group.addStudent(student);
+
+        when(studentRepository.findAllWithUserAndGroup()).thenReturn(List.of(student));
+
+        assertThat(studentService.findAllRows()).containsExactly(
+                new StudentRow(null, "Olena", "Shevchenko", "olena.shevchenko@example.com", "FIT", "107", true));
+
+    }
+
+    @Test
+    void findAllRows_shouldLeaveGroupEmpty_whenStudentHasNoGroup() {
+
+        Student student = student("Ihor", "Tymoshenko", "ihor.tymoshenko@example.com", false);
+
+        when(studentRepository.findAllWithUserAndGroup()).thenReturn(List.of(student));
+
+        assertThat(studentService.findAllRows()).containsExactly(
+                new StudentRow(null, "Ihor", "Tymoshenko", "ihor.tymoshenko@example.com", null, null, false));
+
+    }
+
+    private static Student student(String firstName, String lastName, String email, boolean active) {
+
+        User user = new User();
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setEmail(email);
+        user.setActive(active);
+
+        Student student = new Student();
+        student.setUser(user);
+
+        return student;
 
     }
 

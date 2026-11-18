@@ -1,7 +1,9 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.row.StudentRow;
+import com.university_cms.model.Group;
 import com.university_cms.model.Student;
+import com.university_cms.model.User;
 import com.university_cms.repository.StudentRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
@@ -27,12 +29,30 @@ public class StudentService {
     }
 
     public List<StudentRow> findAllRows() {
-        return studentRepository.findAllRows();
+        return studentRepository.findAllWithUserAndGroup().stream()
+                .map(StudentService::toRow)
+                .toList();
     }
 
     public Student findById(Long id) {
         return studentRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Student %d not found".formatted(id)));
+    }
+
+    /**
+     * Turns a student entity into a row of the student table. A student may have no group yet.
+     */
+    private static StudentRow toRow(Student student) {
+
+        User  user  = student.getUser();
+        Group group = student.getGroup();
+
+        String facultyShortName = group == null ? null : group.getFaculty().getShortName();
+        String groupName        = group == null ? null : group.getName();
+
+        return new StudentRow(student.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
+                facultyShortName, groupName, user.isActive());
+
     }
 
 }
