@@ -91,17 +91,13 @@ class LessonServiceTest {
     private final Teacher    teacher    = new Teacher(
             new User("Ivan", "Petrenko", "ivan.petrenko@test.example", "hash", new HashSet<>()), department);
     private final Room       room       = new Room("Main", "301", 30);
-    private final TimeSlot   timeSlot   = new TimeSlot();
+    private final TimeSlot   timeSlot   = new TimeSlot(1, LocalTime.of(8, 30), LocalTime.of(10, 0), 15);
 
     @Test
     void findAllRows_shouldTakeAllColumnsAndSortedGroupNamesFromLinkedRecords_whenLessonIsForTwoGroups() {
 
         Group secondGroup = group(SECOND_GROUP_ID, SECOND_GROUP_NAME);
         Group firstGroup  = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
-
-        timeSlot.setPairNumber(1);
-        timeSlot.setStartTime(LocalTime.of(8, 30));
-        timeSlot.setEndTime(LocalTime.of(10, 0));
 
         Lesson lesson = lesson(Set.of(secondGroup, firstGroup));
 

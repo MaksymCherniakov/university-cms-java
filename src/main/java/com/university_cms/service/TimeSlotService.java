@@ -44,9 +44,8 @@ public class TimeSlotService {
     @Transactional
     public TimeSlot create(TimeSlotForm form) {
 
-        TimeSlot timeSlot = new TimeSlot();
-
-        copyFormToEntity(timeSlot, form);
+        TimeSlot timeSlot = new TimeSlot(form.getPairNumber(), form.getStartTime(), form.getEndTime(),
+                form.getBreakMinutes());
 
         return timeSlotRepository.save(timeSlot);
 
@@ -57,7 +56,7 @@ public class TimeSlotService {
 
         TimeSlot timeSlot = findById(id);
 
-        copyFormToEntity(timeSlot, form);
+        timeSlot.update(form.getPairNumber(), form.getStartTime(), form.getEndTime(), form.getBreakMinutes());
 
         return timeSlot;
 
@@ -67,15 +66,6 @@ public class TimeSlotService {
     @Transactional
     public void deleteById(Long id) {
         timeSlotRepository.deleteById(id);
-    }
-
-    private static void copyFormToEntity(TimeSlot timeSlot, TimeSlotForm form) {
-
-        timeSlot.setPairNumber(form.getPairNumber());
-        timeSlot.setStartTime(form.getStartTime());
-        timeSlot.setEndTime(form.getEndTime());
-        timeSlot.setBreakMinutes(form.getBreakMinutes());
-
     }
 
 }

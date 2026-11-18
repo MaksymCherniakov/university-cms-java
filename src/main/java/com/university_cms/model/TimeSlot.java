@@ -33,6 +33,25 @@ public class TimeSlot {
     @Column(name = "break_minutes", nullable = false)
     private int breakMinutes;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected TimeSlot() {
+    }
+
+    public TimeSlot(int pairNumber, LocalTime startTime, LocalTime endTime, int breakMinutes) {
+        this.pairNumber   = pairNumber;
+        this.startTime    = startTime;
+        this.endTime      = endTime;
+        this.breakMinutes = breakMinutes;
+    }
+
+    /** Changes all fields at once, so a new field cannot be forgotten when the pair is edited. */
+    public void update(int pairNumber, LocalTime startTime, LocalTime endTime, int breakMinutes) {
+        this.pairNumber   = pairNumber;
+        this.startTime    = startTime;
+        this.endTime      = endTime;
+        this.breakMinutes = breakMinutes;
+    }
+
     public Long getId() {
         return id;
     }
@@ -41,32 +60,16 @@ public class TimeSlot {
         return pairNumber;
     }
 
-    public void setPairNumber(int pairNumber) {
-        this.pairNumber = pairNumber;
-    }
-
     public LocalTime getStartTime() {
         return startTime;
-    }
-
-    public void setStartTime(LocalTime startTime) {
-        this.startTime = startTime;
     }
 
     public LocalTime getEndTime() {
         return endTime;
     }
 
-    public void setEndTime(LocalTime endTime) {
-        this.endTime = endTime;
-    }
-
     public int getBreakMinutes() {
         return breakMinutes;
-    }
-
-    public void setBreakMinutes(int breakMinutes) {
-        this.breakMinutes = breakMinutes;
     }
 
     @Override

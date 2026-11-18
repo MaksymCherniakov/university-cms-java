@@ -38,11 +38,7 @@ class TimeSlotServiceTest {
     @Test
     void findAllRows_shouldTurnPairsIntoRowsInTimetableOrder_whenPairsExist() {
 
-        TimeSlot timeSlot = new TimeSlot();
-        timeSlot.setPairNumber(PAIR_NUMBER);
-        timeSlot.setStartTime(START_TIME);
-        timeSlot.setEndTime(END_TIME);
-        timeSlot.setBreakMinutes(BREAK_MINUTES);
+        TimeSlot timeSlot = new TimeSlot(PAIR_NUMBER, START_TIME, END_TIME, BREAK_MINUTES);
 
         when(timeSlotRepository.findAllOrderedByPairNumber()).thenReturn(List.of(timeSlot));
 
@@ -54,7 +50,7 @@ class TimeSlotServiceTest {
     @Test
     void update_shouldChangeAllFields_whenTimeSlotExists() {
 
-        TimeSlot timeSlot = new TimeSlot();
+        TimeSlot timeSlot = new TimeSlot(2, LocalTime.of(10, 15), LocalTime.of(11, 45), 10);
 
         when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.of(timeSlot));
 
