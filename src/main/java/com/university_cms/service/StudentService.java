@@ -6,6 +6,7 @@ import com.university_cms.model.Student;
 import com.university_cms.model.User;
 import com.university_cms.repository.StudentRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +30,7 @@ public class StudentService {
     }
 
     public List<StudentRow> findAllRows() {
-        return studentRepository.findAllWithUserAndGroup().stream()
+        return studentRepository.findAll(Sort.by("user.lastName", "user.firstName")).stream()
                 .map(StudentService::toRow)
                 .toList();
     }

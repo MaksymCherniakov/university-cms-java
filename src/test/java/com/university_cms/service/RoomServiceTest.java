@@ -10,12 +10,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,13 +37,17 @@ class RoomServiceTest {
     private RoomService roomService;
 
     @Test
-    void findAllRows_shouldReturnRowsFromRepository_whenRoomsExist() {
+    void findAllRows_shouldTurnRoomsIntoRows_whenRoomsExist() {
 
-        List<RoomRow> rows = List.of(new RoomRow(ROOM_ID, ROOM_BUILDING, ROOM_NAME, ROOM_CAPACITY));
+        Room room = new Room();
+        room.setBuilding(ROOM_BUILDING);
+        room.setName(ROOM_NAME);
+        room.setCapacity(ROOM_CAPACITY);
 
-        when(roomRepository.findAllRows()).thenReturn(rows);
+        when(roomRepository.findAll(any(Sort.class))).thenReturn(List.of(room));
 
-        assertThat(roomService.findAllRows()).isEqualTo(rows);
+        assertThat(roomService.findAllRows())
+                .containsExactly(new RoomRow(null, ROOM_BUILDING, ROOM_NAME, ROOM_CAPACITY));
 
     }
 

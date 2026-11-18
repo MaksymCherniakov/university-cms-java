@@ -1,10 +1,13 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.LessonForm;
-import com.university_cms.dto.row.LessonGroupRow;
+import com.university_cms.dto.row.GroupRow;
 import com.university_cms.dto.row.LessonRow;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
+import com.university_cms.model.Room;
+import com.university_cms.model.TimeSlot;
+import com.university_cms.model.User;
 import com.university_cms.repository.GroupRepository;
 import com.university_cms.repository.LessonRepository;
 import com.university_cms.repository.RoomRepository;
@@ -12,12 +15,12 @@ import com.university_cms.repository.SubjectRepository;
 import com.university_cms.repository.TeacherRepository;
 import com.university_cms.repository.TimeSlotRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -54,30 +57,31 @@ public class LessonService {
     }
 
     /**
-     * All lessons for the lesson table with their groups. Two queries for any number of lessons:
-     * one for the lessons and one for the groups of all of them.
+     * All lessons for the lesson table, sorted by date and pair, with their groups.
      */
     public List<LessonRow> findAllRows() {
+        return lessonRepository.findAll(Sort.by("date", "timeSlot.pairNumber")).stream()
+                .map(LessonService::toRow)
+                .toList();
+    }
 
-        List<LessonRow> lessonRows = lessonRepository.findAllRows();
+    /**
+     * Turns a lesson into a row of the lesson table. The groups are shown as "FIT-107" and sorted by that name.
+     */
+    private static LessonRow toRow(Lesson lesson) {
 
-        if (lessonRows.isEmpty()) {
-            return lessonRows;
-        }
+        TimeSlot timeSlot = lesson.getTimeSlot();
+        User     teacher  = lesson.getTeacher().getUser();
+        Room     room     = lesson.getRoom();
 
-        List<Long> lessonIds = lessonRows.stream()
-                .map(LessonRow::id)
+        List<String> groupNames = lesson.getGroups().stream()
+                .map(group -> GroupRow.displayName(group.getFaculty().getShortName(), group.getName()))
+                .sorted()
                 .toList();
 
-        Map<Long, List<String>> groupNamesByLessonId = lessonRepository.findGroupRowsByLessonIds(lessonIds).stream()
-                .collect(Collectors.groupingBy(
-                        LessonGroupRow::lessonId,
-                        Collectors.mapping(LessonGroupRow::groupDisplayName, Collectors.toList())));
-
-        return lessonRows.stream()
-                .map(lessonRow -> lessonRow.withGroupNames(
-                        groupNamesByLessonId.getOrDefault(lessonRow.id(), List.of())))
-                .toList();
+        return new LessonRow(lesson.getId(), lesson.getDate(), timeSlot.getPairNumber(), timeSlot.getStartTime(),
+                timeSlot.getEndTime(), lesson.getSubject().getName(), lesson.getType(), teacher.getFirstName(),
+                teacher.getLastName(), room.getBuilding(), room.getName(), lesson.isCancelled(), groupNames);
 
     }
 

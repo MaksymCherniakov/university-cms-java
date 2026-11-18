@@ -1,9 +1,9 @@
 package com.university_cms.repository;
 
-import com.university_cms.dto.row.SubjectRow;
 import com.university_cms.model.Subject;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -12,17 +12,11 @@ import java.util.List;
 public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
     /**
-     * All subjects for the subject table with the names of their departments, sorted by subject name.
-     * The department is joined in the same query, so there is one query for all rows.
-     * Spring Data turns the selected fields into a SubjectRow, so the order of the fields must match
-     * the order of the SubjectRow constructor parameters.
+     * All subjects in the given order, with their department.
+     * The entity graph loads the department in the same query, so there is no extra query per subject.
      */
-    @Query("""
-            SELECT subject.id, subject.code, subject.name, department.name
-            FROM Subject subject
-                JOIN subject.department department
-            ORDER BY subject.name
-            """)
-    List<SubjectRow> findAllRows();
+    @Override
+    @EntityGraph(attributePaths = {"department"})
+    List<Subject> findAll(Sort sort);
 
 }

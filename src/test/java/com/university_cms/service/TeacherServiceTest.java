@@ -1,16 +1,21 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.row.TeacherRow;
+import com.university_cms.model.Department;
+import com.university_cms.model.Teacher;
+import com.university_cms.model.User;
 import com.university_cms.repository.TeacherRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -23,14 +28,25 @@ class TeacherServiceTest {
     private TeacherService teacherService;
 
     @Test
-    void findAllRows_shouldReturnRowsFromRepository_whenTeachersExist() {
+    void findAllRows_shouldTakeNameEmailStatusAndDepartmentFromLinkedRecords_whenTeachersExist() {
 
-        List<TeacherRow> rows = List.of(
-                new TeacherRow(1L, "Ivan", "Petrenko", "ivan.petrenko@example.com", "Software Engineering", true));
+        User user = new User();
+        user.setFirstName("Ivan");
+        user.setLastName("Petrenko");
+        user.setEmail("ivan.petrenko@example.com");
+        user.setActive(false);
 
-        when(teacherRepository.findAllRows()).thenReturn(rows);
+        Department department = new Department();
+        department.setName("Software Engineering");
 
-        assertThat(teacherService.findAllRows()).isEqualTo(rows);
+        Teacher teacher = new Teacher();
+        teacher.setUser(user);
+        teacher.setDepartment(department);
+
+        when(teacherRepository.findAll(any(Sort.class))).thenReturn(List.of(teacher));
+
+        assertThat(teacherService.findAllRows()).containsExactly(
+                new TeacherRow(null, "Ivan", "Petrenko", "ivan.petrenko@example.com", "Software Engineering", false));
 
     }
 

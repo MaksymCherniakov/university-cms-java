@@ -11,10 +11,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,7 +41,7 @@ class StudentServiceTest {
         Student student = student("Olena", "Shevchenko", "olena.shevchenko@example.com", true);
         group.addStudent(student);
 
-        when(studentRepository.findAllWithUserAndGroup()).thenReturn(List.of(student));
+        when(studentRepository.findAll(any(Sort.class))).thenReturn(List.of(student));
 
         assertThat(studentService.findAllRows()).containsExactly(
                 new StudentRow(null, "Olena", "Shevchenko", "olena.shevchenko@example.com", "FIT", "107", true));
@@ -51,7 +53,7 @@ class StudentServiceTest {
 
         Student student = student("Ihor", "Tymoshenko", "ihor.tymoshenko@example.com", false);
 
-        when(studentRepository.findAllWithUserAndGroup()).thenReturn(List.of(student));
+        when(studentRepository.findAll(any(Sort.class))).thenReturn(List.of(student));
 
         assertThat(studentService.findAllRows()).containsExactly(
                 new StudentRow(null, "Ihor", "Tymoshenko", "ihor.tymoshenko@example.com", null, null, false));

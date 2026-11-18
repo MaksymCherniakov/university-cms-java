@@ -5,6 +5,7 @@ import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +26,13 @@ public class FacultyService {
     }
 
     public List<FacultyRow> findAllRows() {
-        return facultyRepository.findAllRows();
+        return facultyRepository.findAll(Sort.by("name")).stream()
+                .map(FacultyService::toRow)
+                .toList();
+    }
+
+    private static FacultyRow toRow(Faculty faculty) {
+        return new FacultyRow(faculty.getId(), faculty.getName(), faculty.getShortName());
     }
 
     public Faculty findById(Long id) {

@@ -1,9 +1,9 @@
 package com.university_cms.repository;
 
-import com.university_cms.dto.row.TeacherRow;
 import com.university_cms.model.Teacher;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -14,13 +14,12 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
 
     Optional<Teacher> findByUserId(Long userId);
 
-    @Query("""
-            SELECT teacher.id, user.firstName, user.lastName, user.email, department.name, user.active
-            FROM Teacher teacher
-                JOIN teacher.user user
-                JOIN teacher.department department
-            ORDER BY user.lastName, user.firstName
-            """)
-    List<TeacherRow> findAllRows();
+    /**
+     * All teachers in the given order, with their user account and department.
+     * The entity graph loads these links in the same query, so there is no extra query per teacher.
+     */
+    @Override
+    @EntityGraph(attributePaths = {"user", "department"})
+    List<Teacher> findAll(Sort sort);
 
 }

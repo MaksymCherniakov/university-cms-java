@@ -7,6 +7,7 @@ import com.university_cms.model.Subject;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.SubjectRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +30,14 @@ public class SubjectService {
     }
 
     public List<SubjectRow> findAllRows() {
-        return subjectRepository.findAllRows();
+        return subjectRepository.findAll(Sort.by("name")).stream()
+                .map(SubjectService::toRow)
+                .toList();
+    }
+
+    private static SubjectRow toRow(Subject subject) {
+        return new SubjectRow(subject.getId(), subject.getCode(), subject.getName(),
+                subject.getDepartment().getName());
     }
 
     public Subject findById(Long id) {

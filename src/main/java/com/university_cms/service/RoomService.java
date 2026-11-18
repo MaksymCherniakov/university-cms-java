@@ -5,6 +5,7 @@ import com.university_cms.dto.row.RoomRow;
 import com.university_cms.model.Room;
 import com.university_cms.repository.RoomRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +26,13 @@ public class RoomService {
     }
 
     public List<RoomRow> findAllRows() {
-        return roomRepository.findAllRows();
+        return roomRepository.findAll(Sort.by("building", "name")).stream()
+                .map(RoomService::toRow)
+                .toList();
+    }
+
+    private static RoomRow toRow(Room room) {
+        return new RoomRow(room.getId(), room.getBuilding(), room.getName(), room.getCapacity());
     }
 
     public Room findById(Long id) {

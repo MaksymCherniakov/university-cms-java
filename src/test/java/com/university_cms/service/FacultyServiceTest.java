@@ -10,12 +10,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,13 +35,16 @@ class FacultyServiceTest {
     private FacultyService facultyService;
 
     @Test
-    void findAllRows_shouldReturnRowsFromRepository_whenFacultiesExist() {
+    void findAllRows_shouldTurnFacultiesIntoRows_whenFacultiesExist() {
 
-        List<FacultyRow> rows = List.of(new FacultyRow(FACULTY_ID, FACULTY_NAME, FACULTY_SHORT_NAME));
+        Faculty faculty = new Faculty();
+        faculty.setName(FACULTY_NAME);
+        faculty.setShortName(FACULTY_SHORT_NAME);
 
-        when(facultyRepository.findAllRows()).thenReturn(rows);
+        when(facultyRepository.findAll(any(Sort.class))).thenReturn(List.of(faculty));
 
-        assertThat(facultyService.findAllRows()).isEqualTo(rows);
+        assertThat(facultyService.findAllRows())
+                .containsExactly(new FacultyRow(null, FACULTY_NAME, FACULTY_SHORT_NAME));
 
     }
 

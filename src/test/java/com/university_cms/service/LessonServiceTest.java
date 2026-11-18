@@ -1,14 +1,15 @@
 package com.university_cms.service;
 
 import com.university_cms.dto.form.LessonForm;
-import com.university_cms.dto.row.LessonGroupRow;
 import com.university_cms.dto.row.LessonRow;
+import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
 import com.university_cms.model.Room;
 import com.university_cms.model.Subject;
 import com.university_cms.model.Teacher;
 import com.university_cms.model.TimeSlot;
+import com.university_cms.model.User;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.repository.GroupRepository;
 import com.university_cms.repository.LessonRepository;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
@@ -40,8 +42,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class LessonServiceTest {
 
-    private static final Long LESSON_ID        = 1L;
-    private static final Long SECOND_LESSON_ID = 2L;
+    private static final Long LESSON_ID = 1L;
 
     private static final String FACULTY_SHORT_NAME = "FIT";
 
@@ -88,33 +89,42 @@ class LessonServiceTest {
     private final TimeSlot timeSlot = new TimeSlot();
 
     @Test
-    void findAllRows_shouldAddGroupsToTheirLessons_whenLessonsHaveGroups() {
+    void findAllRows_shouldTakeAllColumnsAndSortedGroupNamesFromLinkedRecords_whenLessonIsForTwoGroups() {
 
-        LessonRow lectureForTwoGroups = lessonRow(LESSON_ID);
-        LessonRow practiceForOneGroup = lessonRow(SECOND_LESSON_ID);
+        Faculty faculty = new Faculty();
+        faculty.setShortName(FACULTY_SHORT_NAME);
 
-        when(lessonRepository.findAllRows()).thenReturn(List.of(lectureForTwoGroups, practiceForOneGroup));
-        when(lessonRepository.findGroupRowsByLessonIds(List.of(LESSON_ID, SECOND_LESSON_ID))).thenReturn(List.of(
-                new LessonGroupRow(LESSON_ID, FACULTY_SHORT_NAME, FIRST_GROUP_NAME),
-                new LessonGroupRow(LESSON_ID, FACULTY_SHORT_NAME, SECOND_GROUP_NAME),
-                new LessonGroupRow(SECOND_LESSON_ID, FACULTY_SHORT_NAME, NEXT_GROUP_NAME)));
+        Group secondGroup = group(SECOND_GROUP_ID, SECOND_GROUP_NAME);
+        secondGroup.setFaculty(faculty);
+        Group firstGroup = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
+        firstGroup.setFaculty(faculty);
 
-        List<LessonRow> rows = lessonService.findAllRows();
+        User teacherUser = new User();
+        teacherUser.setFirstName("Ivan");
+        teacherUser.setLastName("Petrenko");
+        teacher.setUser(teacherUser);
 
-        assertThat(rows).extracting(LessonRow::groupNames).containsExactly(
-                List.of("FIT-107", "FIT-108"),
-                List.of("FIT-207"));
+        subject.setName("Databases");
+        room.setBuilding("Main");
+        room.setName("301");
+        timeSlot.setPairNumber(1);
+        timeSlot.setStartTime(LocalTime.of(8, 30));
+        timeSlot.setEndTime(LocalTime.of(10, 0));
 
-    }
+        Lesson lesson = new Lesson();
+        lesson.setDate(LESSON_DATE);
+        lesson.setType(LESSON_TYPE);
+        lesson.setSubject(subject);
+        lesson.setTeacher(teacher);
+        lesson.setRoom(room);
+        lesson.setTimeSlot(timeSlot);
+        lesson.setGroups(Set.of(secondGroup, firstGroup));
 
-    @Test
-    void findAllRows_shouldNotQueryGroups_whenThereAreNoLessons() {
+        when(lessonRepository.findAll(any(Sort.class))).thenReturn(List.of(lesson));
 
-        when(lessonRepository.findAllRows()).thenReturn(List.of());
-
-        assertThat(lessonService.findAllRows()).isEmpty();
-
-        verify(lessonRepository, never()).findGroupRowsByLessonIds(any());
+        assertThat(lessonService.findAllRows()).containsExactly(new LessonRow(null, LESSON_DATE, 1,
+                LocalTime.of(8, 30), LocalTime.of(10, 0), "Databases", LESSON_TYPE, "Ivan", "Petrenko",
+                "Main", "301", false, List.of("FIT-107", "FIT-108")));
 
     }
 
@@ -231,13 +241,6 @@ class LessonServiceTest {
         ReflectionTestUtils.setField(group, "id", id);
 
         return group;
-
-    }
-
-    private static LessonRow lessonRow(Long lessonId) {
-
-        return new LessonRow(lessonId, LESSON_DATE, 1, LocalTime.of(8, 30), LocalTime.of(10, 0), "Databases",
-                LESSON_TYPE, "Ivan", "Petrenko", "Main", "301", false);
 
     }
 

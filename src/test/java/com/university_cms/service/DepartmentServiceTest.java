@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,13 +42,19 @@ class DepartmentServiceTest {
     private DepartmentService departmentService;
 
     @Test
-    void findAllRows_shouldReturnRowsFromRepository_whenDepartmentsExist() {
+    void findAllRows_shouldTurnDepartmentsIntoRowsWithFacultyName_whenDepartmentsExist() {
 
-        List<DepartmentRow> rows = List.of(new DepartmentRow(DEPARTMENT_ID, DEPARTMENT_NAME, "Faculty of IT"));
+        Faculty faculty = new Faculty();
+        faculty.setName("Faculty of IT");
 
-        when(departmentRepository.findAllRows()).thenReturn(rows);
+        Department department = new Department();
+        department.setName(DEPARTMENT_NAME);
+        department.setFaculty(faculty);
 
-        assertThat(departmentService.findAllRows()).isEqualTo(rows);
+        when(departmentRepository.findAll(any(Sort.class))).thenReturn(List.of(department));
+
+        assertThat(departmentService.findAllRows())
+                .containsExactly(new DepartmentRow(null, DEPARTMENT_NAME, "Faculty of IT"));
 
     }
 

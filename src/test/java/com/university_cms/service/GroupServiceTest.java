@@ -4,6 +4,7 @@ import com.university_cms.dto.form.GroupForm;
 import com.university_cms.dto.row.GroupRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
+import com.university_cms.model.Student;
 import com.university_cms.repository.FacultyRepository;
 import com.university_cms.repository.GroupRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 import java.util.Optional;
@@ -40,13 +42,33 @@ class GroupServiceTest {
     private GroupService groupService;
 
     @Test
-    void findAllRows_shouldReturnRowsFromRepository_whenGroupsExist() {
+    void findAllRows_shouldCountStudentsOfEveryGroup_whenGroupsWithAndWithoutStudentsExist() {
 
-        List<GroupRow> rows = List.of(new GroupRow(1L, "FIT", GROUP_NAME, "Faculty of IT", 25L));
+        Faculty faculty = new Faculty();
+        faculty.setShortName("FIT");
+        faculty.setName("Faculty of IT");
 
-        when(groupRepository.findAllRows()).thenReturn(rows);
+        Group groupWithStudents = group(GROUP_NAME, faculty);
+        groupWithStudents.addStudent(new Student());
+        groupWithStudents.addStudent(new Student());
 
-        assertThat(groupService.findAllRows()).isEqualTo(rows);
+        Group emptyGroup = group("207", faculty);
+
+        when(groupRepository.findAll(any(Sort.class))).thenReturn(List.of(groupWithStudents, emptyGroup));
+
+        assertThat(groupService.findAllRows()).containsExactly(
+                new GroupRow(null, "FIT", GROUP_NAME, "Faculty of IT", 2L),
+                new GroupRow(null, "FIT", "207", "Faculty of IT", 0L));
+
+    }
+
+    private static Group group(String name, Faculty faculty) {
+
+        Group group = new Group();
+        group.setName(name);
+        group.setFaculty(faculty);
+
+        return group;
 
     }
 

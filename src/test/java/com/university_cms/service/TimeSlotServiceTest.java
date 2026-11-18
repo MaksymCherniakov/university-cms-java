@@ -36,13 +36,18 @@ class TimeSlotServiceTest {
     private TimeSlotService timeSlotService;
 
     @Test
-    void findAllRows_shouldReturnRowsFromRepository_whenTimeSlotsExist() {
+    void findAllRows_shouldTurnPairsIntoRowsInTimetableOrder_whenPairsExist() {
 
-        List<TimeSlotRow> rows = List.of(new TimeSlotRow(TIME_SLOT_ID, PAIR_NUMBER, START_TIME, END_TIME, BREAK_MINUTES));
+        TimeSlot timeSlot = new TimeSlot();
+        timeSlot.setPairNumber(PAIR_NUMBER);
+        timeSlot.setStartTime(START_TIME);
+        timeSlot.setEndTime(END_TIME);
+        timeSlot.setBreakMinutes(BREAK_MINUTES);
 
-        when(timeSlotRepository.findAllRows()).thenReturn(rows);
+        when(timeSlotRepository.findAllOrderedByPairNumber()).thenReturn(List.of(timeSlot));
 
-        assertThat(timeSlotService.findAllRows()).isEqualTo(rows);
+        assertThat(timeSlotService.findAllRows())
+                .containsExactly(new TimeSlotRow(null, PAIR_NUMBER, START_TIME, END_TIME, BREAK_MINUTES));
 
     }
 

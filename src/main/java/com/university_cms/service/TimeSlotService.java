@@ -26,7 +26,14 @@ public class TimeSlotService {
     }
 
     public List<TimeSlotRow> findAllRows() {
-        return timeSlotRepository.findAllRows();
+        return timeSlotRepository.findAllOrderedByPairNumber().stream()
+                .map(TimeSlotService::toRow)
+                .toList();
+    }
+
+    private static TimeSlotRow toRow(TimeSlot timeSlot) {
+        return new TimeSlotRow(timeSlot.getId(), timeSlot.getPairNumber(), timeSlot.getStartTime(),
+                timeSlot.getEndTime(), timeSlot.getBreakMinutes());
     }
 
     public TimeSlot findById(Long id) {

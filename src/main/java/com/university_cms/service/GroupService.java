@@ -7,6 +7,7 @@ import com.university_cms.model.Group;
 import com.university_cms.repository.FacultyRepository;
 import com.university_cms.repository.GroupRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +33,21 @@ public class GroupService {
     }
 
     public List<GroupRow> findAllRows() {
-        return groupRepository.findAllRows();
+        return groupRepository.findAll(Sort.by("faculty.shortName", "name")).stream()
+                .map(GroupService::toRow)
+                .toList();
+    }
+
+    /**
+     * Turns a group into a row of the group table. The students are counted from the loaded list of the group.
+     */
+    private static GroupRow toRow(Group group) {
+
+        Faculty faculty = group.getFaculty();
+
+        return new GroupRow(group.getId(), faculty.getShortName(), group.getName(), faculty.getName(),
+                (long) group.getStudents().size());
+
     }
 
     public Group findById(Long id) {
