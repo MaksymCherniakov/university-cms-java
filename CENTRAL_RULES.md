@@ -35,6 +35,11 @@
   transitions, or event history.
 - Do not name parameters with a single letter (e.g. `q`, `s`, `n`).
 
+### Code style
+- Use method references (`Type::method`) instead of lambdas that only call one method
+  (`item -> item.method()`).
+- Keep code simple: plain loops and explicit code over generic helpers and clever abstractions.
+
 ### Database Queries (avoid N+1)
 - Never call a repository method inside a loop (`for`, `forEach`, `stream().map(...)`). Fetch all the data with one
   query before the loop.
@@ -44,6 +49,13 @@
   the number of rows or enum values.
 - Write `@Query` strings as Java text blocks (`"""`), one clause per line (`SELECT`, `FROM`, `WHERE`, `GROUP BY`, ...).
   Do not build queries with `+` string concatenation.
+
+### Reading data for views
+- For simple reads that only load records with their linked entities, without conditions (no filtering, grouping
+  or calculations), use `@EntityGraph(attributePaths = ...)` on a built-in or derived repository method
+  (e.g. `findAll(Sort)`). In all other cases write the query with `@Query`.
+- Repositories return entities; the service maps them to DTOs (e.g. in a private static mapping method), so
+  controllers and templates never get entities.
 
 ### Query formatting
 - Write all query keywords in UPPERCASE: `SELECT`, `FROM`, `JOIN`, `WHERE`, `AND`, `OR`, `IN`, `IS NULL`, `BETWEEN`,
