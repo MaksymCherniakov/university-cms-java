@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 
+import java.util.HashSet;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,11 +32,7 @@ class UserRepositoryTest {
     @BeforeEach
     void saveUser() {
 
-        User user = new User();
-        user.setEmail(STORED_EMAIL);
-        user.setPasswordHash("hash");
-        user.setFirstName("Ivan");
-        user.setLastName("Petrenko");
+        User user = new User("Ivan", "Petrenko", STORED_EMAIL, "hash", new HashSet<>());
 
         savedUser = userRepository.save(user);
 

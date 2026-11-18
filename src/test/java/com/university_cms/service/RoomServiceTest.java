@@ -39,10 +39,7 @@ class RoomServiceTest {
     @Test
     void findAllRows_shouldTurnRoomsIntoRows_whenRoomsExist() {
 
-        Room room = new Room();
-        room.setBuilding(ROOM_BUILDING);
-        room.setName(ROOM_NAME);
-        room.setCapacity(ROOM_CAPACITY);
+        Room room = new Room(ROOM_BUILDING, ROOM_NAME, ROOM_CAPACITY);
 
         when(roomRepository.findAll(any(Sort.class))).thenReturn(List.of(room));
 
@@ -54,7 +51,7 @@ class RoomServiceTest {
     @Test
     void update_shouldChangeAllFields_whenRoomExists() {
 
-        Room room = new Room();
+        Room room = new Room("Old building", "100", 10);
 
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
 

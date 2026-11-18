@@ -6,6 +6,8 @@ import com.university_cms.dto.row.LessonRow;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
 import com.university_cms.model.Room;
+import com.university_cms.model.Subject;
+import com.university_cms.model.Teacher;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.model.User;
 import com.university_cms.repository.GroupRepository;
@@ -93,9 +95,9 @@ public class LessonService {
     @Transactional
     public Lesson create(LessonForm form) {
 
-        Lesson lesson = new Lesson();
-
-        copyFormToEntity(lesson, form);
+        Lesson lesson = new Lesson(findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
+                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), form.getDate(), form.getType(),
+                findGroups(form.getGroupIds()));
 
         return lessonRepository.save(lesson);
 
@@ -106,7 +108,8 @@ public class LessonService {
 
         Lesson lesson = findById(id);
 
-        copyFormToEntity(lesson, form);
+        lesson.update(findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()), findRoom(form.getRoomId()),
+                findTimeSlot(form.getTimeSlotId()), form.getDate(), form.getType(), findGroups(form.getGroupIds()));
 
         return lesson;
 
@@ -123,25 +126,24 @@ public class LessonService {
 
     }
 
-    private void copyFormToEntity(Lesson lesson, LessonForm form) {
+    private Subject findSubject(Long subjectId) {
+        return subjectRepository.findById(subjectId)
+                .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(subjectId)));
+    }
 
-        lesson.setSubject(subjectRepository.findById(form.getSubjectId())
-                .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(form.getSubjectId()))));
+    private Teacher findTeacher(Long teacherId) {
+        return teacherRepository.findById(teacherId)
+                .orElseThrow(() -> new EntityNotFoundException("Teacher %d not found".formatted(teacherId)));
+    }
 
-        lesson.setTeacher(teacherRepository.findById(form.getTeacherId())
-                .orElseThrow(() -> new EntityNotFoundException("Teacher %d not found".formatted(form.getTeacherId()))));
+    private Room findRoom(Long roomId) {
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new EntityNotFoundException("Room %d not found".formatted(roomId)));
+    }
 
-        lesson.setRoom(roomRepository.findById(form.getRoomId())
-                .orElseThrow(() -> new EntityNotFoundException("Room %d not found".formatted(form.getRoomId()))));
-
-        lesson.setTimeSlot(timeSlotRepository.findById(form.getTimeSlotId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Time slot %d not found".formatted(form.getTimeSlotId()))));
-
-        lesson.setDate(form.getDate());
-        lesson.setType(form.getType());
-        lesson.setGroups(findGroups(form.getGroupIds()));
-
+    private TimeSlot findTimeSlot(Long timeSlotId) {
+        return timeSlotRepository.findById(timeSlotId)
+                .orElseThrow(() -> new EntityNotFoundException("Time slot %d not found".formatted(timeSlotId)));
     }
 
     /** All groups are loaded with one query; a missing id is an error, not silently skipped. */

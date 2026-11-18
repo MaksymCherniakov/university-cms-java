@@ -61,9 +61,7 @@ public class GroupService {
         Faculty faculty = facultyRepository.findById(form.getFacultyId())
                 .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(form.getFacultyId())));
 
-        Group group = new Group();
-        group.setName(form.getName());
-        group.setFaculty(faculty);
+        Group group = new Group(form.getName(), faculty);
 
         return groupRepository.save(group);
 

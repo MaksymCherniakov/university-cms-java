@@ -10,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashSet;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,7 +36,7 @@ class UserServiceTest {
     @Test
     void updateData_shouldChangeNamesAndStoreEmailInLowerCase_whenUserExists() {
 
-        User user = new User();
+        User user = new User("Old", "Name", "old.name@test.example", "hash", new HashSet<>());
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 

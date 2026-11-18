@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
+import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,12 +32,7 @@ class StudentServiceTest {
     @Test
     void findAllRows_shouldTakeNameEmailStatusAndGroupFromLinkedRecords_whenStudentIsInGroup() {
 
-        Faculty faculty = new Faculty();
-        faculty.setShortName("FIT");
-
-        Group group = new Group();
-        group.setName("107");
-        group.setFaculty(faculty);
+        Group group = new Group("107", new Faculty("Faculty of IT", "FIT"));
 
         Student student = student("Olena", "Shevchenko", "olena.shevchenko@example.com", true);
         group.addStudent(student);
@@ -62,16 +58,10 @@ class StudentServiceTest {
 
     private static Student student(String firstName, String lastName, String email, boolean active) {
 
-        User user = new User();
-        user.setFirstName(firstName);
-        user.setLastName(lastName);
-        user.setEmail(email);
+        User user = new User(firstName, lastName, email, "hash", new HashSet<>());
         user.setActive(active);
 
-        Student student = new Student();
-        student.setUser(user);
-
-        return student;
+        return new Student(user);
 
     }
 

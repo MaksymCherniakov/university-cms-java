@@ -32,11 +32,9 @@ public class DepartmentSampleData {
 
         List<Department> departments = departmentDataList.stream()
                 .map(departmentData -> {
-                    Department department = new Department();
-                    department.setName(departmentData.name());
-                    department.setFaculty(Objects.requireNonNull(facultiesByShortName.get(departmentData.faculty()),
-                            "sample-data.json: no faculty " + departmentData.faculty()));
-                    return department;
+                    Faculty faculty = Objects.requireNonNull(facultiesByShortName.get(departmentData.faculty()),
+                            "sample-data.json: no faculty " + departmentData.faculty());
+                    return new Department(departmentData.name(), faculty);
                 })
                 .toList();
 

@@ -34,13 +34,7 @@ public class FacultySampleData {
     }
 
     private static Faculty faculty(FacultyData facultyData) {
-
-        Faculty faculty = new Faculty();
-        faculty.setName(facultyData.name());
-        faculty.setShortName(facultyData.shortName());
-
-        return faculty;
-
+        return new Faculty(facultyData.name(), facultyData.shortName());
     }
 
 }

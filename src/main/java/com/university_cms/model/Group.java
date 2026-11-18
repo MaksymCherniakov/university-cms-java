@@ -37,6 +37,16 @@ public class Group {
     @OneToMany(mappedBy = "group")
     private List<Student> students = new ArrayList<>();
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Group() {
+    }
+
+    /** Students are added later with addStudent. */
+    public Group(String name, Faculty faculty) {
+        this.name    = name;
+        this.faculty = faculty;
+    }
+
     public Long getId() {
         return id;
     }

@@ -31,6 +31,23 @@ public class Subject {
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Subject() {
+    }
+
+    public Subject(String name, String code, Department department) {
+        this.name       = name;
+        this.code       = code;
+        this.department = department;
+    }
+
+    /** Changes all fields at once, so a new field cannot be forgotten when the subject is edited. */
+    public void update(String name, String code, Department department) {
+        this.name       = name;
+        this.code       = code;
+        this.department = department;
+    }
+
     public Long getId() {
         return id;
     }
@@ -39,24 +56,12 @@ public class Subject {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public String getCode() {
         return code;
     }
 
-    public void setCode(String code) {
-        this.code = code;
-    }
-
     public Department getDepartment() {
         return department;
-    }
-
-    public void setDepartment(Department department) {
-        this.department = department;
     }
 
     @Override

@@ -44,12 +44,9 @@ class DepartmentServiceTest {
     @Test
     void findAllRows_shouldTurnDepartmentsIntoRowsWithFacultyName_whenDepartmentsExist() {
 
-        Faculty faculty = new Faculty();
-        faculty.setName("Faculty of IT");
+        Faculty faculty = new Faculty("Faculty of IT", "FIT");
 
-        Department department = new Department();
-        department.setName(DEPARTMENT_NAME);
-        department.setFaculty(faculty);
+        Department department = new Department(DEPARTMENT_NAME, faculty);
 
         when(departmentRepository.findAll(any(Sort.class))).thenReturn(List.of(department));
 
@@ -61,7 +58,7 @@ class DepartmentServiceTest {
     @Test
     void create_shouldSaveDepartmentWithFaculty_whenFacultyExists() {
 
-        Faculty faculty = new Faculty();
+        Faculty faculty = new Faculty("Faculty of IT", "FIT");
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(faculty));
         when(departmentRepository.save(any(Department.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -88,10 +85,10 @@ class DepartmentServiceTest {
     @Test
     void update_shouldChangeNameAndFaculty_whenDepartmentAndFacultyExist() {
 
-        Department department = new Department();
-        department.setName("Old name");
+        Faculty previousFaculty = new Faculty("Faculty of Economics", "FE");
+        Department department = new Department("Old name", previousFaculty);
 
-        Faculty currentFaculty = new Faculty();
+        Faculty currentFaculty = new Faculty("Faculty of IT", "FIT");
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(currentFaculty));

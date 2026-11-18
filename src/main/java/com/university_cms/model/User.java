@@ -53,6 +53,19 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected User() {
+    }
+
+    /** A new user is active and does not have to change the password; change them with the setters. */
+    public User(String firstName, String lastName, String email, String passwordHash, Set<Role> roles) {
+        this.firstName    = firstName;
+        this.lastName     = lastName;
+        this.email        = normalizeEmail(email);
+        this.passwordHash = passwordHash;
+        this.roles        = roles;
+    }
+
     public Long getId() {
         return id;
     }
@@ -63,7 +76,11 @@ public class User {
 
     /** Every email is stored trimmed and in lower case, whoever sets it. */
     public void setEmail(String email) {
-        this.email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+        this.email = normalizeEmail(email);
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     public String getPasswordHash() {

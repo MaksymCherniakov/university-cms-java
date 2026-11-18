@@ -3,6 +3,7 @@ package com.university_cms.service;
 import com.university_cms.dto.form.SubjectForm;
 import com.university_cms.dto.row.SubjectRow;
 import com.university_cms.model.Department;
+import com.university_cms.model.Faculty;
 import com.university_cms.model.Subject;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.SubjectRepository;
@@ -45,13 +46,9 @@ class SubjectServiceTest {
     @Test
     void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentName_whenSubjectsExist() {
 
-        Department department = new Department();
-        department.setName("Software Engineering");
+        Department department = department("Software Engineering");
 
-        Subject subject = new Subject();
-        subject.setCode(SUBJECT_CODE);
-        subject.setName(SUBJECT_NAME);
-        subject.setDepartment(department);
+        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department);
 
         when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
 
@@ -63,7 +60,7 @@ class SubjectServiceTest {
     @Test
     void create_shouldSaveSubjectWithDepartment_whenDepartmentExists() {
 
-        Department department = new Department();
+        Department department = department("Software Engineering");
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
         when(subjectRepository.save(any(Subject.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -91,11 +88,9 @@ class SubjectServiceTest {
     @Test
     void update_shouldChangeFieldsAndDepartment_whenSubjectAndDepartmentExist() {
 
-        Subject subject = new Subject();
-        subject.setName("Old name");
-        subject.setCode("OLD-1");
+        Subject subject = new Subject("Old name", "OLD-1", department("Computer Science"));
 
-        Department currentDepartment = new Department();
+        Department currentDepartment = department("Software Engineering");
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(currentDepartment));
@@ -116,6 +111,10 @@ class SubjectServiceTest {
         assertThatThrownBy(() -> subjectService.update(SUBJECT_ID, subjectForm()))
                 .isInstanceOf(EntityNotFoundException.class);
 
+    }
+
+    private static Department department(String name) {
+        return new Department(name, new Faculty("Faculty of IT", "FIT"));
     }
 
     private static SubjectForm subjectForm() {

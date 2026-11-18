@@ -43,9 +43,7 @@ public class RoomService {
     @Transactional
     public Room create(RoomForm form) {
 
-        Room room = new Room();
-
-        copyFormToEntity(room, form);
+        Room room = new Room(form.getBuilding(), form.getName(), form.getCapacity());
 
         return roomRepository.save(room);
 
@@ -56,7 +54,7 @@ public class RoomService {
 
         Room room = findById(id);
 
-        copyFormToEntity(room, form);
+        room.update(form.getBuilding(), form.getName(), form.getCapacity());
 
         return room;
 
@@ -66,12 +64,6 @@ public class RoomService {
     @Transactional
     public void deleteById(Long id) {
         roomRepository.deleteById(id);
-    }
-
-    private static void copyFormToEntity(Room room, RoomForm form) {
-        room.setName(form.getName());
-        room.setBuilding(form.getBuilding());
-        room.setCapacity(form.getCapacity());
     }
 
 }

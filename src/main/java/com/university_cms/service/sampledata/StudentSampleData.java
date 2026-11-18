@@ -51,8 +51,7 @@ public class StudentSampleData {
             User user = sampleUsers.newUser(studentData.firstName(), studentData.lastName(), studentRole);
             user.setActive(studentData.active());
 
-            Student student = new Student();
-            student.setUser(user);
+            Student student = new Student(user);
 
             if (studentData.group() != null) {
                 Group group = Objects.requireNonNull(groups.get(studentData.group()),

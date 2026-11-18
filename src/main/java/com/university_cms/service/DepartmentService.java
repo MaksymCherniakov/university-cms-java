@@ -47,9 +47,7 @@ public class DepartmentService {
     @Transactional
     public Department create(DepartmentForm form) {
 
-        Department department = new Department();
-
-        copyFormToEntity(department, form);
+        Department department = new Department(form.getName(), findFaculty(form.getFacultyId()));
 
         return departmentRepository.save(department);
 
@@ -60,7 +58,7 @@ public class DepartmentService {
 
         Department department = findById(id);
 
-        copyFormToEntity(department, form);
+        department.update(form.getName(), findFaculty(form.getFacultyId()));
 
         return department;
 
@@ -72,14 +70,9 @@ public class DepartmentService {
         departmentRepository.deleteById(id);
     }
 
-    private void copyFormToEntity(Department department, DepartmentForm form) {
-
-        Faculty faculty = facultyRepository.findById(form.getFacultyId())
-                .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(form.getFacultyId())));
-
-        department.setName(form.getName());
-        department.setFaculty(faculty);
-
+    private Faculty findFaculty(Long facultyId) {
+        return facultyRepository.findById(facultyId)
+                .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(facultyId)));
     }
 
 }

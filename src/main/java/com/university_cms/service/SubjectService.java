@@ -48,9 +48,7 @@ public class SubjectService {
     @Transactional
     public Subject create(SubjectForm form) {
 
-        Subject subject = new Subject();
-
-        copyFormToEntity(subject, form);
+        Subject subject = new Subject(form.getName(), form.getCode(), findDepartment(form.getDepartmentId()));
 
         return subjectRepository.save(subject);
 
@@ -61,7 +59,7 @@ public class SubjectService {
 
         Subject subject = findById(id);
 
-        copyFormToEntity(subject, form);
+        subject.update(form.getName(), form.getCode(), findDepartment(form.getDepartmentId()));
 
         return subject;
 
@@ -73,16 +71,9 @@ public class SubjectService {
         subjectRepository.deleteById(id);
     }
 
-    private void copyFormToEntity(Subject subject, SubjectForm form) {
-
-        Department department = departmentRepository.findById(form.getDepartmentId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Department %d not found".formatted(form.getDepartmentId())));
-
-        subject.setName(form.getName());
-        subject.setCode(form.getCode());
-        subject.setDepartment(department);
-
+    private Department findDepartment(Long departmentId) {
+        return departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new EntityNotFoundException("Department %d not found".formatted(departmentId)));
     }
 
 }

@@ -43,9 +43,7 @@ public class FacultyService {
     @Transactional
     public Faculty create(FacultyForm form) {
 
-        Faculty faculty = new Faculty();
-
-        copyFormToEntity(faculty, form);
+        Faculty faculty = new Faculty(form.getName(), form.getShortName());
 
         return facultyRepository.save(faculty);
 
@@ -57,7 +55,7 @@ public class FacultyService {
 
         Faculty faculty = findById(id);
 
-        copyFormToEntity(faculty, form);
+        faculty.update(form.getName(), form.getShortName());
 
         return faculty;
 
@@ -67,11 +65,6 @@ public class FacultyService {
     @Transactional
     public void deleteById(Long id) {
         facultyRepository.deleteById(id);
-    }
-
-    private static void copyFormToEntity(Faculty faculty, FacultyForm form) {
-        faculty.setName(form.getName());
-        faculty.setShortName(form.getShortName());
     }
 
 }

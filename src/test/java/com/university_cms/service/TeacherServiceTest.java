@@ -2,6 +2,7 @@ package com.university_cms.service;
 
 import com.university_cms.dto.row.TeacherRow;
 import com.university_cms.model.Department;
+import com.university_cms.model.Faculty;
 import com.university_cms.model.Teacher;
 import com.university_cms.model.User;
 import com.university_cms.repository.TeacherRepository;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
+import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,18 +32,12 @@ class TeacherServiceTest {
     @Test
     void findAllRows_shouldTakeNameEmailStatusAndDepartmentFromLinkedRecords_whenTeachersExist() {
 
-        User user = new User();
-        user.setFirstName("Ivan");
-        user.setLastName("Petrenko");
-        user.setEmail("ivan.petrenko@example.com");
+        User user = new User("Ivan", "Petrenko", "ivan.petrenko@example.com", "hash", new HashSet<>());
         user.setActive(false);
 
-        Department department = new Department();
-        department.setName("Software Engineering");
+        Department department = new Department("Software Engineering", new Faculty("Faculty of IT", "FIT"));
 
-        Teacher teacher = new Teacher();
-        teacher.setUser(user);
-        teacher.setDepartment(department);
+        Teacher teacher = new Teacher(user, department);
 
         when(teacherRepository.findAll(any(Sort.class))).thenReturn(List.of(teacher));
 

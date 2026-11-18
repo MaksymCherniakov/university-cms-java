@@ -34,14 +34,7 @@ public class RoomSampleData {
     }
 
     private static Room room(RoomData roomData) {
-
-        Room room = new Room();
-        room.setBuilding(roomData.building());
-        room.setName(roomData.name());
-        room.setCapacity(roomData.capacity());
-
-        return room;
-
+        return new Room(roomData.building(), roomData.name(), roomData.capacity());
     }
 
 }

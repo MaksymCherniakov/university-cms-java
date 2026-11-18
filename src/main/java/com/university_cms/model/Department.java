@@ -25,6 +25,21 @@ public class Department {
     @JoinColumn(name = "faculty_id", nullable = false)
     private Faculty faculty;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Department() {
+    }
+
+    public Department(String name, Faculty faculty) {
+        this.name    = name;
+        this.faculty = faculty;
+    }
+
+    /** Changes all fields at once, so a new field cannot be forgotten when the department is edited. */
+    public void update(String name, Faculty faculty) {
+        this.name    = name;
+        this.faculty = faculty;
+    }
+
     public Long getId() {
         return id;
     }
@@ -33,16 +48,8 @@ public class Department {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public Faculty getFaculty() {
         return faculty;
-    }
-
-    public void setFaculty(Faculty faculty) {
-        this.faculty = faculty;
     }
 
     @Override

@@ -68,18 +68,17 @@ public class LessonSampleData {
                                 "sample-data.json: no group " + groupName));
                     }
 
-                    Lesson lesson = new Lesson();
-                    lesson.setDate(today.with(lessonData.day()));
-                    lesson.setTimeSlot(Objects.requireNonNull(pairs.get(lessonData.pair()),
-                            "sample-data.json: no pair " + lessonData.pair()));
-                    lesson.setSubject(Objects.requireNonNull(subjects.get(lessonData.subject()),
-                            "sample-data.json: no subject " + lessonData.subject()));
-                    lesson.setTeacher(Objects.requireNonNull(teachers.get(lessonData.teacher()),
-                            "sample-data.json: no teacher " + lessonData.teacher()));
-                    lesson.setRoom(Objects.requireNonNull(rooms.get(lessonData.room()),
-                            "sample-data.json: no room " + lessonData.room()));
-                    lesson.setType(lessonData.type());
-                    lesson.setGroups(lessonGroups);
+                    TimeSlot timeSlot = Objects.requireNonNull(pairs.get(lessonData.pair()),
+                            "sample-data.json: no pair " + lessonData.pair());
+                    Subject  subject  = Objects.requireNonNull(subjects.get(lessonData.subject()),
+                            "sample-data.json: no subject " + lessonData.subject());
+                    Teacher  teacher  = Objects.requireNonNull(teachers.get(lessonData.teacher()),
+                            "sample-data.json: no teacher " + lessonData.teacher());
+                    Room     room     = Objects.requireNonNull(rooms.get(lessonData.room()),
+                            "sample-data.json: no room " + lessonData.room());
+
+                    Lesson lesson = new Lesson(subject, teacher, room, timeSlot, today.with(lessonData.day()),
+                            lessonData.type(), lessonGroups);
                     lesson.setCancelled(lessonData.cancelled());
                     return lesson;
 

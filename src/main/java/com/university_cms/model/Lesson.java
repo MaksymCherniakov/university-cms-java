@@ -72,6 +72,37 @@ public class Lesson {
             inverseJoinColumns = @JoinColumn(name = "group_id"))
     private Set<Group> groups = new HashSet<>();
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Lesson() {
+    }
+
+    /** A new lesson is not cancelled and has no series; change them with the setters. */
+    public Lesson(Subject subject, Teacher teacher, Room room, TimeSlot timeSlot, LocalDate date, LessonType type,
+                  Set<Group> groups) {
+        this.subject  = subject;
+        this.teacher  = teacher;
+        this.room     = room;
+        this.timeSlot = timeSlot;
+        this.date     = date;
+        this.type     = type;
+        this.groups   = groups;
+    }
+
+    /**
+     * Changes all fields of the lesson form at once, so a new field cannot be forgotten when the lesson is edited.
+     * "cancelled" and "series" are changed separately.
+     */
+    public void update(Subject subject, Teacher teacher, Room room, TimeSlot timeSlot, LocalDate date, LessonType type,
+                       Set<Group> groups) {
+        this.subject  = subject;
+        this.teacher  = teacher;
+        this.room     = room;
+        this.timeSlot = timeSlot;
+        this.date     = date;
+        this.type     = type;
+        this.groups   = groups;
+    }
+
     public Long getId() {
         return id;
     }
@@ -80,40 +111,20 @@ public class Lesson {
         return subject;
     }
 
-    public void setSubject(Subject subject) {
-        this.subject = subject;
-    }
-
     public Teacher getTeacher() {
         return teacher;
-    }
-
-    public void setTeacher(Teacher teacher) {
-        this.teacher = teacher;
     }
 
     public Room getRoom() {
         return room;
     }
 
-    public void setRoom(Room room) {
-        this.room = room;
-    }
-
     public TimeSlot getTimeSlot() {
         return timeSlot;
     }
 
-    public void setTimeSlot(TimeSlot timeSlot) {
-        this.timeSlot = timeSlot;
-    }
-
     public LocalDate getDate() {
         return date;
-    }
-
-    public void setDate(LocalDate date) {
-        this.date = date;
     }
 
     public boolean isCancelled() {
@@ -128,10 +139,6 @@ public class Lesson {
         return type;
     }
 
-    public void setType(LessonType type) {
-        this.type = type;
-    }
-
     public LessonSeries getSeries() {
         return series;
     }
@@ -142,10 +149,6 @@ public class Lesson {
 
     public Set<Group> getGroups() {
         return groups;
-    }
-
-    public void setGroups(Set<Group> groups) {
-        this.groups = groups;
     }
 
     @Override

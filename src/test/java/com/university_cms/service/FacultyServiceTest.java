@@ -37,9 +37,7 @@ class FacultyServiceTest {
     @Test
     void findAllRows_shouldTurnFacultiesIntoRows_whenFacultiesExist() {
 
-        Faculty faculty = new Faculty();
-        faculty.setName(FACULTY_NAME);
-        faculty.setShortName(FACULTY_SHORT_NAME);
+        Faculty faculty = new Faculty(FACULTY_NAME, FACULTY_SHORT_NAME);
 
         when(facultyRepository.findAll(any(Sort.class))).thenReturn(List.of(faculty));
 
@@ -51,9 +49,7 @@ class FacultyServiceTest {
     @Test
     void update_shouldChangeNameAndShortName_whenFacultyExists() {
 
-        Faculty faculty = new Faculty();
-        faculty.setName("Old name");
-        faculty.setShortName("OLD");
+        Faculty faculty = new Faculty("Old name", "OLD");
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(faculty));
 

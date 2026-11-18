@@ -46,14 +46,8 @@ public class SampleUsers {
 
     public User newUser(String firstName, String lastName, Role role) {
 
-        User user = new User();
-        user.setFirstName(firstName);
-        user.setLastName(lastName);
-        user.setEmail(firstName + "." + lastName + emailDomain);
-        user.setPasswordHash(passwordHash);
-        user.setRoles(new HashSet<>(Set.of(role)));
-
-        return user;
+        return new User(firstName, lastName, firstName + "." + lastName + emailDomain, passwordHash,
+                new HashSet<>(Set.of(role)));
 
     }
 

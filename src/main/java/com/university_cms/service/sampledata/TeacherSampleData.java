@@ -47,10 +47,10 @@ public class TeacherSampleData {
 
             User user = sampleUsers.newUser(teacherData.firstName(), teacherData.lastName(), teacherRole);
 
-            Teacher teacher = new Teacher();
-            teacher.setUser(user);
-            teacher.setDepartment(Objects.requireNonNull(departments.get(teacherData.department()),
-                    "sample-data.json: no department " + teacherData.department()));
+            Department department = Objects.requireNonNull(departments.get(teacherData.department()),
+                    "sample-data.json: no department " + teacherData.department());
+
+            Teacher teacher = new Teacher(user, department);
 
             users.add(user);
             teachers.add(teacher);

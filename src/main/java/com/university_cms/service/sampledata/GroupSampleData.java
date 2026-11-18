@@ -32,11 +32,9 @@ public class GroupSampleData {
 
         List<Group> groups = groupDataList.stream()
                 .map(groupData -> {
-                    Group group = new Group();
-                    group.setName(groupData.name());
-                    group.setFaculty(Objects.requireNonNull(facultiesByShortName.get(groupData.faculty()),
-                            "sample-data.json: no faculty " + groupData.faculty()));
-                    return group;
+                    Faculty faculty = Objects.requireNonNull(facultiesByShortName.get(groupData.faculty()),
+                            "sample-data.json: no faculty " + groupData.faculty());
+                    return new Group(groupData.name(), faculty);
                 })
                 .toList();
 

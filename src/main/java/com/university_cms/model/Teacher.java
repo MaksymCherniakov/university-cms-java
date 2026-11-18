@@ -29,6 +29,15 @@ public class Teacher {
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Teacher() {
+    }
+
+    public Teacher(User user, Department department) {
+        this.user       = user;
+        this.department = department;
+    }
+
     public Long getId() {
         return id;
     }
