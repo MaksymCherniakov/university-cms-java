@@ -1,5 +1,6 @@
 package com.university_cms.service.sampledata;
 
+import com.university_cms.dto.sampledata.SampleData.DepartmentData;
 import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;
@@ -8,20 +9,15 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Sample departments: two in every faculty.
+ * Creates the departments of sample-data.json. A department refers to its faculty by the faculty short name.
  */
 @Component
 @Profile("create-sample-data")
 public class DepartmentSampleData {
-
-    static final String SOFTWARE_ENGINEERING = "Software Engineering";
-    static final String COMPUTER_SCIENCE     = "Computer Science";
-    static final String FINANCE              = "Finance";
-    static final String MARKETING            = "Marketing";
 
     private final DepartmentRepository departmentRepository;
 
@@ -29,33 +25,24 @@ public class DepartmentSampleData {
         this.departmentRepository = departmentRepository;
     }
 
-    public List<Department> create(List<Faculty> faculties) {
+    public List<Department> create(List<DepartmentData> departmentDataList, List<Faculty> faculties) {
 
         Map<String, Faculty> facultiesByShortName = faculties.stream()
-                .collect(Collectors.toMap(Faculty::getShortName, Function.identity()));
+                .collect(Collectors.toMap(Faculty::getShortName, faculty -> faculty));
 
-        Faculty fit = facultiesByShortName.get(FacultySampleData.FIT);
-        Faculty eco = facultiesByShortName.get(FacultySampleData.ECO);
-
-        List<Department> departments = List.of(
-                department(SOFTWARE_ENGINEERING, fit),
-                department(COMPUTER_SCIENCE, fit),
-                department(FINANCE, eco),
-                department(MARKETING, eco));
+        List<Department> departments = departmentDataList.stream()
+                .map(departmentData -> {
+                    Department department = new Department();
+                    department.setName(departmentData.name());
+                    department.setFaculty(Objects.requireNonNull(facultiesByShortName.get(departmentData.faculty()),
+                            "sample-data.json: no faculty " + departmentData.faculty()));
+                    return department;
+                })
+                .toList();
 
         departmentRepository.saveAll(departments);
 
         return departments;
-
-    }
-
-    private static Department department(String name, Faculty faculty) {
-
-        Department department = new Department();
-        department.setName(name);
-        department.setFaculty(faculty);
-
-        return department;
 
     }
 

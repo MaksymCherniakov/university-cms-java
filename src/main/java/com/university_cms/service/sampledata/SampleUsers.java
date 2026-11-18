@@ -39,18 +39,11 @@ public class SampleUsers {
 
     }
 
-    /**
-     * Reads a role by its name. Call it once and give the role to every new user.
-     */
     public Role findRole(String roleName) {
         return roleRepository.findByName(roleName)
                 .orElseThrow(() -> new IllegalStateException("Role %s not found".formatted(roleName)));
     }
 
-    /**
-     * Creates one user (not saved yet). The email is "first.last" + the email domain (e.g. "@university.example");
-     * the user stores it in lower case.
-     */
     public User newUser(String firstName, String lastName, Role role) {
 
         User user = new User();
@@ -64,9 +57,6 @@ public class SampleUsers {
 
     }
 
-    /**
-     * Saves all new users with one call.
-     */
     public void saveAll(List<User> users) {
         userRepository.saveAll(users);
     }

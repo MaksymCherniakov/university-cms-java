@@ -1,5 +1,6 @@
 package com.university_cms.service.sampledata;
 
+import com.university_cms.dto.sampledata.SampleData.FacultyData;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
 import org.springframework.context.annotation.Profile;
@@ -8,14 +9,11 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Sample faculties: FIT and ECO.
+ * Creates the faculties of sample-data.json.
  */
 @Component
 @Profile("create-sample-data")
 public class FacultySampleData {
-
-    static final String FIT = "FIT";
-    static final String ECO = "ECO";
 
     private final FacultyRepository facultyRepository;
 
@@ -23,11 +21,11 @@ public class FacultySampleData {
         this.facultyRepository = facultyRepository;
     }
 
-    public List<Faculty> create() {
+    public List<Faculty> create(List<FacultyData> facultyDataList) {
 
-        List<Faculty> faculties = List.of(
-                faculty("Faculty of Information Technology", FIT),
-                faculty("Faculty of Economics", ECO));
+        List<Faculty> faculties = facultyDataList.stream()
+                .map(FacultySampleData::faculty)
+                .toList();
 
         facultyRepository.saveAll(faculties);
 
@@ -35,11 +33,11 @@ public class FacultySampleData {
 
     }
 
-    private static Faculty faculty(String name, String shortName) {
+    private static Faculty faculty(FacultyData facultyData) {
 
         Faculty faculty = new Faculty();
-        faculty.setName(name);
-        faculty.setShortName(shortName);
+        faculty.setName(facultyData.name());
+        faculty.setShortName(facultyData.shortName());
 
         return faculty;
 

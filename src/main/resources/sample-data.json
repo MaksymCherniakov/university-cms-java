@@ -1,0 +1,113 @@
+{
+  "faculties": [
+    { "name": "Faculty of Information Technology"   , "shortName": "FIT" },
+    { "name": "Faculty of Economics"                , "shortName": "ECO" }
+  ],
+
+  "departments": [
+    { "name": "Software Engineering", "faculty": "FIT" },
+    { "name": "Computer Science"    , "faculty": "FIT" },
+    { "name": "Finance"             , "faculty": "ECO" },
+    { "name": "Marketing"           , "faculty": "ECO" }
+  ],
+
+  "subjects": [
+    { "code": "SE-101" , "name": "Programming Basics"  , "department": "Software Engineering" },
+    { "code": "SE-201" , "name": "Databases"           , "department": "Software Engineering" },
+    { "code": "CS-101" , "name": "Discrete Mathematics", "department": "Computer Science" },
+    { "code": "CS-201" , "name": "Algorithms"          , "department": "Computer Science" },
+    { "code": "FIN-101", "name": "Accounting"          , "department": "Finance" },
+    { "code": "FIN-201", "name": "Financial Analysis"  , "department": "Finance" },
+    { "code": "MKT-101", "name": "Marketing Basics"    , "department": "Marketing" },
+    { "code": "MKT-201", "name": "Digital Marketing"   , "department": "Marketing" }
+  ],
+
+  "rooms": [
+    { "building": "Main"   , "name": "101", "capacity": 30 },
+    { "building": "Main"   , "name": "102", "capacity": 30 },
+    { "building": "Main"   , "name": "201", "capacity": 40 },
+    { "building": "Main"   , "name": "202", "capacity": 40 },
+    { "building": "Library", "name": "12" , "capacity": 20 },
+    { "building": "Main"   , "name": "301", "capacity": 120 }
+  ],
+
+  "groups": [
+    { "name": "107", "faculty": "FIT" },
+    { "name": "108", "faculty": "FIT" },
+    { "name": "207", "faculty": "FIT" },
+    { "name": "101", "faculty": "ECO" },
+    { "name": "201", "faculty": "ECO" }
+  ],
+
+  "teachers": [
+    { "firstName": "Ivan"    , "lastName": "Petrenko"  , "department": "Software Engineering" },
+    { "firstName": "Oksana"  , "lastName": "Kovalenko" , "department": "Software Engineering" },
+    { "firstName": "Andrii"  , "lastName": "Melnyk"    , "department": "Computer Science" },
+    { "firstName": "Iryna"   , "lastName": "Bondarenko", "department": "Computer Science" },
+    { "firstName": "Taras"   , "lastName": "Shevchuk"  , "department": "Finance" },
+    { "firstName": "Nataliia", "lastName": "Kravets"   , "department": "Marketing" }
+  ],
+
+  "students": [
+    { "firstName": "Olena"    , "lastName": "Shevchenko" , "group": "FIT-107", "active": true },
+    { "firstName": "Petro"    , "lastName": "Bondar"     , "group": "FIT-107", "active": true },
+    { "firstName": "Mariia"   , "lastName": "Tkachenko"  , "group": "FIT-107", "active": true },
+    { "firstName": "Dmytro"   , "lastName": "Kravchenko" , "group": "FIT-107", "active": true },
+    { "firstName": "Sofiia"   , "lastName": "Oliinyk"    , "group": "FIT-107", "active": true },
+
+    { "firstName": "Maksym"   , "lastName": "Lysenko"    , "group": "FIT-108", "active": true },
+    { "firstName": "Anna"     , "lastName": "Moroz"      , "group": "FIT-108", "active": true },
+    { "firstName": "Yurii"    , "lastName": "Savchenko"  , "group": "FIT-108", "active": true },
+    { "firstName": "Kateryna" , "lastName": "Rudenko"    , "group": "FIT-108", "active": true },
+    { "firstName": "Bohdan"   , "lastName": "Pavlenko"   , "group": "FIT-108", "active": true },
+
+    { "firstName": "Iryna"    , "lastName": "Klymenko"   , "group": "FIT-207", "active": true },
+    { "firstName": "Vasyl"    , "lastName": "Marchenko"  , "group": "FIT-207", "active": true },
+    { "firstName": "Yuliia"   , "lastName": "Hnatiuk"    , "group": "FIT-207", "active": true },
+    { "firstName": "Oleh"     , "lastName": "Boiko"      , "group": "FIT-207", "active": true },
+    { "firstName": "Daryna"   , "lastName": "Kovalchuk"  , "group": "FIT-207", "active": true },
+
+    { "firstName": "Artem"    , "lastName": "Zinchenko"  , "group": "ECO-101", "active": true },
+    { "firstName": "Viktoriia", "lastName": "Polishchuk" , "group": "ECO-101", "active": true },
+    { "firstName": "Roman"    , "lastName": "Kuzmenko"   , "group": "ECO-101", "active": true },
+    { "firstName": "Alina"    , "lastName": "Sydorenko"  , "group": "ECO-101", "active": true },
+    { "firstName": "Serhii"   , "lastName": "Levchenko"  , "group": "ECO-101", "active": true },
+
+    { "firstName": "Khrystyna", "lastName": "Karpenko"   , "group": "ECO-201", "active": true },
+    { "firstName": "Mykola"   , "lastName": "Vasylenko"  , "group": "ECO-201", "active": true },
+    { "firstName": "Tetiana"  , "lastName": "Ponomarenko", "group": "ECO-201", "active": true },
+    { "firstName": "Andrii"   , "lastName": "Stepanenko" , "group": "ECO-201", "active": true },
+    { "firstName": "Liliia"   , "lastName": "Fedorenko"  , "group": "ECO-201", "active": false },
+
+    { "firstName": "Ihor"     , "lastName": "Tymoshenko" , "group": null     , "active": true }
+  ],
+
+  "lessons": [
+    { "day": "MONDAY"   , "pair": 1, "subject": "SE-101" , "teacher": "Petrenko"  , "room": "301", "type": "LECTURE" , "groups": ["FIT-107", "FIT-108"]           , "cancelled": false },
+    { "day": "MONDAY"   , "pair": 1, "subject": "FIN-101", "teacher": "Shevchuk"  , "room": "101", "type": "LECTURE" , "groups": ["ECO-101"]                      , "cancelled": false },
+    { "day": "MONDAY"   , "pair": 2, "subject": "SE-101" , "teacher": "Kovalenko" , "room": "101", "type": "PRACTICE", "groups": ["FIT-107"]                      , "cancelled": false },
+    { "day": "MONDAY"   , "pair": 2, "subject": "CS-101" , "teacher": "Melnyk"    , "room": "102", "type": "PRACTICE", "groups": ["FIT-108"]                      , "cancelled": false },
+    { "day": "MONDAY"   , "pair": 2, "subject": "CS-201" , "teacher": "Bondarenko", "room": "201", "type": "LAB"     , "groups": ["FIT-207"]                      , "cancelled": false },
+    { "day": "MONDAY"   , "pair": 2, "subject": "MKT-101", "teacher": "Kravets"   , "room": "202", "type": "PRACTICE", "groups": ["ECO-201"]                      , "cancelled": false },
+
+    { "day": "TUESDAY"  , "pair": 1, "subject": "CS-101" , "teacher": "Melnyk"    , "room": "301", "type": "LECTURE" , "groups": ["FIT-107", "FIT-108", "FIT-207"], "cancelled": false },
+    { "day": "TUESDAY"  , "pair": 1, "subject": "MKT-201", "teacher": "Kravets"   , "room": "101", "type": "LECTURE" , "groups": ["ECO-201"]                      , "cancelled": false },
+    { "day": "TUESDAY"  , "pair": 2, "subject": "SE-201" , "teacher": "Petrenko"  , "room": "201", "type": "LAB"     , "groups": ["FIT-207"]                      , "cancelled": false },
+    { "day": "TUESDAY"  , "pair": 2, "subject": "FIN-201", "teacher": "Shevchuk"  , "room": "101", "type": "PRACTICE", "groups": ["ECO-101"]                      , "cancelled": false },
+    { "day": "TUESDAY"  , "pair": 3, "subject": "SE-201" , "teacher": "Kovalenko" , "room": "201", "type": "LAB"     , "groups": ["FIT-107"]                      , "cancelled": false },
+
+    { "day": "WEDNESDAY", "pair": 1, "subject": "FIN-201", "teacher": "Shevchuk"  , "room": "301", "type": "LECTURE" , "groups": ["ECO-101", "ECO-201"]           , "cancelled": false },
+    { "day": "WEDNESDAY", "pair": 1, "subject": "CS-201" , "teacher": "Bondarenko", "room": "102", "type": "PRACTICE", "groups": ["FIT-108"]                      , "cancelled": false },
+    { "day": "WEDNESDAY", "pair": 2, "subject": "SE-101" , "teacher": "Petrenko"  , "room": "201", "type": "LAB"     , "groups": ["FIT-107"]                      , "cancelled": false },
+    { "day": "WEDNESDAY", "pair": 2, "subject": "MKT-101", "teacher": "Kravets"   , "room": "202", "type": "PRACTICE", "groups": ["ECO-101"]                      , "cancelled": false },
+
+    { "day": "THURSDAY" , "pair": 1, "subject": "SE-201" , "teacher": "Kovalenko" , "room": "301", "type": "LECTURE" , "groups": ["FIT-207"]                      , "cancelled": false },
+    { "day": "THURSDAY" , "pair": 2, "subject": "CS-101" , "teacher": "Melnyk"    , "room": "101", "type": "PRACTICE", "groups": ["FIT-107"]                      , "cancelled": false },
+    { "day": "THURSDAY" , "pair": 2, "subject": "FIN-101", "teacher": "Shevchuk"  , "room": "102", "type": "PRACTICE", "groups": ["ECO-201"]                      , "cancelled": false },
+    { "day": "THURSDAY" , "pair": 3, "subject": "CS-201" , "teacher": "Bondarenko", "room": "201", "type": "LAB"     , "groups": ["FIT-108"]                      , "cancelled": true },
+
+    { "day": "FRIDAY"   , "pair": 1, "subject": "MKT-201", "teacher": "Kravets"   , "room": "101", "type": "PRACTICE", "groups": ["ECO-101"]                      , "cancelled": false },
+    { "day": "FRIDAY"   , "pair": 1, "subject": "SE-101" , "teacher": "Petrenko"  , "room": "102", "type": "PRACTICE", "groups": ["FIT-207"]                      , "cancelled": false },
+    { "day": "FRIDAY"   , "pair": 2, "subject": "CS-201" , "teacher": "Bondarenko", "room": "301", "type": "LECTURE" , "groups": ["FIT-107", "FIT-108"]           , "cancelled": false }
+  ]
+}

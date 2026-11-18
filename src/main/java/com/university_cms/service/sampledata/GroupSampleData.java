@@ -1,5 +1,6 @@
 package com.university_cms.service.sampledata;
 
+import com.university_cms.dto.sampledata.SampleData.GroupData;
 import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.repository.GroupRepository;
@@ -8,12 +9,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Sample groups. A group name has three digits: the first one is the year of study (1-6), the other two are the
- * group number in that year (SPEC rule 13), so the groups are shown as FIT-107, FIT-108, FIT-207, ECO-101, ECO-201.
+ * Creates the groups of sample-data.json. A group refers to its faculty by the faculty short name.
  */
 @Component
 @Profile("create-sample-data")
@@ -25,34 +25,24 @@ public class GroupSampleData {
         this.groupRepository = groupRepository;
     }
 
-    public List<Group> create(List<Faculty> faculties) {
+    public List<Group> create(List<GroupData> groupDataList, List<Faculty> faculties) {
 
         Map<String, Faculty> facultiesByShortName = faculties.stream()
-                .collect(Collectors.toMap(Faculty::getShortName, Function.identity()));
+                .collect(Collectors.toMap(Faculty::getShortName, faculty -> faculty));
 
-        Faculty fit = facultiesByShortName.get(FacultySampleData.FIT);
-        Faculty eco = facultiesByShortName.get(FacultySampleData.ECO);
-
-        List<Group> groups = List.of(
-                group("107", fit),
-                group("108", fit),
-                group("207", fit),
-                group("101", eco),
-                group("201", eco));
+        List<Group> groups = groupDataList.stream()
+                .map(groupData -> {
+                    Group group = new Group();
+                    group.setName(groupData.name());
+                    group.setFaculty(Objects.requireNonNull(facultiesByShortName.get(groupData.faculty()),
+                            "sample-data.json: no faculty " + groupData.faculty()));
+                    return group;
+                })
+                .toList();
 
         groupRepository.saveAll(groups);
 
         return groups;
-
-    }
-
-    private static Group group(String name, Faculty faculty) {
-
-        Group group = new Group();
-        group.setName(name);
-        group.setFaculty(faculty);
-
-        return group;
 
     }
 
