@@ -1,9 +1,12 @@
 package com.university_cms.controller;
 
+import com.university_cms.config.SecurityConfig;
 import com.university_cms.controller.enums.MenuSection;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
@@ -15,12 +18,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(HomeController.class)
+@Import(SecurityConfig.class)
 class HomeControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Test
+    @WithMockUser(roles = "STUDENT")
     void home_shouldReturnIndexViewWithMenuGroups_whenRootPageIsRequested() throws Exception {
 
         mockMvc.perform(get("/"))
@@ -31,6 +36,7 @@ class HomeControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "STUDENT")
     void home_shouldRenderEveryMenuGroupAsDropdown_whenNavbarIsRendered() throws Exception {
 
         mockMvc.perform(get("/"))
@@ -43,6 +49,7 @@ class HomeControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "STUDENT")
     void home_shouldRenderLinkToEverySection_whenPageIsOpened() throws Exception {
 
         var result = mockMvc.perform(get("/"))

@@ -1,10 +1,13 @@
 package com.university_cms.controller;
 
+import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.row.StudentRow;
 import com.university_cms.service.StudentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -17,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(StudentController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "STAFF")
 class StudentControllerTest {
 
     private static final StudentRow SHEVCHENKO = new StudentRow(1L, "Olena", "Shevchenko", "olena.shevchenko@example.com", "FIT", "107", true);

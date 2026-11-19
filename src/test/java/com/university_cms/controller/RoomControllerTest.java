@@ -1,10 +1,13 @@
 package com.university_cms.controller;
 
+import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.row.RoomRow;
 import com.university_cms.service.RoomService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -17,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(RoomController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "STAFF")
 class RoomControllerTest {
 
     private static final RoomRow MAIN_301    = new RoomRow(1L, "Main", "301", 40);
