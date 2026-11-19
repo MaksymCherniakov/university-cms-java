@@ -1,16 +1,21 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.TimeSlotForm;
+import com.university_cms.dto.form.TimeSlotForm;
+import com.university_cms.dto.row.TimeSlotRow;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.TimeSlotMapper;
+import com.university_cms.service.mapper.TimeSlotMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,13 +35,29 @@ class TimeSlotServiceTest {
     @Mock
     private TimeSlotRepository timeSlotRepository;
 
+    /** The real generated mapper, so the tests check that the form fields really get into the pair. */
+    @Spy
+    private TimeSlotMapper timeSlotMapper = new TimeSlotMapperImpl();
+
     @InjectMocks
     private TimeSlotService timeSlotService;
 
     @Test
-    void update_changesAllFields_whenTimeSlotExists() {
+    void findAllRows_shouldTurnPairsIntoRowsInTimetableOrder_whenPairsExist() {
 
-        TimeSlot timeSlot = new TimeSlot();
+        TimeSlot timeSlot = new TimeSlot(PAIR_NUMBER, START_TIME, END_TIME, BREAK_MINUTES);
+
+        when(timeSlotRepository.findAllOrderedByPairNumber()).thenReturn(List.of(timeSlot));
+
+        assertThat(timeSlotService.findAllRows())
+                .containsExactly(new TimeSlotRow(null, PAIR_NUMBER, START_TIME, END_TIME, BREAK_MINUTES));
+
+    }
+
+    @Test
+    void update_shouldChangeAllFields_whenTimeSlotExists() {
+
+        TimeSlot timeSlot = new TimeSlot(2, LocalTime.of(10, 15), LocalTime.of(11, 45), 10);
 
         when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.of(timeSlot));
 
@@ -50,11 +71,13 @@ class TimeSlotServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenTimeSlotDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenTimeSlotDoesNotExist() {
 
         when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> timeSlotService.update(TIME_SLOT_ID, timeSlotForm()))
+        TimeSlotForm form = timeSlotForm();
+
+        assertThatThrownBy(() -> timeSlotService.update(TIME_SLOT_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

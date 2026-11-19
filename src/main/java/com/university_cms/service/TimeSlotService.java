@@ -1,8 +1,10 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.TimeSlotForm;
+import com.university_cms.dto.form.TimeSlotForm;
+import com.university_cms.dto.row.TimeSlotRow;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.TimeSlotMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,14 +16,27 @@ import java.util.List;
 public class TimeSlotService {
 
     private final TimeSlotRepository timeSlotRepository;
+    private final TimeSlotMapper     timeSlotMapper;
 
-    public TimeSlotService(TimeSlotRepository timeSlotRepository) {
+    public TimeSlotService(TimeSlotRepository timeSlotRepository, TimeSlotMapper timeSlotMapper) {
         this.timeSlotRepository = timeSlotRepository;
+        this.timeSlotMapper     = timeSlotMapper;
     }
 
     /** The pair grid in timetable order. */
     public List<TimeSlot> findAll() {
         return timeSlotRepository.findAllOrderedByPairNumber();
+    }
+
+    public List<TimeSlotRow> findAllRows() {
+        return timeSlotRepository.findAllOrderedByPairNumber().stream()
+                .map(TimeSlotService::toRow)
+                .toList();
+    }
+
+    private static TimeSlotRow toRow(TimeSlot timeSlot) {
+        return new TimeSlotRow(timeSlot.getId(), timeSlot.getPairNumber(), timeSlot.getStartTime(),
+                timeSlot.getEndTime(), timeSlot.getBreakMinutes());
     }
 
     public TimeSlot findById(Long id) {
@@ -32,9 +47,8 @@ public class TimeSlotService {
     @Transactional
     public TimeSlot create(TimeSlotForm form) {
 
-        TimeSlot timeSlot = new TimeSlot();
-
-        copyFormToEntity(timeSlot, form);
+        TimeSlot timeSlot = new TimeSlot(form.getPairNumber(), form.getStartTime(), form.getEndTime(),
+                form.getBreakMinutes());
 
         return timeSlotRepository.save(timeSlot);
 
@@ -45,7 +59,7 @@ public class TimeSlotService {
 
         TimeSlot timeSlot = findById(id);
 
-        copyFormToEntity(timeSlot, form);
+        timeSlotMapper.update(form, timeSlot);
 
         return timeSlot;
 
@@ -55,15 +69,6 @@ public class TimeSlotService {
     @Transactional
     public void deleteById(Long id) {
         timeSlotRepository.deleteById(id);
-    }
-
-    private static void copyFormToEntity(TimeSlot timeSlot, TimeSlotForm form) {
-
-        timeSlot.setPairNumber(form.getPairNumber());
-        timeSlot.setStartTime(form.getStartTime());
-        timeSlot.setEndTime(form.getEndTime());
-        timeSlot.setBreakMinutes(form.getBreakMinutes());
-
     }
 
 }

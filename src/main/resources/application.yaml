@@ -14,3 +14,8 @@ spring:
           batch_size: 50
         order_inserts: true
         order_updates: true
+
+sample-data:
+  # Sample emails are "first.last@university.example". Not "example.com", so they never clash with the emails
+  # used in the repository tests, which run on the same local database.
+  email-domain: "@university.example"

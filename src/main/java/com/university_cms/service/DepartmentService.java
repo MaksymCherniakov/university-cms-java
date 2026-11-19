@@ -1,11 +1,14 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.DepartmentForm;
+import com.university_cms.dto.form.DepartmentForm;
+import com.university_cms.dto.row.DepartmentRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.DepartmentMapper;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,14 +20,27 @@ public class DepartmentService {
 
     private final DepartmentRepository  departmentRepository;
     private final FacultyRepository     facultyRepository;
+    private final DepartmentMapper      departmentMapper;
 
-    public DepartmentService(DepartmentRepository departmentRepository, FacultyRepository facultyRepository) {
+    public DepartmentService(DepartmentRepository departmentRepository, FacultyRepository facultyRepository,
+                             DepartmentMapper departmentMapper) {
         this.departmentRepository   = departmentRepository;
         this.facultyRepository      = facultyRepository;
+        this.departmentMapper       = departmentMapper;
     }
 
     public List<Department> findAll() {
         return departmentRepository.findAll();
+    }
+
+    public List<DepartmentRow> findAllRows() {
+        return departmentRepository.findAll(Sort.by("faculty.name", "name")).stream()
+                .map(DepartmentService::toRow)
+                .toList();
+    }
+
+    private static DepartmentRow toRow(Department department) {
+        return new DepartmentRow(department.getId(), department.getName(), department.getFaculty().getName());
     }
 
     public Department findById(Long id) {
@@ -35,9 +51,7 @@ public class DepartmentService {
     @Transactional
     public Department create(DepartmentForm form) {
 
-        Department department = new Department();
-
-        copyFormToEntity(department, form);
+        Department department = new Department(form.getName(), findFaculty(form.getFacultyId()));
 
         return departmentRepository.save(department);
 
@@ -48,7 +62,7 @@ public class DepartmentService {
 
         Department department = findById(id);
 
-        copyFormToEntity(department, form);
+        departmentMapper.update(form, findFaculty(form.getFacultyId()), department);
 
         return department;
 
@@ -60,14 +74,9 @@ public class DepartmentService {
         departmentRepository.deleteById(id);
     }
 
-    private void copyFormToEntity(Department department, DepartmentForm form) {
-
-        Faculty faculty = facultyRepository.findById(form.getFacultyId())
-                .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(form.getFacultyId())));
-
-        department.setName(form.getName());
-        department.setFaculty(faculty);
-
+    private Faculty findFaculty(Long facultyId) {
+        return facultyRepository.findById(facultyId)
+                .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(facultyId)));
     }
 
 }

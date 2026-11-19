@@ -1,19 +1,26 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.RoomForm;
+import com.university_cms.dto.form.RoomForm;
+import com.university_cms.dto.row.RoomRow;
 import com.university_cms.model.Room;
 import com.university_cms.repository.RoomRepository;
+import com.university_cms.service.mapper.RoomMapper;
+import com.university_cms.service.mapper.RoomMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,13 +36,29 @@ class RoomServiceTest {
     @Mock
     private RoomRepository roomRepository;
 
+    /** The real generated mapper, so the tests check that the form fields really get into the room. */
+    @Spy
+    private RoomMapper roomMapper = new RoomMapperImpl();
+
     @InjectMocks
     private RoomService roomService;
 
     @Test
-    void update_changesAllFields_whenRoomExists() {
+    void findAllRows_shouldTurnRoomsIntoRows_whenRoomsExist() {
 
-        Room room = new Room();
+        Room room = new Room(ROOM_BUILDING, ROOM_NAME, ROOM_CAPACITY);
+
+        when(roomRepository.findAll(any(Sort.class))).thenReturn(List.of(room));
+
+        assertThat(roomService.findAllRows())
+                .containsExactly(new RoomRow(null, ROOM_BUILDING, ROOM_NAME, ROOM_CAPACITY));
+
+    }
+
+    @Test
+    void update_shouldChangeAllFields_whenRoomExists() {
+
+        Room room = new Room("Old building", "100", 10);
 
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
 
@@ -48,11 +71,13 @@ class RoomServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenRoomDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenRoomDoesNotExist() {
 
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> roomService.update(ROOM_ID, roomForm()))
+        RoomForm form = roomForm();
+
+        assertThatThrownBy(() -> roomService.update(ROOM_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

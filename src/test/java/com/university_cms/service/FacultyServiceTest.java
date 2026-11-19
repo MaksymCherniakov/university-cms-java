@@ -1,19 +1,26 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.FacultyForm;
+import com.university_cms.dto.form.FacultyForm;
+import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.FacultyMapper;
+import com.university_cms.service.mapper.FacultyMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -27,15 +34,29 @@ class FacultyServiceTest {
     @Mock
     private FacultyRepository facultyRepository;
 
+    /** The real generated mapper, so the tests check that the form fields really get into the faculty. */
+    @Spy
+    private FacultyMapper facultyMapper = new FacultyMapperImpl();
+
     @InjectMocks
     private FacultyService facultyService;
 
     @Test
-    void update_changesNameAndShortName_whenFacultyExists() {
+    void findAllRows_shouldTurnFacultiesIntoRows_whenFacultiesExist() {
 
-        Faculty faculty = new Faculty();
-        faculty.setName("Old name");
-        faculty.setShortName("OLD");
+        Faculty faculty = new Faculty(FACULTY_NAME, FACULTY_SHORT_NAME);
+
+        when(facultyRepository.findAll(any(Sort.class))).thenReturn(List.of(faculty));
+
+        assertThat(facultyService.findAllRows())
+                .containsExactly(new FacultyRow(null, FACULTY_NAME, FACULTY_SHORT_NAME));
+
+    }
+
+    @Test
+    void update_shouldChangeNameAndShortName_whenFacultyExists() {
+
+        Faculty faculty = new Faculty("Old name", "OLD");
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(faculty));
 
@@ -47,11 +68,13 @@ class FacultyServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenFacultyDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenFacultyDoesNotExist() {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> facultyService.update(FACULTY_ID, facultyForm()))
+        FacultyForm form = facultyForm();
+
+        assertThatThrownBy(() -> facultyService.update(FACULTY_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

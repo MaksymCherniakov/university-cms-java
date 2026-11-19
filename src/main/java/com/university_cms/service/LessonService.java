@@ -1,15 +1,24 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.LessonForm;
+import com.university_cms.dto.form.LessonForm;
+import com.university_cms.dto.row.GroupRow;
+import com.university_cms.dto.row.LessonRow;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
+import com.university_cms.model.Room;
+import com.university_cms.model.Subject;
+import com.university_cms.model.Teacher;
+import com.university_cms.model.TimeSlot;
+import com.university_cms.model.User;
 import com.university_cms.repository.GroupRepository;
 import com.university_cms.repository.LessonRepository;
 import com.university_cms.repository.RoomRepository;
 import com.university_cms.repository.SubjectRepository;
 import com.university_cms.repository.TeacherRepository;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.LessonMapper;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,10 +41,12 @@ public class LessonService {
     private final RoomRepository        roomRepository;
     private final TimeSlotRepository    timeSlotRepository;
     private final GroupRepository       groupRepository;
+    private final LessonMapper          lessonMapper;
 
     public LessonService(LessonRepository lessonRepository, SubjectRepository subjectRepository,
                          TeacherRepository teacherRepository, RoomRepository roomRepository,
-                         TimeSlotRepository timeSlotRepository, GroupRepository groupRepository) {
+                         TimeSlotRepository timeSlotRepository, GroupRepository groupRepository,
+                         LessonMapper lessonMapper) {
 
         this.lessonRepository   = lessonRepository;
         this.subjectRepository  = subjectRepository;
@@ -43,11 +54,41 @@ public class LessonService {
         this.roomRepository     = roomRepository;
         this.timeSlotRepository = timeSlotRepository;
         this.groupRepository    = groupRepository;
+        this.lessonMapper       = lessonMapper;
 
     }
 
     public List<Lesson> findAll() {
         return lessonRepository.findAll();
+    }
+
+    /**
+     * All lessons for the lesson table, sorted by date and pair, with their groups.
+     */
+    public List<LessonRow> findAllRows() {
+        return lessonRepository.findAll(Sort.by("date", "timeSlot.pairNumber")).stream()
+                .map(LessonService::toRow)
+                .toList();
+    }
+
+    /**
+     * Turns a lesson into a row of the lesson table. The groups are shown as "FIT-107" and sorted by that name.
+     */
+    private static LessonRow toRow(Lesson lesson) {
+
+        TimeSlot timeSlot = lesson.getTimeSlot();
+        User     teacher  = lesson.getTeacher().getUser();
+        Room     room     = lesson.getRoom();
+
+        List<String> groupNames = lesson.getGroups().stream()
+                .map(group -> GroupRow.displayName(group.getFaculty().getShortName(), group.getName()))
+                .sorted()
+                .toList();
+
+        return new LessonRow(lesson.getId(), lesson.getDate(), timeSlot.getPairNumber(), timeSlot.getStartTime(),
+                timeSlot.getEndTime(), lesson.getSubject().getName(), lesson.getType(), teacher.getFirstName(),
+                teacher.getLastName(), room.getBuilding(), room.getName(), lesson.isCancelled(), groupNames);
+
     }
 
     public Lesson findById(Long id) {
@@ -58,9 +99,9 @@ public class LessonService {
     @Transactional
     public Lesson create(LessonForm form) {
 
-        Lesson lesson = new Lesson();
-
-        copyFormToEntity(lesson, form);
+        Lesson lesson = new Lesson(findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
+                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), form.getDate(), form.getType(),
+                findGroups(form.getGroupIds()));
 
         return lessonRepository.save(lesson);
 
@@ -71,7 +112,8 @@ public class LessonService {
 
         Lesson lesson = findById(id);
 
-        copyFormToEntity(lesson, form);
+        lessonMapper.update(form, findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
+                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), findGroups(form.getGroupIds()), lesson);
 
         return lesson;
 
@@ -88,25 +130,24 @@ public class LessonService {
 
     }
 
-    private void copyFormToEntity(Lesson lesson, LessonForm form) {
+    private Subject findSubject(Long subjectId) {
+        return subjectRepository.findById(subjectId)
+                .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(subjectId)));
+    }
 
-        lesson.setSubject(subjectRepository.findById(form.getSubjectId())
-                .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(form.getSubjectId()))));
+    private Teacher findTeacher(Long teacherId) {
+        return teacherRepository.findById(teacherId)
+                .orElseThrow(() -> new EntityNotFoundException("Teacher %d not found".formatted(teacherId)));
+    }
 
-        lesson.setTeacher(teacherRepository.findById(form.getTeacherId())
-                .orElseThrow(() -> new EntityNotFoundException("Teacher %d not found".formatted(form.getTeacherId()))));
+    private Room findRoom(Long roomId) {
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new EntityNotFoundException("Room %d not found".formatted(roomId)));
+    }
 
-        lesson.setRoom(roomRepository.findById(form.getRoomId())
-                .orElseThrow(() -> new EntityNotFoundException("Room %d not found".formatted(form.getRoomId()))));
-
-        lesson.setTimeSlot(timeSlotRepository.findById(form.getTimeSlotId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Time slot %d not found".formatted(form.getTimeSlotId()))));
-
-        lesson.setDate(form.getDate());
-        lesson.setType(form.getType());
-        lesson.setGroups(findGroups(form.getGroupIds()));
-
+    private TimeSlot findTimeSlot(Long timeSlotId) {
+        return timeSlotRepository.findById(timeSlotId)
+                .orElseThrow(() -> new EntityNotFoundException("Time slot %d not found".formatted(timeSlotId)));
     }
 
     /** All groups are loaded with one query; a missing id is an error, not silently skipped. */

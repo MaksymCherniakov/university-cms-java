@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!--/*
+  Common page layout. A page uses it like this:
+
+  <html th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+    <head><title th:text="#{...}">...</title></head>
+    <body><main>...page content...</main></body>
+  </html>
+
+  The page gives its own <title> and <main>; the head, navbar and footer come from here.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, content)"
+      th:lang="${#locale.language}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${title}">University Schedule</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4 flex-grow-1" th:insert="${content}"></div>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

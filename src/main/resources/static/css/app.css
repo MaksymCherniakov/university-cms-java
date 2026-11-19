@@ -1,0 +1,44 @@
+/* Styles of the application that Bootstrap does not cover. */
+
+/*
+  Collapsible menu groups on the welcome page.
+  Bootstrap accordion is used without its frame: no border, no background, no focus shadow.
+*/
+.menu-groups {
+    --bs-accordion-border-width: 0;
+    --bs-accordion-bg: transparent;
+    --bs-accordion-active-bg: transparent;
+    --bs-accordion-active-color: inherit;
+    --bs-accordion-btn-focus-box-shadow: none;
+    /* the arrow keeps the same colour when the group is open */
+    --bs-accordion-btn-active-icon: var(--bs-accordion-btn-icon);
+}
+
+/* The button is only as wide as its text, so the arrow stands right after the group name. */
+.menu-groups .accordion-button {
+    width: auto;
+    padding-left: 0;
+}
+
+.menu-groups .accordion-button::after {
+    margin-left: 0.5rem;
+}
+
+/* Keep a visible focus for keyboard users, because the default focus shadow is turned off above. */
+.menu-groups .accordion-button:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
+/*
+  Navbar drop-down lists open when the mouse is over them, without a click.
+  Only for a device with a mouse (hover) and only when the navbar is expanded (navbar-expand-xl, from 1200px).
+  On phones and narrow windows the lists still open by a tap, as Bootstrap does by default.
+*/
+@media (hover: hover) and (min-width: 1200px) {
+    .navbar .dropdown:hover > .dropdown-menu {
+        display: block;
+        /* no gap between the menu item and the list, so the list does not close while the mouse moves down */
+        margin-top: 0;
+    }
+}

@@ -1,9 +1,12 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.FacultyForm;
+import com.university_cms.dto.form.FacultyForm;
+import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.FacultyMapper;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,13 +17,25 @@ import java.util.List;
 public class FacultyService {
 
     private final FacultyRepository facultyRepository;
+    private final FacultyMapper     facultyMapper;
 
-    public FacultyService(FacultyRepository facultyRepository) {
+    public FacultyService(FacultyRepository facultyRepository, FacultyMapper facultyMapper) {
         this.facultyRepository = facultyRepository;
+        this.facultyMapper     = facultyMapper;
     }
 
     public List<Faculty> findAll() {
         return facultyRepository.findAll();
+    }
+
+    public List<FacultyRow> findAllRows() {
+        return facultyRepository.findAll(Sort.by("name")).stream()
+                .map(FacultyService::toRow)
+                .toList();
+    }
+
+    private static FacultyRow toRow(Faculty faculty) {
+        return new FacultyRow(faculty.getId(), faculty.getName(), faculty.getShortName());
     }
 
     public Faculty findById(Long id) {
@@ -31,9 +46,7 @@ public class FacultyService {
     @Transactional
     public Faculty create(FacultyForm form) {
 
-        Faculty faculty = new Faculty();
-
-        copyFormToEntity(faculty, form);
+        Faculty faculty = new Faculty(form.getName(), form.getShortName());
 
         return facultyRepository.save(faculty);
 
@@ -45,7 +58,7 @@ public class FacultyService {
 
         Faculty faculty = findById(id);
 
-        copyFormToEntity(faculty, form);
+        facultyMapper.update(form, faculty);
 
         return faculty;
 
@@ -55,11 +68,6 @@ public class FacultyService {
     @Transactional
     public void deleteById(Long id) {
         facultyRepository.deleteById(id);
-    }
-
-    private static void copyFormToEntity(Faculty faculty, FacultyForm form) {
-        faculty.setName(form.getName());
-        faculty.setShortName(form.getShortName());
     }
 
 }

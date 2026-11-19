@@ -33,6 +33,17 @@ public class TimeSlot {
     @Column(name = "break_minutes", nullable = false)
     private int breakMinutes;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected TimeSlot() {
+    }
+
+    public TimeSlot(int pairNumber, LocalTime startTime, LocalTime endTime, int breakMinutes) {
+        this.pairNumber   = pairNumber;
+        this.startTime    = startTime;
+        this.endTime      = endTime;
+        this.breakMinutes = breakMinutes;
+    }
+
     public Long getId() {
         return id;
     }

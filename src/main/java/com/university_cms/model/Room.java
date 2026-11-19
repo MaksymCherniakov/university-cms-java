@@ -27,6 +27,16 @@ public class Room {
     @Column(nullable = false)
     private int capacity;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Room() {
+    }
+
+    public Room(String building, String name, int capacity) {
+        this.building = building;
+        this.name     = name;
+        this.capacity = capacity;
+    }
+
     public Long getId() {
         return id;
     }

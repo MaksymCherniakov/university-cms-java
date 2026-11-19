@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{lessons.title}">Lessons</title>
+</head>
+<body>
+<main>
+    <h1 class="mb-4" th:text="#{lessons.heading}">Lessons</h1>
+
+    <p class="text-muted" th:if="${#lists.isEmpty(lessons)}" th:text="#{lessons.empty}">
+        There are no lessons yet.
+    </p>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(lessons)}">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col" th:text="#{table.number}">#</th>
+                <th scope="col" th:text="#{lessons.column.date}">Date</th>
+                <th scope="col" th:text="#{lessons.column.pair}">Pair</th>
+                <th scope="col" th:text="#{lessons.column.time}">Time</th>
+                <th scope="col" th:text="#{lessons.column.subject}">Subject</th>
+                <th scope="col" th:text="#{lessons.column.type}">Type</th>
+                <th scope="col" th:text="#{lessons.column.teacher}">Teacher</th>
+                <th scope="col" th:text="#{lessons.column.room}">Room</th>
+                <th scope="col" th:text="#{lessons.column.groups}">Groups</th>
+                <th scope="col" th:text="#{table.column.status}">Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <!--/* A cancelled lesson is not hidden (SPEC US-14): it is greyed out with the mark "Cancelled". */-->
+            <tr th:each="lesson, lessonStat : ${lessons}" th:classappend="${lesson.cancelled} ? 'text-muted'">
+                <td th:text="${lessonStat.count}">1</td>
+                <td th:text="${#temporals.format(lesson.date, 'dd.MM.yyyy')}">01.12.2026</td>
+                <td th:text="${lesson.pairNumber}">1</td>
+                <td>
+                    <span th:text="${#temporals.format(lesson.startTime, 'HH:mm')}">08:30</span>–<span
+                        th:text="${#temporals.format(lesson.endTime, 'HH:mm')}">10:00</span>
+                </td>
+                <td th:text="${lesson.subjectName}">Databases</td>
+                <td th:text="#{|lessonType.${lesson.type}|}">Lecture</td>
+                <td th:text="${lesson.teacherLastName + ' ' + lesson.teacherFirstName}">Petrenko Ivan</td>
+                <td th:text="${lesson.building + ', ' + lesson.roomName}">Main, 301</td>
+                <td th:text="${#strings.listJoin(lesson.groupNames, ', ')}">FIT-107, FIT-108</td>
+                <td>
+                    <span th:if="${lesson.cancelled}" class="badge text-bg-danger"
+                          th:text="#{status.cancelled}">Cancelled</span>
+                    <span th:unless="${lesson.cancelled}" class="badge text-bg-success"
+                          th:text="#{status.scheduled}">Scheduled</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

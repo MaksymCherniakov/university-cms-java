@@ -1,8 +1,11 @@
 package com.university_cms.service;
 
+import com.university_cms.dto.row.TeacherRow;
 import com.university_cms.model.Teacher;
+import com.university_cms.model.User;
 import com.university_cms.repository.TeacherRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +26,21 @@ public class TeacherService {
 
     public List<Teacher> findAll() {
         return teacherRepository.findAll();
+    }
+
+    public List<TeacherRow> findAllRows() {
+        return teacherRepository.findAll(Sort.by("user.lastName", "user.firstName")).stream()
+                .map(TeacherService::toRow)
+                .toList();
+    }
+
+    private static TeacherRow toRow(Teacher teacher) {
+
+        User user = teacher.getUser();
+
+        return new TeacherRow(teacher.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
+                teacher.getDepartment().getName(), user.isActive());
+
     }
 
     public Teacher findById(Long id) {

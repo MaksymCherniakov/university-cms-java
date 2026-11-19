@@ -1,4 +1,4 @@
-package com.university_cms.dto;
+package com.university_cms.dto.form;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

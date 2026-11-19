@@ -1,11 +1,13 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.GroupForm;
+import com.university_cms.dto.form.GroupForm;
+import com.university_cms.dto.row.GroupRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.repository.FacultyRepository;
 import com.university_cms.repository.GroupRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,24 @@ public class GroupService {
         return groupRepository.findAll();
     }
 
+    public List<GroupRow> findAllRows() {
+        return groupRepository.findAll(Sort.by("faculty.shortName", "name")).stream()
+                .map(GroupService::toRow)
+                .toList();
+    }
+
+    /**
+     * Turns a group into a row of the group table. The students are counted from the loaded list of the group.
+     */
+    private static GroupRow toRow(Group group) {
+
+        Faculty faculty = group.getFaculty();
+
+        return new GroupRow(group.getId(), faculty.getShortName(), group.getName(), faculty.getName(),
+                (long) group.getStudents().size());
+
+    }
+
     public Group findById(Long id) {
         return groupRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Group %d not found".formatted(id)));
@@ -41,9 +61,7 @@ public class GroupService {
         Faculty faculty = facultyRepository.findById(form.getFacultyId())
                 .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(form.getFacultyId())));
 
-        Group group = new Group();
-        group.setName(form.getName());
-        group.setFaculty(faculty);
+        Group group = new Group(form.getName(), faculty);
 
         return groupRepository.save(group);
 

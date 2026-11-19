@@ -1,6 +1,6 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.UserDataForm;
+import com.university_cms.dto.form.UserDataForm;
 import com.university_cms.model.User;
 import com.university_cms.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -10,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashSet;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,9 +34,9 @@ class UserServiceTest {
     private UserService userService;
 
     @Test
-    void updateData_changesNames_andStoresEmailInLowerCase() {
+    void updateData_shouldChangeNamesAndStoreEmailInLowerCase_whenUserExists() {
 
-        User user = new User();
+        User user = new User("Old", "Name", "old.name@test.example", "hash", new HashSet<>());
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
@@ -48,11 +49,13 @@ class UserServiceTest {
     }
 
     @Test
-    void updateData_throwsEntityNotFoundException_whenUserDoesNotExist() {
+    void updateData_shouldThrowEntityNotFoundException_whenUserDoesNotExist() {
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateData(USER_ID, userDataForm(NORMALIZED_EMAIL)))
+        UserDataForm form = userDataForm(NORMALIZED_EMAIL);
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

@@ -1,0 +1,77 @@
+package com.university_cms.controller;
+
+import com.university_cms.controller.enums.MenuSection;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@WebMvcTest(HomeController.class)
+class HomeControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void home_shouldReturnIndexViewWithMenuGroups_whenRootPageIsRequested() throws Exception {
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name(HomeController.HOME_VIEW))
+                .andExpect(model().attribute(MenuAdvice.MENU_GROUPS_ATTRIBUTE, MenuSection.byGroup()));
+
+    }
+
+    @Test
+    void home_shouldRenderEveryMenuGroupAsDropdown_whenNavbarIsRendered() throws Exception {
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Reference data")))
+                .andExpect(content().string(containsString("People")))
+                .andExpect(content().string(containsString("Schedule")))
+                .andExpect(content().string(containsString("class=\"nav-item dropdown\"")));
+
+    }
+
+    @Test
+    void home_shouldRenderLinkToEverySection_whenPageIsOpened() throws Exception {
+
+        var result = mockMvc.perform(get("/"))
+                .andExpect(status().isOk());
+
+        for (MenuSection section : MenuSection.values()) {
+            result.andExpect(content().string(containsString("href=\"" + section.getPath() + "\"")));
+        }
+
+    }
+
+    @Test
+    void appCss_shouldBeServed_whenRequested() throws Exception {
+
+        mockMvc.perform(get("/css/app.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(".menu-groups")));
+
+    }
+
+    @Test
+    void bootstrapWebJar_shouldBeServed_whenPathHasNoVersion() throws Exception {
+
+        mockMvc.perform(get("/webjars/bootstrap/css/bootstrap.min.css"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/webjars/bootstrap/js/bootstrap.bundle.min.js"))
+                .andExpect(status().isOk());
+
+    }
+
+}

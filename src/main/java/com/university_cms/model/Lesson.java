@@ -72,6 +72,22 @@ public class Lesson {
             inverseJoinColumns = @JoinColumn(name = "group_id"))
     private Set<Group> groups = new HashSet<>();
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Lesson() {
+    }
+
+    /** A new lesson is not cancelled and has no series; change them with the setters. */
+    public Lesson(Subject subject, Teacher teacher, Room room, TimeSlot timeSlot, LocalDate date, LessonType type,
+                  Set<Group> groups) {
+        this.subject  = subject;
+        this.teacher  = teacher;
+        this.room     = room;
+        this.timeSlot = timeSlot;
+        this.date     = date;
+        this.type     = type;
+        this.groups   = groups;
+    }
+
     public Long getId() {
         return id;
     }

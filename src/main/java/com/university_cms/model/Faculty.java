@@ -21,6 +21,15 @@ public class Faculty {
     @Column(name = "short_name", nullable = false, unique = true, length = 20)
     private String shortName;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Faculty() {
+    }
+
+    public Faculty(String name, String shortName) {
+        this.name      = name;
+        this.shortName = shortName;
+    }
+
     public Long getId() {
         return id;
     }

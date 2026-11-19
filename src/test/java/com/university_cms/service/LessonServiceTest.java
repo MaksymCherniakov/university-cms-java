@@ -1,12 +1,16 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.LessonForm;
+import com.university_cms.dto.form.LessonForm;
+import com.university_cms.dto.row.LessonRow;
+import com.university_cms.model.Department;
+import com.university_cms.model.Faculty;
 import com.university_cms.model.Group;
 import com.university_cms.model.Lesson;
 import com.university_cms.model.Room;
 import com.university_cms.model.Subject;
 import com.university_cms.model.Teacher;
 import com.university_cms.model.TimeSlot;
+import com.university_cms.model.User;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.repository.GroupRepository;
 import com.university_cms.repository.LessonRepository;
@@ -14,15 +18,21 @@ import com.university_cms.repository.RoomRepository;
 import com.university_cms.repository.SubjectRepository;
 import com.university_cms.repository.TeacherRepository;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.LessonMapper;
+import com.university_cms.service.mapper.LessonMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,7 +47,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class LessonServiceTest {
 
-    private static final Long LESSON_ID    = 1L;
+    private static final Long LESSON_ID = 1L;
+
+    private static final String FACULTY_SHORT_NAME = "FIT";
+
     private static final Long SUBJECT_ID   = 10L;
     private static final Long TEACHER_ID   = 20L;
     private static final Long ROOM_ID      = 30L;
@@ -72,16 +85,39 @@ class LessonServiceTest {
     @Mock
     private GroupRepository groupRepository;
 
+    /** The real generated mapper, so the tests check that the form fields really get into the lesson. */
+    @Spy
+    private LessonMapper lessonMapper = new LessonMapperImpl();
+
     @InjectMocks
     private LessonService lessonService;
 
-    private final Subject  subject  = new Subject();
-    private final Teacher  teacher  = new Teacher();
-    private final Room     room     = new Room();
-    private final TimeSlot timeSlot = new TimeSlot();
+    private final Faculty    faculty    = new Faculty("Faculty of IT", FACULTY_SHORT_NAME);
+    private final Department department = new Department("Software Engineering", faculty);
+    private final Subject    subject    = new Subject("Databases", "DB101", department);
+    private final Teacher    teacher    = new Teacher(
+            new User("Ivan", "Petrenko", "ivan.petrenko@test.example", "hash", new HashSet<>()), department);
+    private final Room       room       = new Room("Main", "301", 30);
+    private final TimeSlot   timeSlot   = new TimeSlot(1, LocalTime.of(8, 30), LocalTime.of(10, 0), 15);
 
     @Test
-    void create_savesLessonWithAllLinks_whenAllReferencedRecordsExist() {
+    void findAllRows_shouldTakeAllColumnsAndSortedGroupNamesFromLinkedRecords_whenLessonIsForTwoGroups() {
+
+        Group secondGroup = group(SECOND_GROUP_ID, SECOND_GROUP_NAME);
+        Group firstGroup  = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
+
+        Lesson lesson = lesson(Set.of(secondGroup, firstGroup));
+
+        when(lessonRepository.findAll(any(Sort.class))).thenReturn(List.of(lesson));
+
+        assertThat(lessonService.findAllRows()).containsExactly(new LessonRow(null, LESSON_DATE, 1,
+                LocalTime.of(8, 30), LocalTime.of(10, 0), "Databases", LESSON_TYPE, "Ivan", "Petrenko",
+                "Main", "301", false, List.of("FIT-107", "FIT-108")));
+
+    }
+
+    @Test
+    void create_shouldSaveLessonWithAllLinks_whenAllReferencedRecordsExist() {
 
         Group firstGroup  = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
         Group secondGroup = group(SECOND_GROUP_ID, SECOND_GROUP_NAME);
@@ -108,13 +144,15 @@ class LessonServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenOneOfTheGroupsDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenOneOfTheGroupsDoesNotExist() {
 
         mockReferencedRecords();
         when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID)))
                 .thenReturn(List.of(group(FIRST_GROUP_ID, FIRST_GROUP_NAME)));
 
-        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID))))
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.create(form))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessage("Groups [%d] not found".formatted(SECOND_GROUP_ID));
 
@@ -123,12 +161,14 @@ class LessonServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenTeacherDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenTeacherDoesNotExist() {
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
         when(teacherRepository.findById(TEACHER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(FIRST_GROUP_ID))))
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(lessonRepository, never()).save(any());
@@ -136,9 +176,9 @@ class LessonServiceTest {
     }
 
     @Test
-    void cancel_marksLessonAsCancelled_whenLessonExists() {
+    void cancel_shouldMarkLessonAsCancelled_whenLessonExists() {
 
-        Lesson lesson = new Lesson();
+        Lesson lesson = lesson(new HashSet<>());
 
         when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(lesson));
 
@@ -149,7 +189,7 @@ class LessonServiceTest {
     }
 
     @Test
-    void cancel_throwsEntityNotFoundException_whenLessonDoesNotExist() {
+    void cancel_shouldThrowEntityNotFoundException_whenLessonDoesNotExist() {
 
         when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.empty());
 
@@ -159,10 +199,9 @@ class LessonServiceTest {
     }
 
     @Test
-    void update_replacesGroupsOfTheLesson() {
+    void update_shouldReplaceGroupsOfTheLesson_whenOtherGroupsAreGiven() {
 
-        Lesson lesson = new Lesson();
-        lesson.getGroups().add(group(FIRST_GROUP_ID, FIRST_GROUP_NAME));
+        Lesson lesson = lesson(new HashSet<>(Set.of(group(FIRST_GROUP_ID, FIRST_GROUP_NAME))));
 
         Group nextGroup = group(NEXT_GROUP_ID, NEXT_GROUP_NAME);
 
@@ -185,11 +224,14 @@ class LessonServiceTest {
 
     }
 
-    /** Group has no setId (the id is generated by the database), so the test sets the field directly. */
-    private static Group group(Long id, String name) {
+    private Lesson lesson(Set<Group> groups) {
+        return new Lesson(subject, teacher, room, timeSlot, LESSON_DATE, LESSON_TYPE, groups);
+    }
 
-        Group group = new Group();
-        group.setName(name);
+    /** Group has no setId (the id is generated by the database), so the test sets the field directly. */
+    private Group group(Long id, String name) {
+
+        Group group = new Group(name, faculty);
         ReflectionTestUtils.setField(group, "id", id);
 
         return group;

@@ -1,17 +1,23 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.DepartmentForm;
+import com.university_cms.dto.form.DepartmentForm;
+import com.university_cms.dto.row.DepartmentRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.DepartmentMapper;
+import com.university_cms.service.mapper.DepartmentMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,13 +41,31 @@ class DepartmentServiceTest {
     @Mock
     private FacultyRepository facultyRepository;
 
+    /** The real generated mapper, so the tests check that the form fields really get into the department. */
+    @Spy
+    private DepartmentMapper departmentMapper = new DepartmentMapperImpl();
+
     @InjectMocks
     private DepartmentService departmentService;
 
     @Test
-    void create_savesDepartmentWithFaculty_whenFacultyExists() {
+    void findAllRows_shouldTurnDepartmentsIntoRowsWithFacultyName_whenDepartmentsExist() {
 
-        Faculty faculty = new Faculty();
+        Faculty faculty = new Faculty("Faculty of IT", "FIT");
+
+        Department department = new Department(DEPARTMENT_NAME, faculty);
+
+        when(departmentRepository.findAll(any(Sort.class))).thenReturn(List.of(department));
+
+        assertThat(departmentService.findAllRows())
+                .containsExactly(new DepartmentRow(null, DEPARTMENT_NAME, "Faculty of IT"));
+
+    }
+
+    @Test
+    void create_shouldSaveDepartmentWithFaculty_whenFacultyExists() {
+
+        Faculty faculty = new Faculty("Faculty of IT", "FIT");
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(faculty));
         when(departmentRepository.save(any(Department.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -54,11 +78,13 @@ class DepartmentServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenFacultyDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenFacultyDoesNotExist() {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> departmentService.create(departmentForm()))
+        DepartmentForm form = departmentForm();
+
+        assertThatThrownBy(() -> departmentService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(departmentRepository, never()).save(any());
@@ -66,12 +92,12 @@ class DepartmentServiceTest {
     }
 
     @Test
-    void update_changesNameAndFaculty_whenBothExist() {
+    void update_shouldChangeNameAndFaculty_whenDepartmentAndFacultyExist() {
 
-        Department department = new Department();
-        department.setName("Old name");
+        Faculty previousFaculty = new Faculty("Faculty of Economics", "FE");
+        Department department = new Department("Old name", previousFaculty);
 
-        Faculty currentFaculty = new Faculty();
+        Faculty currentFaculty = new Faculty("Faculty of IT", "FIT");
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.of(currentFaculty));

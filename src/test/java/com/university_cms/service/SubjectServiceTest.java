@@ -1,17 +1,24 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.SubjectForm;
+import com.university_cms.dto.form.SubjectForm;
+import com.university_cms.dto.row.SubjectRow;
 import com.university_cms.model.Department;
+import com.university_cms.model.Faculty;
 import com.university_cms.model.Subject;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.SubjectRepository;
+import com.university_cms.service.mapper.SubjectMapper;
+import com.university_cms.service.mapper.SubjectMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,13 +43,31 @@ class SubjectServiceTest {
     @Mock
     private DepartmentRepository departmentRepository;
 
+    /** The real generated mapper, so the tests check that the form fields really get into the subject. */
+    @Spy
+    private SubjectMapper subjectMapper = new SubjectMapperImpl();
+
     @InjectMocks
     private SubjectService subjectService;
 
     @Test
-    void create_savesSubjectWithDepartment_whenDepartmentExists() {
+    void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentName_whenSubjectsExist() {
 
-        Department department = new Department();
+        Department department = department("Software Engineering");
+
+        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department);
+
+        when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
+
+        assertThat(subjectService.findAllRows())
+                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, "Software Engineering"));
+
+    }
+
+    @Test
+    void create_shouldSaveSubjectWithDepartment_whenDepartmentExists() {
+
+        Department department = department("Software Engineering");
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
         when(subjectRepository.save(any(Subject.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -56,11 +81,13 @@ class SubjectServiceTest {
     }
 
     @Test
-    void create_throwsEntityNotFoundException_andSavesNothing_whenDepartmentDoesNotExist() {
+    void create_shouldThrowEntityNotFoundExceptionAndSaveNothing_whenDepartmentDoesNotExist() {
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> subjectService.create(subjectForm()))
+        SubjectForm form = subjectForm();
+
+        assertThatThrownBy(() -> subjectService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(subjectRepository, never()).save(any());
@@ -68,13 +95,11 @@ class SubjectServiceTest {
     }
 
     @Test
-    void update_changesFieldsAndDepartment_whenSubjectAndDepartmentExist() {
+    void update_shouldChangeFieldsAndDepartment_whenSubjectAndDepartmentExist() {
 
-        Subject subject = new Subject();
-        subject.setName("Old name");
-        subject.setCode("OLD-1");
+        Subject subject = new Subject("Old name", "OLD-1", department("Computer Science"));
 
-        Department currentDepartment = new Department();
+        Department currentDepartment = department("Software Engineering");
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(currentDepartment));
@@ -88,13 +113,19 @@ class SubjectServiceTest {
     }
 
     @Test
-    void update_throwsEntityNotFoundException_whenSubjectDoesNotExist() {
+    void update_shouldThrowEntityNotFoundException_whenSubjectDoesNotExist() {
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> subjectService.update(SUBJECT_ID, subjectForm()))
+        SubjectForm form = subjectForm();
+
+        assertThatThrownBy(() -> subjectService.update(SUBJECT_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
+    }
+
+    private static Department department(String name) {
+        return new Department(name, new Faculty("Faculty of IT", "FIT"));
     }
 
     private static SubjectForm subjectForm() {

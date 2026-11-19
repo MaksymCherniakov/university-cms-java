@@ -1,11 +1,14 @@
 package com.university_cms.service;
 
-import com.university_cms.dto.SubjectForm;
+import com.university_cms.dto.form.SubjectForm;
+import com.university_cms.dto.row.SubjectRow;
 import com.university_cms.model.Department;
 import com.university_cms.model.Subject;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.SubjectRepository;
+import com.university_cms.service.mapper.SubjectMapper;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,14 +20,28 @@ public class SubjectService {
 
     private final SubjectRepository     subjectRepository;
     private final DepartmentRepository  departmentRepository;
+    private final SubjectMapper         subjectMapper;
 
-    public SubjectService(SubjectRepository subjectRepository, DepartmentRepository departmentRepository) {
+    public SubjectService(SubjectRepository subjectRepository, DepartmentRepository departmentRepository,
+                          SubjectMapper subjectMapper) {
         this.subjectRepository      = subjectRepository;
         this.departmentRepository   = departmentRepository;
+        this.subjectMapper          = subjectMapper;
     }
 
     public List<Subject> findAll() {
         return subjectRepository.findAll();
+    }
+
+    public List<SubjectRow> findAllRows() {
+        return subjectRepository.findAll(Sort.by("name")).stream()
+                .map(SubjectService::toRow)
+                .toList();
+    }
+
+    private static SubjectRow toRow(Subject subject) {
+        return new SubjectRow(subject.getId(), subject.getCode(), subject.getName(),
+                subject.getDepartment().getName());
     }
 
     public Subject findById(Long id) {
@@ -35,9 +52,7 @@ public class SubjectService {
     @Transactional
     public Subject create(SubjectForm form) {
 
-        Subject subject = new Subject();
-
-        copyFormToEntity(subject, form);
+        Subject subject = new Subject(form.getName(), form.getCode(), findDepartment(form.getDepartmentId()));
 
         return subjectRepository.save(subject);
 
@@ -48,7 +63,7 @@ public class SubjectService {
 
         Subject subject = findById(id);
 
-        copyFormToEntity(subject, form);
+        subjectMapper.update(form, findDepartment(form.getDepartmentId()), subject);
 
         return subject;
 
@@ -60,16 +75,9 @@ public class SubjectService {
         subjectRepository.deleteById(id);
     }
 
-    private void copyFormToEntity(Subject subject, SubjectForm form) {
-
-        Department department = departmentRepository.findById(form.getDepartmentId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Department %d not found".formatted(form.getDepartmentId())));
-
-        subject.setName(form.getName());
-        subject.setCode(form.getCode());
-        subject.setDepartment(department);
-
+    private Department findDepartment(Long departmentId) {
+        return departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new EntityNotFoundException("Department %d not found".formatted(departmentId)));
     }
 
 }

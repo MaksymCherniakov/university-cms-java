@@ -32,6 +32,15 @@ public class Student {
     @JoinColumn(name = "group_id")
     private Group group;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Student() {
+    }
+
+    /** The group is optional: use Group.addStudent to put the student into a group. */
+    public Student(User user) {
+        this.user = user;
+    }
+
     public Long getId() {
         return id;
     }

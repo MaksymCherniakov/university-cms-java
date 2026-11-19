@@ -1,4 +1,4 @@
-package com.university_cms.dto;
+package com.university_cms.dto.form;
 
 import com.university_cms.model.enums.LessonType;
 import jakarta.validation.ConstraintViolation;
@@ -43,7 +43,7 @@ class FormNullValidationTest {
     }
 
     @Test
-    void validForms_haveNoViolations() {
+    void validate_shouldReturnNoViolations_whenAllFieldsAreValid() {
         List<Object> forms = List.of(validFacultyForm(), validDepartmentForm(), validSubjectForm(), validGroupForm(),
                 validRoomForm(), validTimeSlotForm(), validLessonForm(), validUserDataForm());
 
@@ -52,7 +52,7 @@ class FormNullValidationTest {
 
     @ParameterizedTest(name = "{0}.{1} = null is rejected")
     @MethodSource("requiredFields")
-    <T> void requiredField_isRejected_whenNull(String formName, String fieldName, Supplier<T> validForm,
+    <T> void validate_shouldRejectRequiredField_whenFieldIsNull(String formName, String fieldName, Supplier<T> validForm,
                                                Consumer<T> setFieldToNull) {
         T form = validForm.get();
         setFieldToNull.accept(form);
@@ -65,7 +65,7 @@ class FormNullValidationTest {
     }
 
     @Test
-    void lessonForm_isRejected_whenGroupIdsIsEmpty() {
+    void validate_shouldRejectLessonForm_whenGroupIdsIsEmpty() {
         LessonForm form = validLessonForm();
         form.setGroupIds(Set.of());
 

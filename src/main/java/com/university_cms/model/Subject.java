@@ -31,6 +31,16 @@ public class Subject {
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
 
+    /** For JPA only: Hibernate creates the object with it when it reads a row. */
+    protected Subject() {
+    }
+
+    public Subject(String name, String code, Department department) {
+        this.name       = name;
+        this.code       = code;
+        this.department = department;
+    }
+
     public Long getId() {
         return id;
     }
