@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{login.title}">Log in</title>
+</head>
+<body>
+<main>
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-5">
+            <h1 class="mb-4" th:text="#{login.heading}">Log in</h1>
+
+            <!--/* Spring Security redirects to /login?error after a failed login, and to /login?logout after a logout.
+                    The same message is shown for a wrong password, an unknown email and a deactivated account,
+                    so it does not say what exactly is wrong (SPEC US-4). */-->
+            <div class="alert alert-danger" role="alert" th:if="${param.error}" th:text="#{login.error}">
+                Wrong email or password
+            </div>
+            <div class="alert alert-success" role="alert" th:if="${param.logout}" th:text="#{login.logout}">
+                You have been logged out.
+            </div>
+
+            <!--/* th:action adds the CSRF token to the form automatically */-->
+            <form method="post" th:action="@{/login}">
+                <div class="mb-3">
+                    <label class="form-label" for="username" th:text="#{login.email}">Email</label>
+                    <input class="form-control" type="email" id="username" name="username"
+                           autocomplete="username" autofocus required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="password" th:text="#{login.password}">Password</label>
+                    <input class="form-control" type="password" id="password" name="password"
+                           autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-primary" type="submit" th:text="#{login.submit}">Log in</button>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

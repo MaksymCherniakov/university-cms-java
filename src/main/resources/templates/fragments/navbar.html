@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 
 <!--/* The menu comes from the model attribute "menuGroups" (see MenuAdvice): every group is a drop-down list. */-->
@@ -13,7 +14,8 @@
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="mainNavbar">
-            <ul class="navbar-nav me-auto">
+            <!--/* An anonymous user (the login page) does not see the menu. */-->
+            <ul class="navbar-nav me-auto" sec:authorize="isAuthenticated()">
                 <li class="nav-item dropdown" th:each="menuGroup : ${menuGroups}">
                     <a class="nav-link dropdown-toggle" href="#" role="button"
                        data-bs-toggle="dropdown" aria-expanded="false"
