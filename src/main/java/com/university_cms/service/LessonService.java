@@ -16,6 +16,7 @@ import com.university_cms.repository.RoomRepository;
 import com.university_cms.repository.SubjectRepository;
 import com.university_cms.repository.TeacherRepository;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.LessonMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -40,10 +41,12 @@ public class LessonService {
     private final RoomRepository        roomRepository;
     private final TimeSlotRepository    timeSlotRepository;
     private final GroupRepository       groupRepository;
+    private final LessonMapper          lessonMapper;
 
     public LessonService(LessonRepository lessonRepository, SubjectRepository subjectRepository,
                          TeacherRepository teacherRepository, RoomRepository roomRepository,
-                         TimeSlotRepository timeSlotRepository, GroupRepository groupRepository) {
+                         TimeSlotRepository timeSlotRepository, GroupRepository groupRepository,
+                         LessonMapper lessonMapper) {
 
         this.lessonRepository   = lessonRepository;
         this.subjectRepository  = subjectRepository;
@@ -51,6 +54,7 @@ public class LessonService {
         this.roomRepository     = roomRepository;
         this.timeSlotRepository = timeSlotRepository;
         this.groupRepository    = groupRepository;
+        this.lessonMapper       = lessonMapper;
 
     }
 
@@ -108,8 +112,8 @@ public class LessonService {
 
         Lesson lesson = findById(id);
 
-        lesson.update(findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()), findRoom(form.getRoomId()),
-                findTimeSlot(form.getTimeSlotId()), form.getDate(), form.getType(), findGroups(form.getGroupIds()));
+        lessonMapper.update(form, findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
+                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), findGroups(form.getGroupIds()), lesson);
 
         return lesson;
 

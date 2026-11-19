@@ -7,11 +7,14 @@ import com.university_cms.model.Faculty;
 import com.university_cms.model.Subject;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.SubjectRepository;
+import com.university_cms.service.mapper.SubjectMapper;
+import com.university_cms.service.mapper.SubjectMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
@@ -39,6 +42,10 @@ class SubjectServiceTest {
 
     @Mock
     private DepartmentRepository departmentRepository;
+
+    /** The real generated mapper, so the tests check that the form fields really get into the subject. */
+    @Spy
+    private SubjectMapper subjectMapper = new SubjectMapperImpl();
 
     @InjectMocks
     private SubjectService subjectService;
@@ -78,7 +85,9 @@ class SubjectServiceTest {
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> subjectService.create(subjectForm()))
+        SubjectForm form = subjectForm();
+
+        assertThatThrownBy(() -> subjectService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(subjectRepository, never()).save(any());
@@ -108,7 +117,9 @@ class SubjectServiceTest {
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> subjectService.update(SUBJECT_ID, subjectForm()))
+        SubjectForm form = subjectForm();
+
+        assertThatThrownBy(() -> subjectService.update(SUBJECT_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

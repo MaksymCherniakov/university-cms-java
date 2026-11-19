@@ -4,6 +4,7 @@ import com.university_cms.dto.form.RoomForm;
 import com.university_cms.dto.row.RoomRow;
 import com.university_cms.model.Room;
 import com.university_cms.repository.RoomRepository;
+import com.university_cms.service.mapper.RoomMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,11 @@ import java.util.List;
 public class RoomService {
 
     private final RoomRepository roomRepository;
+    private final RoomMapper     roomMapper;
 
-    public RoomService(RoomRepository roomRepository) {
+    public RoomService(RoomRepository roomRepository, RoomMapper roomMapper) {
         this.roomRepository = roomRepository;
+        this.roomMapper     = roomMapper;
     }
 
     public List<Room> findAll() {
@@ -54,7 +57,7 @@ public class RoomService {
 
         Room room = findById(id);
 
-        room.update(form.getBuilding(), form.getName(), form.getCapacity());
+        roomMapper.update(form, room);
 
         return room;
 

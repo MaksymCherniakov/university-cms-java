@@ -4,11 +4,14 @@ import com.university_cms.dto.form.RoomForm;
 import com.university_cms.dto.row.RoomRow;
 import com.university_cms.model.Room;
 import com.university_cms.repository.RoomRepository;
+import com.university_cms.service.mapper.RoomMapper;
+import com.university_cms.service.mapper.RoomMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
@@ -32,6 +35,10 @@ class RoomServiceTest {
 
     @Mock
     private RoomRepository roomRepository;
+
+    /** The real generated mapper, so the tests check that the form fields really get into the room. */
+    @Spy
+    private RoomMapper roomMapper = new RoomMapperImpl();
 
     @InjectMocks
     private RoomService roomService;
@@ -68,7 +75,9 @@ class RoomServiceTest {
 
         when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> roomService.update(ROOM_ID, roomForm()))
+        RoomForm form = roomForm();
+
+        assertThatThrownBy(() -> roomService.update(ROOM_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

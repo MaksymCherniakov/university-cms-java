@@ -4,11 +4,14 @@ import com.university_cms.dto.form.FacultyForm;
 import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.FacultyMapper;
+import com.university_cms.service.mapper.FacultyMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
@@ -30,6 +33,10 @@ class FacultyServiceTest {
 
     @Mock
     private FacultyRepository facultyRepository;
+
+    /** The real generated mapper, so the tests check that the form fields really get into the faculty. */
+    @Spy
+    private FacultyMapper facultyMapper = new FacultyMapperImpl();
 
     @InjectMocks
     private FacultyService facultyService;
@@ -65,7 +72,9 @@ class FacultyServiceTest {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> facultyService.update(FACULTY_ID, facultyForm()))
+        FacultyForm form = facultyForm();
+
+        assertThatThrownBy(() -> facultyService.update(FACULTY_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

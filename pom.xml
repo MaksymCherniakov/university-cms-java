@@ -30,6 +30,8 @@
 		<java.version>25</java.version>
 		<!-- The Bootstrap WebJar is not managed by Spring Boot, so its version is set here. -->
 		<bootstrap.version>5.3.8</bootstrap.version>
+		<!-- MapStruct is not managed by Spring Boot, so its version is set here. -->
+		<mapstruct.version>1.6.3</mapstruct.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -72,6 +74,12 @@
 			<groupId>org.webjars</groupId>
 			<artifactId>webjars-locator-lite</artifactId>
 		</dependency>
+		<!-- Mappers that copy form fields into entities; the code is generated at build time. -->
+		<dependency>
+			<groupId>org.mapstruct</groupId>
+			<artifactId>mapstruct</artifactId>
+			<version>${mapstruct.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
@@ -101,6 +109,20 @@
 
 	<build>
 		<plugins>
+			<!-- Runs the MapStruct annotation processor, which generates the mapper implementations. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<annotationProcessorPaths>
+						<path>
+							<groupId>org.mapstruct</groupId>
+							<artifactId>mapstruct-processor</artifactId>
+							<version>${mapstruct.version}</version>
+						</path>
+					</annotationProcessorPaths>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>

@@ -4,6 +4,7 @@ import com.university_cms.dto.form.FacultyForm;
 import com.university_cms.dto.row.FacultyRow;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.FacultyMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,11 @@ import java.util.List;
 public class FacultyService {
 
     private final FacultyRepository facultyRepository;
+    private final FacultyMapper     facultyMapper;
 
-    public FacultyService(FacultyRepository facultyRepository) {
+    public FacultyService(FacultyRepository facultyRepository, FacultyMapper facultyMapper) {
         this.facultyRepository = facultyRepository;
+        this.facultyMapper     = facultyMapper;
     }
 
     public List<Faculty> findAll() {
@@ -55,7 +58,7 @@ public class FacultyService {
 
         Faculty faculty = findById(id);
 
-        faculty.update(form.getName(), form.getShortName());
+        facultyMapper.update(form, faculty);
 
         return faculty;
 

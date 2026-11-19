@@ -6,11 +6,14 @@ import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.DepartmentMapper;
+import com.university_cms.service.mapper.DepartmentMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 
@@ -37,6 +40,10 @@ class DepartmentServiceTest {
 
     @Mock
     private FacultyRepository facultyRepository;
+
+    /** The real generated mapper, so the tests check that the form fields really get into the department. */
+    @Spy
+    private DepartmentMapper departmentMapper = new DepartmentMapperImpl();
 
     @InjectMocks
     private DepartmentService departmentService;
@@ -75,7 +82,9 @@ class DepartmentServiceTest {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> departmentService.create(departmentForm()))
+        DepartmentForm form = departmentForm();
+
+        assertThatThrownBy(() -> departmentService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(departmentRepository, never()).save(any());

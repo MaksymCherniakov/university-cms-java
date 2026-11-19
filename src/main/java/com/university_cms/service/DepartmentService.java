@@ -6,6 +6,7 @@ import com.university_cms.model.Department;
 import com.university_cms.model.Faculty;
 import com.university_cms.repository.DepartmentRepository;
 import com.university_cms.repository.FacultyRepository;
+import com.university_cms.service.mapper.DepartmentMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -19,10 +20,13 @@ public class DepartmentService {
 
     private final DepartmentRepository  departmentRepository;
     private final FacultyRepository     facultyRepository;
+    private final DepartmentMapper      departmentMapper;
 
-    public DepartmentService(DepartmentRepository departmentRepository, FacultyRepository facultyRepository) {
+    public DepartmentService(DepartmentRepository departmentRepository, FacultyRepository facultyRepository,
+                             DepartmentMapper departmentMapper) {
         this.departmentRepository   = departmentRepository;
         this.facultyRepository      = facultyRepository;
+        this.departmentMapper       = departmentMapper;
     }
 
     public List<Department> findAll() {
@@ -58,7 +62,7 @@ public class DepartmentService {
 
         Department department = findById(id);
 
-        department.update(form.getName(), findFaculty(form.getFacultyId()));
+        departmentMapper.update(form, findFaculty(form.getFacultyId()), department);
 
         return department;
 

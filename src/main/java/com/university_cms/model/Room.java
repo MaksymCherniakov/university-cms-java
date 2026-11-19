@@ -37,13 +37,6 @@ public class Room {
         this.capacity = capacity;
     }
 
-    /** Changes all fields at once, so a new field cannot be forgotten when the room is edited. */
-    public void update(String building, String name, int capacity) {
-        this.building = building;
-        this.name     = name;
-        this.capacity = capacity;
-    }
-
     public Long getId() {
         return id;
     }
@@ -52,12 +45,24 @@ public class Room {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getBuilding() {
         return building;
     }
 
+    public void setBuilding(String building) {
+        this.building = building;
+    }
+
     public int getCapacity() {
         return capacity;
+    }
+
+    public void setCapacity(int capacity) {
+        this.capacity = capacity;
     }
 
     @Override

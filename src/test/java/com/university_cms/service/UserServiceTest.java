@@ -53,7 +53,9 @@ class UserServiceTest {
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateData(USER_ID, userDataForm(NORMALIZED_EMAIL)))
+        UserDataForm form = userDataForm(NORMALIZED_EMAIL);
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

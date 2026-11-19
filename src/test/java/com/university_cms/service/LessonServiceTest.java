@@ -18,11 +18,14 @@ import com.university_cms.repository.RoomRepository;
 import com.university_cms.repository.SubjectRepository;
 import com.university_cms.repository.TeacherRepository;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.LessonMapper;
+import com.university_cms.service.mapper.LessonMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -81,6 +84,10 @@ class LessonServiceTest {
 
     @Mock
     private GroupRepository groupRepository;
+
+    /** The real generated mapper, so the tests check that the form fields really get into the lesson. */
+    @Spy
+    private LessonMapper lessonMapper = new LessonMapperImpl();
 
     @InjectMocks
     private LessonService lessonService;
@@ -143,7 +150,9 @@ class LessonServiceTest {
         when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID)))
                 .thenReturn(List.of(group(FIRST_GROUP_ID, FIRST_GROUP_NAME)));
 
-        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID))))
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID, SECOND_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.create(form))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessage("Groups [%d] not found".formatted(SECOND_GROUP_ID));
 
@@ -157,7 +166,9 @@ class LessonServiceTest {
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
         when(teacherRepository.findById(TEACHER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> lessonService.create(lessonForm(Set.of(FIRST_GROUP_ID))))
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(lessonRepository, never()).save(any());

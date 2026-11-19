@@ -4,11 +4,14 @@ import com.university_cms.dto.form.TimeSlotForm;
 import com.university_cms.dto.row.TimeSlotRow;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.TimeSlotMapper;
+import com.university_cms.service.mapper.TimeSlotMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalTime;
@@ -31,6 +34,10 @@ class TimeSlotServiceTest {
 
     @Mock
     private TimeSlotRepository timeSlotRepository;
+
+    /** The real generated mapper, so the tests check that the form fields really get into the pair. */
+    @Spy
+    private TimeSlotMapper timeSlotMapper = new TimeSlotMapperImpl();
 
     @InjectMocks
     private TimeSlotService timeSlotService;
@@ -68,7 +75,9 @@ class TimeSlotServiceTest {
 
         when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> timeSlotService.update(TIME_SLOT_ID, timeSlotForm()))
+        TimeSlotForm form = timeSlotForm();
+
+        assertThatThrownBy(() -> timeSlotService.update(TIME_SLOT_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

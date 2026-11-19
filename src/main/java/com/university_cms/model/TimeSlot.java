@@ -44,14 +44,6 @@ public class TimeSlot {
         this.breakMinutes = breakMinutes;
     }
 
-    /** Changes all fields at once, so a new field cannot be forgotten when the pair is edited. */
-    public void update(int pairNumber, LocalTime startTime, LocalTime endTime, int breakMinutes) {
-        this.pairNumber   = pairNumber;
-        this.startTime    = startTime;
-        this.endTime      = endTime;
-        this.breakMinutes = breakMinutes;
-    }
-
     public Long getId() {
         return id;
     }
@@ -60,16 +52,32 @@ public class TimeSlot {
         return pairNumber;
     }
 
+    public void setPairNumber(int pairNumber) {
+        this.pairNumber = pairNumber;
+    }
+
     public LocalTime getStartTime() {
         return startTime;
+    }
+
+    public void setStartTime(LocalTime startTime) {
+        this.startTime = startTime;
     }
 
     public LocalTime getEndTime() {
         return endTime;
     }
 
+    public void setEndTime(LocalTime endTime) {
+        this.endTime = endTime;
+    }
+
     public int getBreakMinutes() {
         return breakMinutes;
+    }
+
+    public void setBreakMinutes(int breakMinutes) {
+        this.breakMinutes = breakMinutes;
     }
 
     @Override

@@ -30,12 +30,6 @@ public class Faculty {
         this.shortName = shortName;
     }
 
-    /** Changes all fields at once, so a new field cannot be forgotten when the faculty is edited. */
-    public void update(String name, String shortName) {
-        this.name      = name;
-        this.shortName = shortName;
-    }
-
     public Long getId() {
         return id;
     }
@@ -44,8 +38,16 @@ public class Faculty {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getShortName() {
         return shortName;
+    }
+
+    public void setShortName(String shortName) {
+        this.shortName = shortName;
     }
 
     @Override

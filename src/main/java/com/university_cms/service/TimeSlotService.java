@@ -4,6 +4,7 @@ import com.university_cms.dto.form.TimeSlotForm;
 import com.university_cms.dto.row.TimeSlotRow;
 import com.university_cms.model.TimeSlot;
 import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.service.mapper.TimeSlotMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +16,11 @@ import java.util.List;
 public class TimeSlotService {
 
     private final TimeSlotRepository timeSlotRepository;
+    private final TimeSlotMapper     timeSlotMapper;
 
-    public TimeSlotService(TimeSlotRepository timeSlotRepository) {
+    public TimeSlotService(TimeSlotRepository timeSlotRepository, TimeSlotMapper timeSlotMapper) {
         this.timeSlotRepository = timeSlotRepository;
+        this.timeSlotMapper     = timeSlotMapper;
     }
 
     /** The pair grid in timetable order. */
@@ -56,7 +59,7 @@ public class TimeSlotService {
 
         TimeSlot timeSlot = findById(id);
 
-        timeSlot.update(form.getPairNumber(), form.getStartTime(), form.getEndTime(), form.getBreakMinutes());
+        timeSlotMapper.update(form, timeSlot);
 
         return timeSlot;
 

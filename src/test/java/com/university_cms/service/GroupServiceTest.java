@@ -86,7 +86,9 @@ class GroupServiceTest {
 
         when(facultyRepository.findById(FACULTY_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> groupService.create(groupForm()))
+        GroupForm form = groupForm();
+
+        assertThatThrownBy(() -> groupService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(groupRepository, never()).save(any());
