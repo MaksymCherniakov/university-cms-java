@@ -19,6 +19,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
             """)
     Optional<User> findByEmail(@Param("email") String email);
 
+    /** Loads the roles together with the user: the roles are lazy, and login needs them outside a transaction. */
+    @Query("""
+            SELECT user
+            FROM User user
+                LEFT JOIN FETCH user.roles
+            WHERE LOWER(user.email) = LOWER(:email)
+            """)
+    Optional<User> findByEmailWithRoles(@Param("email") String email);
+
     @Query("""
             SELECT COUNT(user) > 0
             FROM User user
