@@ -1,11 +1,11 @@
 package com.university_cms.service.sampledata;
 
 import com.university_cms.dto.sampledata.SampleData.TeacherData;
-import com.university_cms.model.Department;
-import com.university_cms.model.Role;
-import com.university_cms.model.Teacher;
-import com.university_cms.model.User;
-import com.university_cms.repository.TeacherRepository;
+import com.university_cms.model.university.Department;
+import com.university_cms.model.university.Teacher;
+import com.university_cms.model.user.Role;
+import com.university_cms.model.user.User;
+import com.university_cms.repository.university.TeacherRepository;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 

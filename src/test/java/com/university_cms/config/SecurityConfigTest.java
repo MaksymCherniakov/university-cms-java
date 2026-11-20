@@ -1,18 +1,18 @@
 package com.university_cms.config;
 
-import com.university_cms.controller.LoginController;
 import com.university_cms.controller.enums.MenuSection;
+import com.university_cms.controller.user.LoginController;
 import com.university_cms.model.enums.RoleName;
-import com.university_cms.service.DepartmentService;
-import com.university_cms.service.FacultyService;
-import com.university_cms.service.GroupService;
-import com.university_cms.service.LessonService;
-import com.university_cms.service.RoomService;
-import com.university_cms.service.StudentService;
-import com.university_cms.service.SubjectService;
-import com.university_cms.service.TeacherService;
-import com.university_cms.service.TimeSlotService;
-import com.university_cms.service.UserService;
+import com.university_cms.service.schedule.LessonService;
+import com.university_cms.service.schedule.RoomService;
+import com.university_cms.service.schedule.TimeSlotService;
+import com.university_cms.service.university.DepartmentService;
+import com.university_cms.service.university.FacultyService;
+import com.university_cms.service.university.GroupService;
+import com.university_cms.service.university.StudentService;
+import com.university_cms.service.university.SubjectService;
+import com.university_cms.service.university.TeacherService;
+import com.university_cms.service.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -25,7 +25,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.EnumSet;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -164,13 +163,12 @@ class SecurityConfigTest {
 
     }
 
-    /** The admin panel is not written yet, so an allowed user gets 404; the test only checks that it is not 403. */
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "OWNER"})
-    void adminPages_shouldNotReturnForbidden_whenUserIsAdminOrOwner(String role) throws Exception {
+    void adminPages_shouldBeAvailable_whenUserIsAdminOrOwner(String role) throws Exception {
 
         mockMvc.perform(get("/admin/users").with(user("test").roles(role)))
-                .andExpect(status().is(not(equalTo(403))));
+                .andExpect(status().isOk());
 
     }
 

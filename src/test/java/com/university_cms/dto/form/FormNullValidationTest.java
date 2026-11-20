@@ -1,5 +1,13 @@
 package com.university_cms.dto.form;
 
+import com.university_cms.dto.form.schedule.LessonForm;
+import com.university_cms.dto.form.schedule.RoomForm;
+import com.university_cms.dto.form.schedule.TimeSlotForm;
+import com.university_cms.dto.form.university.DepartmentForm;
+import com.university_cms.dto.form.university.FacultyForm;
+import com.university_cms.dto.form.university.GroupForm;
+import com.university_cms.dto.form.university.SubjectForm;
+import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.model.enums.LessonType;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;

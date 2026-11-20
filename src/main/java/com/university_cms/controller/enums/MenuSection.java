@@ -28,7 +28,8 @@ public enum MenuSection {
     TIME_SLOTS("/time-slots", "menu.timeSlots", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
     TEACHERS("/teachers", "menu.teachers", MenuGroup.PEOPLE, RoleName.STAFF),
     STUDENTS("/students", "menu.students", MenuGroup.PEOPLE, RoleName.STAFF),
-    LESSONS("/lessons", "menu.lessons", MenuGroup.SCHEDULE, RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT);
+    LESSONS("/lessons", "menu.lessons", MenuGroup.SCHEDULE, RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
+    USERS("/admin/users", "menu.users", MenuGroup.ADMINISTRATION, RoleName.ADMIN);
 
     private final String path;
     private final String messageKey;

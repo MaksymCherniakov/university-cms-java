@@ -1,0 +1,150 @@
+package com.university_cms.service.user;
+
+import com.university_cms.dto.form.user.UserDataForm;
+import com.university_cms.exception.user.RoleChangeNotAllowedException;
+import com.university_cms.model.enums.RoleName;
+import com.university_cms.model.user.Role;
+import com.university_cms.model.user.User;
+import com.university_cms.repository.user.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+
+    private static final Long USER_ID = 1L;
+
+    private static final String FIRST_NAME       = "Ivan";
+    private static final String LAST_NAME        = "Petrenko";
+    private static final String EMAIL_AS_TYPED   = "  Ivan.Petrenko@Example.COM ";
+    private static final String NORMALIZED_EMAIL = "ivan.petrenko@example.com";
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private RoleService roleService;
+
+    @InjectMocks
+    private UserService userService;
+
+    @Test
+    void updateData_shouldChangeNamesAndStoreEmailInLowerCase_whenUserExists() {
+
+        User user = new User("Old", "Name", "old.name@test.example", "hash", new HashSet<>());
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+        User updatedUser = userService.updateData(USER_ID, userDataForm(EMAIL_AS_TYPED));
+
+        assertThat(updatedUser.getFirstName()).isEqualTo(FIRST_NAME);
+        assertThat(updatedUser.getLastName()).isEqualTo(LAST_NAME);
+        assertThat(updatedUser.getEmail()).isEqualTo(NORMALIZED_EMAIL);
+
+    }
+
+    @Test
+    void updateData_shouldThrowEntityNotFoundException_whenUserDoesNotExist() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
+
+        UserDataForm form = userDataForm(NORMALIZED_EMAIL);
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void addRole_shouldAddRole_whenRoleIsStaff() {
+
+        User user = new User("Ivan", "Petrenko", "ivan@test.example", "hash", new HashSet<>());
+        Role staff = role("STAFF");
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(roleService.findByName("STAFF")).thenReturn(staff);
+
+        userService.addRole(USER_ID, RoleName.STAFF);
+
+        assertThat(user.getRoles()).containsExactly(staff);
+
+    }
+
+    @Test
+    void removeRole_shouldRemoveOnlyThatRole_whenUserHasAdminAndStaff() {
+
+        User user = new User("Ivan", "Petrenko", "ivan@test.example", "hash",
+                new HashSet<>(Set.of(role("ADMIN"), role("STAFF"))));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+        userService.removeRole(USER_ID, RoleName.ADMIN);
+
+        assertThat(user.getRoles()).extracting(Role::getName).containsExactly("STAFF");
+
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RoleName.class, names = {"OWNER", "TEACHER", "STUDENT"})
+    void addRole_shouldThrowRoleChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
+
+        assertThatThrownBy(() -> userService.addRole(USER_ID, roleName))
+                .isInstanceOf(RoleChangeNotAllowedException.class);
+
+    }
+
+    @Test
+    void addRole_shouldThrowRoleChangeNotAllowedException_whenUserIsOwner() {
+
+        User owner = new User("Main", "Owner", "owner@test.example", "hash", new HashSet<>(Set.of(role("OWNER"))));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(owner));
+
+        assertThatThrownBy(() -> userService.addRole(USER_ID, RoleName.ADMIN))
+                .isInstanceOf(RoleChangeNotAllowedException.class);
+
+    }
+
+    @Test
+    void removeRole_shouldThrowRoleChangeNotAllowedException_whenUserIsOwner() {
+
+        User owner = new User("Main", "Owner", "owner@test.example", "hash", new HashSet<>(Set.of(role("OWNER"))));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(owner));
+
+        assertThatThrownBy(() -> userService.removeRole(USER_ID, RoleName.STAFF))
+                .isInstanceOf(RoleChangeNotAllowedException.class);
+
+    }
+
+    private static Role role(String name) {
+
+        Role role = new Role();
+        role.setName(name);
+
+        return role;
+
+    }
+
+    private static UserDataForm userDataForm(String email) {
+
+        UserDataForm form = new UserDataForm();
+        form.setFirstName(FIRST_NAME);
+        form.setLastName(LAST_NAME);
+        form.setEmail(email);
+
+        return form;
+
+    }
+
+}

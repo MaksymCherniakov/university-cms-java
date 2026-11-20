@@ -1,8 +1,8 @@
 package com.university_cms.service.sampledata;
 
 import com.university_cms.dto.sampledata.SampleData.FacultyData;
-import com.university_cms.model.Faculty;
-import com.university_cms.repository.FacultyRepository;
+import com.university_cms.model.university.Faculty;
+import com.university_cms.repository.university.FacultyRepository;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
