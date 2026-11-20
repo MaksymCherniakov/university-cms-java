@@ -3,6 +3,12 @@ spring:
     url: jdbc:postgresql://localhost:5432/university
     username: university
     password: university
+  flyway:
+    # Values for the placeholders of V5__insert_owner.sql (the OWNER account). The defaults are for development only:
+    # set OWNER_EMAIL and OWNER_PASSWORD in every other environment, the password must not stay "Password1".
+    placeholders:
+      owner_email: ${OWNER_EMAIL:owner@university.example}
+      owner_password: ${OWNER_PASSWORD:Password1}
   jpa:
     hibernate:
       ddl-auto: validate
