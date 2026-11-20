@@ -29,6 +29,30 @@
                     </ul>
                 </li>
             </ul>
+
+            <!--/* The logged-in user: the email, the roles and the logout button. Logout is a POST form: th:action
+                    adds the CSRF token, and a link (GET) would not work with enabled CSRF protection. */-->
+            <div class="d-flex align-items-center ms-auto" sec:authorize="isAuthenticated()">
+                <span class="navbar-text text-white me-3">
+                    <span sec:authentication="name">user@university.example</span>
+                    <!--/* Only the authorities with the prefix ROLE_ are roles: Spring Security 7 adds one more authority
+                            after a form login (FACTOR_PASSWORD), which is not a role. */-->
+                    <small class="opacity-75">(<th:block th:each="authority, authorityStat : ${#authentication.authorities.?[authority.startsWith('ROLE_')]}"><th:block
+                            th:text="#{${'role.' + #strings.substringAfter(authority.authority, 'ROLE_')}}">Role</th:block><th:block
+                            th:unless="${authorityStat.last}">, </th:block></th:block>)</small>
+                </span>
+                <form th:action="@{/logout}" method="post">
+                    <!--/* Only an icon: the text for screen readers and the tooltip are in aria-label and title. */-->
+                    <button class="btn btn-outline-light btn-sm" type="submit"
+                            th:attr="aria-label=#{navbar.logout}, title=#{navbar.logout}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"/>
+                            <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 </nav>

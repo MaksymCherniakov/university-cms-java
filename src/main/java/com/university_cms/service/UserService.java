@@ -27,12 +27,15 @@ public class UserService {
         return userRepository.findAll();
     }
 
+    public List<String> findAllEmails() {
+        return userRepository.findAllEmails();
+    }
+
     public User findById(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("User %d not found".formatted(id)));
     }
 
-    /** Uniqueness of the email is guarded by the unique index on lower(email). */
     @Transactional
     public User updateData(Long id, UserDataForm form) {
 

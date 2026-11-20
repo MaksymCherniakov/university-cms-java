@@ -1,6 +1,8 @@
 package com.university_cms.controller;
 
+import com.university_cms.service.UserService;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /**
@@ -11,8 +13,15 @@ public class LoginController {
 
     public static final String LOGIN_VIEW = "login";
 
+    private final UserService userService;
+
+    public LoginController(UserService userService) {
+        this.userService = userService;
+    }
+
     @GetMapping("/login")
-    public String login() {
+    public String login(Model model) {
+        model.addAttribute("userEmails", userService.findAllEmails());
         return LOGIN_VIEW;
     }
 

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -27,6 +28,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
             WHERE LOWER(user.email) = LOWER(:email)
             """)
     Optional<User> findByEmailWithRoles(@Param("email") String email);
+
+    @Query("""
+            SELECT user.email
+            FROM User user
+            ORDER BY LOWER(user.email)
+            """)
+    List<String> findAllEmails();
 
     @Query("""
             SELECT COUNT(user) > 0

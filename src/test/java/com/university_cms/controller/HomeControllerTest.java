@@ -10,7 +10,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -25,7 +25,7 @@ class HomeControllerTest {
     private MockMvc mockMvc;
 
     @Test
-    @WithMockUser(roles = "STUDENT")
+    @WithMockUser(roles = "ADMIN")
     void home_shouldReturnIndexViewWithMenuGroups_whenRootPageIsRequested() throws Exception {
 
         mockMvc.perform(get("/"))
@@ -36,7 +36,7 @@ class HomeControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "STUDENT")
+    @WithMockUser(roles = "ADMIN")
     void home_shouldRenderEveryMenuGroupAsDropdown_whenNavbarIsRendered() throws Exception {
 
         mockMvc.perform(get("/"))
@@ -49,7 +49,7 @@ class HomeControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "STUDENT")
+    @WithMockUser(roles = "ADMIN")
     void home_shouldRenderLinkToEverySection_whenPageIsOpened() throws Exception {
 
         var result = mockMvc.perform(get("/"))
@@ -78,6 +78,32 @@ class HomeControllerTest {
 
         mockMvc.perform(get("/webjars/bootstrap/js/bootstrap.bundle.min.js"))
                 .andExpect(status().isOk());
+
+    }
+
+
+    @Test
+    @WithMockUser(roles = "STUDENT")
+    void home_shouldShowOnlyLessons_whenUserIsStudent() throws Exception {
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/lessons\"")))
+                .andExpect(content().string(not(containsString("href=\"/faculties\""))))
+                .andExpect(content().string(not(containsString("href=\"/teachers\""))))
+                .andExpect(content().string(not(containsString("Reference data"))));
+
+    }
+
+    @Test
+    @WithMockUser(username = "staff@university.example", roles = "STAFF")
+    void home_shouldShowEmailRoleAndLogoutButton_whenUserIsLoggedIn() throws Exception {
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("staff@university.example")))
+                .andExpect(content().string(containsString("(Staff)")))
+                .andExpect(content().string(containsString("action=\"/logout\"")));
 
     }
 
