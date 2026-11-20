@@ -9,12 +9,16 @@ import com.university_cms.model.user.User;
 import com.university_cms.repository.user.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+
+import static com.university_cms.config.SecurityConfig.HAS_ROLE_ADMIN;
+import static com.university_cms.config.SecurityConfig.HAS_ROLE_OWNER;
 
 /**
  * Reading users and changing their data and roles. Creating accounts, passwords and deactivation are added later.
@@ -45,6 +49,7 @@ public class UserService {
         return userRepository.findAllEmails();
     }
 
+    @PreAuthorize(HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     public List<UserRow> findAllRows() {
         return userRepository.findAll(Sort.by("email")).stream()
                 .map(UserService::toRow)
@@ -69,6 +74,7 @@ public class UserService {
                 .orElseThrow(() -> new EntityNotFoundException("User %d not found".formatted(id)));
     }
 
+    @PreAuthorize(HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public User updateData(Long id, UserDataForm form) {
 
@@ -82,6 +88,7 @@ public class UserService {
     }
 
     /** Adding a role the user already has changes nothing. */
+    @PreAuthorize(HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public void addRole(Long id, RoleName roleName) {
 
@@ -92,6 +99,7 @@ public class UserService {
     }
 
     /** Removing a role the user does not have changes nothing. */
+    @PreAuthorize(HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public void removeRole(Long id, RoleName roleName) {
 

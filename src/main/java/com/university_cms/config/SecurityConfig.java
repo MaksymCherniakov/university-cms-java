@@ -2,6 +2,7 @@ package com.university_cms.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,9 +15,17 @@ import static com.university_cms.model.enums.RoleName.STAFF;
 /**
  * Security settings. Passwords are stored only as BCrypt hashes. The users come from the only UserDetailsService bean,
  * DatabaseUserDetailsService.
+ * <p>
+ * Method security (@EnableMethodSecurity) is the second line of defence: the rules of the URLs below protect only the
+ * HTTP paths, while @PreAuthorize on a service method protects the method itself, whoever calls it.
  */
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
+
+    /** Expressions for @PreAuthorize; one role each, a method that two roles may call combines them with " or ". */
+    public static final String HAS_ROLE_ADMIN = "hasRole('ADMIN')";
+    public static final String HAS_ROLE_OWNER = "hasRole('OWNER')";
 
     @Bean
     public PasswordEncoder passwordEncoder() {
