@@ -312,7 +312,8 @@ classDiagram
     If the user logged in but did not finish changing the password, the one-time password can be used again. Nobody,
     including ADMIN and OWNER, can see this password.
     At the first login the user must set their own password by rule 9, and cannot work in the system without it.
-    Exception: the password of the OWNER is set by an environment variable during the initial setup (section 5).
+    Exception: the password of the OWNER is set by an environment variable during the initial setup (section 5); for
+    development the application has a default value, which must be replaced in any other environment.
     This state is stored in `User.passwordChangeRequired`. It is `true` while the user has only a one-time password:
     it is set to `true` when the system creates or resets a one-time password, and set to `false` when the user sets
     their own password. For an account whose password is chosen by the user (student registration, OWNER) it is `false`.
@@ -567,11 +568,15 @@ ADMIN can do everything STAFF can do (section 4.5), and also:
 
 US-40. Add and remove roles ✅
 - **Given** a user with the role ADMIN,
-- **When** the user adds the role STAFF, STUDENT or ADMIN to a user, or removes such a role (for example, adds STAFF to
-  a teacher),
-- **Then** the rights of the user change at the next login and the menu matches all their roles; when the role STUDENT
-  is removed, the student profile is not deleted but kept for history (if the role is added again, the profile is
-  restored).
+- **When** the user adds the role STAFF or ADMIN to a user in the admin panel, or removes such a role (for example, adds
+  STAFF to a teacher),
+- **Then** the rights of the user change at the next login and the menu matches all their roles.
+
+The admin panel changes only the roles STAFF and ADMIN. The roles STUDENT and TEACHER need a profile (a group, a
+department), so they are not added or removed in this list: a student gets STUDENT by registration (US-1), a teacher
+gets TEACHER by "Create teacher" or by US-41. The role OWNER cannot be added, removed or changed (US-55). When the role
+STUDENT is removed in the future, the student profile is not deleted but kept for history (if the role is added again,
+the profile is restored).
 
 US-41. Add the role TEACHER ✅
 - **Given** there is a user without the roles STUDENT and TEACHER (for example, STAFF),
@@ -688,7 +693,9 @@ Constraints:
 - Server-side input validation (Bean Validation) is required.
 - Emails with one-time passwords are sent through SMTP; for development, a test mail server runs in Docker Compose.
 - Initial data (OWNER, the pair grid) is created by a Flyway migration. The email and the password of the OWNER come
-  from environment variables, not from code or the repository.
+  from the environment variables OWNER_EMAIL and OWNER_PASSWORD. Only for development, `application.yaml` has default
+  values (`owner@university.example`, `Password1`); in any other environment they must be set by the variables, and the
+  password is stored only as a BCrypt hash.
 
 ## 6. Out of scope
 
