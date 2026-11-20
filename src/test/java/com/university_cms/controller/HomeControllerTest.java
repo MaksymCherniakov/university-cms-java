@@ -6,11 +6,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -104,6 +106,19 @@ class HomeControllerTest {
                 .andExpect(content().string(containsString("staff@university.example")))
                 .andExpect(content().string(containsString("(Staff)")))
                 .andExpect(content().string(containsString("action=\"/logout\"")));
+
+    }
+
+    /** After a form login Spring Security 7 adds the authority FACTOR_PASSWORD, which is not a role. */
+    @Test
+    void home_shouldShowOnlyRoles_whenUserAlsoHasFactorAuthority() throws Exception {
+
+        mockMvc.perform(get("/").with(user("staff@university.example")
+                        .authorities(new SimpleGrantedAuthority("ROLE_STAFF"),
+                                new SimpleGrantedAuthority("FACTOR_PASSWORD"))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("(Staff)")))
+                .andExpect(content().string(not(containsString("role.null"))));
 
     }
 

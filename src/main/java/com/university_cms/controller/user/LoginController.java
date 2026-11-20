@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class LoginController {
 
     public static final String LOGIN_VIEW = "login";
+    public static final String USER_EMAILS_ATTRIBUTE = "userEmails";
 
     private final UserService userService;
 
@@ -21,7 +22,7 @@ public class LoginController {
 
     @GetMapping("/login")
     public String login(Model model) {
-        model.addAttribute("userEmails", userService.findAllEmails());
+        model.addAttribute(USER_EMAILS_ATTRIBUTE, userService.findAllEmails());
         return LOGIN_VIEW;
     }
 
