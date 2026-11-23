@@ -1,6 +1,7 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
+import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.service.university.DepartmentService;
 import com.university_cms.service.university.SubjectService;
 import jakarta.persistence.EntityNotFoundException;
@@ -20,7 +21,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 
 /**
- * Subjects ("courses"): everyone reads the list (US-57); STAFF, ADMIN and OWNER create and change subjects (US-39).
+ * Subjects ("courses"): everyone reads the list (US-57); STAFF, ADMIN and OWNER create and change subjects (US-39);
+ * only ADMIN and OWNER delete them (US-53).
  * The rules of access are in SecurityConfig and in the methods of SubjectService.
  * <p>
  * Creating and editing are done in one modal window on the list page. When the form has errors, the list page is
@@ -38,6 +40,7 @@ public class SubjectController {
     public static final String DEPARTMENTS_ATTRIBUTE = "departments";
     public static final String OPEN_MODAL_ATTRIBUTE = "openModal";
     public static final String SUCCESS_ATTRIBUTE = "successMessageKey";
+    public static final String ERROR_ATTRIBUTE = "errorMessageKey";
 
     private static final String REDIRECT_TO_LIST = "redirect:/subjects";
 
@@ -94,7 +97,21 @@ public class SubjectController {
 
     }
 
-    /** A subject (or a department of the form) that does not exist is a wrong address: the answer is 404, not 500. */
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+
+        try {
+            subjectService.deleteById(id);
+            redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, "subjects.deleted");
+        } catch (SubjectInUseException exception) {
+            // Lessons use the subject (US-52): it stays, and the list page explains why.
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, "subjects.delete.inUse");
+        }
+
+        return REDIRECT_TO_LIST;
+
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());

@@ -4,6 +4,7 @@ import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Subject;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.DepartmentRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.SubjectMapper;
@@ -58,6 +59,9 @@ class SubjectServiceSecurityTest {
 
     @MockitoBean
     private SubjectMapper subjectMapper;
+
+    @MockitoBean
+    private LessonRepository lessonRepository;
 
     @Autowired
     private SubjectService subjectService;
@@ -135,6 +139,45 @@ class SubjectServiceSecurityTest {
         loginWithRole(role);
 
         assertUpdateIsAllowed();
+
+    }
+
+    /** Only ADMIN and OWNER delete subjects (US-53): STAFF does not, although STAFF creates and edits them. */
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void deleteById_shouldThrowAccessDeniedExceptionAndDeleteNothing_whenUserIsNotAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> subjectService.deleteById(SUBJECT_ID))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(subjectRepository);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void deleteById_shouldThrowAccessDeniedExceptionAndDeleteNothing_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> subjectService.deleteById(SUBJECT_ID))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(subjectRepository);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void deleteById_shouldBeAllowed_whenUserIsAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        Subject subject = new Subject("Databases", "DB-101", department());
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+
+        assertThatCode(() -> subjectService.deleteById(SUBJECT_ID)).doesNotThrowAnyException();
 
     }
 

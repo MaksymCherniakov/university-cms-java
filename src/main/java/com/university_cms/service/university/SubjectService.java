@@ -2,8 +2,10 @@ package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.dto.row.university.SubjectRow;
+import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Subject;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.DepartmentRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.SubjectMapper;
@@ -25,12 +27,14 @@ public class SubjectService {
 
     private final SubjectRepository     subjectRepository;
     private final DepartmentRepository  departmentRepository;
+    private final LessonRepository      lessonRepository;
     private final SubjectMapper         subjectMapper;
 
     public SubjectService(SubjectRepository subjectRepository, DepartmentRepository departmentRepository,
-                          SubjectMapper subjectMapper) {
+                          LessonRepository lessonRepository, SubjectMapper subjectMapper) {
         this.subjectRepository      = subjectRepository;
         this.departmentRepository   = departmentRepository;
+        this.lessonRepository       = lessonRepository;
         this.subjectMapper          = subjectMapper;
     }
 
@@ -76,10 +80,18 @@ public class SubjectService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if lessons still refer to the subject. */
+    @PreAuthorize(HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public void deleteById(Long id) {
-        subjectRepository.deleteById(id);
+
+        Subject subject = findById(id);
+
+        if (lessonRepository.existsBySubjectId(id)) {
+            throw new SubjectInUseException(id);
+        }
+
+        subjectRepository.delete(subject);
+
     }
 
     private Department findDepartment(Long departmentId) {

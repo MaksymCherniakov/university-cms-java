@@ -179,6 +179,25 @@ class SecurityConfigTest {
 
     }
 
+    /** Only ADMIN and OWNER delete subjects (US-53); STAFF creates and changes them, but does not delete. */
+    @Test
+    void subjectsDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles("STAFF")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void subjectsDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/subjects"));
+
+    }
+
     // Admin panel: ADMIN and OWNER
 
     @ParameterizedTest

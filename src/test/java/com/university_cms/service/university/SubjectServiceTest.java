@@ -2,9 +2,11 @@ package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.dto.row.university.SubjectRow;
+import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Subject;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.DepartmentRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.SubjectMapperImpl;
@@ -48,6 +50,9 @@ class SubjectServiceTest {
 
     @Mock
     private DepartmentRepository departmentRepository;
+
+    @Mock
+    private LessonRepository lessonRepository;
 
     /** The real generated mapper, so the tests check that the form fields really get into the subject. */
     @Spy
@@ -128,6 +133,47 @@ class SubjectServiceTest {
 
         assertThatThrownBy(() -> subjectService.update(SUBJECT_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void deleteById_shouldDeleteSubject_whenNoLessonUsesIt() {
+
+        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department(DEPARTMENT_NAME));
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(lessonRepository.existsBySubjectId(SUBJECT_ID)).thenReturn(false);
+
+        subjectService.deleteById(SUBJECT_ID);
+
+        verify(subjectRepository).delete(subject);
+
+    }
+
+    @Test
+    void deleteById_shouldThrowSubjectInUseExceptionAndDeleteNothing_whenLessonsUseSubject() {
+
+        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department(DEPARTMENT_NAME));
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(lessonRepository.existsBySubjectId(SUBJECT_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> subjectService.deleteById(SUBJECT_ID))
+                .isInstanceOf(SubjectInUseException.class);
+
+        verify(subjectRepository, never()).delete(any());
+
+    }
+
+    @Test
+    void deleteById_shouldThrowEntityNotFoundExceptionAndDeleteNothing_whenSubjectDoesNotExist() {
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> subjectService.deleteById(SUBJECT_ID))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(subjectRepository, never()).delete(any());
 
     }
 

@@ -4,6 +4,7 @@ import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.dto.row.university.DepartmentRow;
 import com.university_cms.dto.row.university.SubjectRow;
+import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.service.university.DepartmentService;
 import com.university_cms.service.university.SubjectService;
 import jakarta.persistence.EntityNotFoundException;
@@ -25,6 +26,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -57,6 +59,7 @@ class SubjectControllerTest {
     private static final String USERNAME = "test";
     private static final String STAFF    = "STAFF";
     private static final String STUDENT  = "STUDENT";
+    private static final String ADMIN    = "ADMIN";
 
     private static final String NAME_PARAM          = "name";
     private static final String CODE_PARAM          = "code";
@@ -66,10 +69,13 @@ class SubjectControllerTest {
     private static final String LIST_URL   = "/subjects";
     private static final String CREATE_URL = LIST_URL;
     private static final String UPDATE_URL = LIST_URL + "/5";
+    private static final String DELETE_URL = LIST_URL + "/5/delete";
 
     /** The modal window with the form, which only the roles that may change subjects have in the page. */
     private static final String MODAL = "id=\"subjectModal\"";
     private static final String EDIT_BUTTON = "data-subject-id=";
+    private static final String DELETE_BUTTON = "data-delete-subject-id=";
+    private static final String DELETE_MODAL = "id=\"subjectDeleteModal\"";
 
     private static final SubjectRow DATABASES =
             new SubjectRow(1L, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_ID, DEPARTMENT_NAME);
@@ -259,7 +265,7 @@ class SubjectControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name(SubjectController.LIST_VIEW))
                 .andExpect(model().attributeHasFieldErrors(SubjectController.FORM_ATTRIBUTE, NAME_PARAM))
-                .andExpect(content().string(containsString(valueOf(SUBJECT_CODE))));
+                .andExpect(content().string(containsString("value=\"" + SUBJECT_CODE + "\"")));
 
         verify(subjectService, never()).create(any());
 
@@ -433,9 +439,126 @@ class SubjectControllerTest {
 
     }
 
-    /** The attribute of an input field in the HTML of the form, to check that the field is filled. */
-    private static String valueOf(String fieldValue) {
-        return "value=\"" + fieldValue + "\"";
+    // Delete (US-52, US-53)
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN"})
+    void delete_shouldDeleteSubjectAndRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(SubjectController.SUCCESS_ATTRIBUTE, "subjects.deleted"));
+
+        verify(subjectService).deleteById(SUBJECT_ID);
+
+    }
+
+    @Test
+    void delete_shouldStayOnListWithMessage_whenLessonsUseSubject() throws Exception {
+
+        doThrow(new SubjectInUseException(SUBJECT_ID)).when(subjectService).deleteById(SUBJECT_ID);
+
+        mockMvc.perform(post(DELETE_URL).with(loggedIn(ADMIN)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(SubjectController.ERROR_ATTRIBUTE, "subjects.delete.inUse"))
+                .andExpect(flash().attributeCount(1));
+
+    }
+
+    @Test
+    void delete_shouldReturnNotFound_whenSubjectDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("no subject")).when(subjectService).deleteById(SUBJECT_ID);
+
+        mockMvc.perform(post(DELETE_URL).with(loggedIn(ADMIN)).with(csrf()))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void delete_shouldReturnForbiddenAndDeleteNothing_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(subjectService);
+
+    }
+
+    @Test
+    void delete_shouldReturnForbiddenAndDeleteNothing_whenCsrfTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post(DELETE_URL).with(loggedIn(ADMIN)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(subjectService);
+
+    }
+
+    @Test
+    void delete_shouldRedirectToLoginAndDeleteNothing_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(post(DELETE_URL).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(subjectService);
+
+    }
+
+    @Test
+    void delete_shouldNotDeleteWithGetRequest_whenUserIsAdmin() throws Exception {
+
+        mockMvc.perform(get(DELETE_URL).with(loggedIn(ADMIN)))
+                .andExpect(status().is4xxClientError());
+
+        verifyNoInteractions(subjectService);
+
+    }
+
+    // Delete button and confirmation window in the list
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN"})
+    void list_shouldShowDeleteIconButtonWithTooltipAndConfirmationWindow_whenUserIsAdminOrOwner(String role)
+            throws Exception {
+
+        when(subjectService.findAllRows()).thenReturn(List.of(ACCOUNTING, DATABASES));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(containsString(DELETE_BUTTON + "\"1\"")))
+                .andExpect(content().string(containsString(DELETE_BUTTON + "\"2\"")))
+                .andExpect(content().string(containsString("data-delete-subject-name=\"" + SUBJECT_NAME + "\"")))
+                .andExpect(content().string(containsString("title=\"Delete\"")))
+                .andExpect(content().string(containsString(DELETE_MODAL)));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void list_shouldHideDeleteButtonAndConfirmationWindow_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        when(subjectService.findAllRows()).thenReturn(List.of(ACCOUNTING, DATABASES));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(DELETE_BUTTON))))
+                .andExpect(content().string(not(containsString(DELETE_MODAL))));
+
+    }
+
+    @Test
+    void list_shouldShowEditButtonButNoDeleteButton_whenUserIsStaff() throws Exception {
+
+        when(subjectService.findAllRows()).thenReturn(List.of(DATABASES));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(STAFF)))
+                .andExpect(content().string(containsString(EDIT_BUTTON)))
+                .andExpect(content().string(not(containsString(DELETE_BUTTON))));
+
     }
 
     private static String actionOf(String url) {
