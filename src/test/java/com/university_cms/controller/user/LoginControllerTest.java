@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,8 +20,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+/** The list of users on the login page is shown only with the development profile, so the tests activate it. */
 @WebMvcTest(LoginController.class)
 @Import(SecurityConfig.class)
+@ActiveProfiles("create-sample-data")
 class LoginControllerTest {
 
     private static final List<String> EMAILS = List.of("ivan@university.example", "olha@university.example");

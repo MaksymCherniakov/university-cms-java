@@ -24,20 +24,24 @@
             <form method="post" th:action="@{/login}">
                 <div class="mb-3">
                     <label class="form-label" for="username" th:text="#{login.email}">Email</label>
-                    <!--/* Helps to test: the button opens a list of all users, a click puts the email into the field.
-                            Any email can still be typed. */-->
+                    <!--/* Helps to test, only with the development profile: the button opens a list of all users, a click puts
+                            the email into the field. Any email can still be typed. */-->
                     <div class="input-group">
                         <input class="form-control" type="email" id="username" name="username"
                                autocomplete="username" autofocus required>
-                        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
-                                data-bs-toggle="dropdown" aria-expanded="false"
-                                th:attr="aria-label=#{login.email.pick}, title=#{login.email.pick}"></button>
-                        <ul class="dropdown-menu dropdown-menu-end overflow-auto" style="max-height: 20rem;">
-                            <li th:each="userEmail : ${userEmails}">
-                                <button class="dropdown-item user-email-item" type="button"
-                                        th:data-email="${userEmail}" th:text="${userEmail}">user@university.example</button>
-                            </li>
-                        </ul>
+                        <!--/* Only with the development profile: the list of all emails must not be on the page in production, because
+                                the page is open to everyone and the list would show which accounts exist. */-->
+                        <th:block th:if="${#arrays.contains(@environment.activeProfiles, 'create-sample-data')}">
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown" aria-expanded="false"
+                                    th:attr="aria-label=#{login.email.pick}, title=#{login.email.pick}"></button>
+                            <ul class="dropdown-menu dropdown-menu-end overflow-auto" style="max-height: 20rem;">
+                                <li th:each="userEmail : ${userEmails}">
+                                    <button class="dropdown-item user-email-item" type="button"
+                                            th:data-email="${userEmail}" th:text="${userEmail}">user@university.example</button>
+                                </li>
+                            </ul>
+                        </th:block>
                     </div>
                 </div>
                 <div class="mb-3">
