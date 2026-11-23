@@ -86,14 +86,14 @@ class HomeControllerTest {
 
     @Test
     @WithMockUser(roles = "STUDENT")
-    void home_shouldShowOnlyLessons_whenUserIsStudent() throws Exception {
+    void home_shouldShowOnlyLessonsAndSubjects_whenUserIsStudent() throws Exception {
 
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/lessons\"")))
+                .andExpect(content().string(containsString("href=\"/subjects\"")))
                 .andExpect(content().string(not(containsString("href=\"/faculties\""))))
-                .andExpect(content().string(not(containsString("href=\"/teachers\""))))
-                .andExpect(content().string(not(containsString("Reference data"))));
+                .andExpect(content().string(not(containsString("href=\"/teachers\""))));
 
     }
 
