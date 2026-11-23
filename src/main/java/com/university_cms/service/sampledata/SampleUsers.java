@@ -1,10 +1,10 @@
 package com.university_cms.service.sampledata;
 
 import com.university_cms.dto.sampledata.SampleData.UserData;
-import com.university_cms.model.Role;
-import com.university_cms.model.User;
-import com.university_cms.repository.RoleRepository;
-import com.university_cms.repository.UserRepository;
+import com.university_cms.model.user.Role;
+import com.university_cms.model.user.User;
+import com.university_cms.repository.user.RoleRepository;
+import com.university_cms.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;

@@ -1,9 +1,9 @@
 package com.university_cms.service.sampledata;
 
 import com.university_cms.dto.sampledata.SampleData.SubjectData;
-import com.university_cms.model.Department;
-import com.university_cms.model.Subject;
-import com.university_cms.repository.SubjectRepository;
+import com.university_cms.model.university.Department;
+import com.university_cms.model.university.Subject;
+import com.university_cms.repository.university.SubjectRepository;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 

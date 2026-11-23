@@ -2,8 +2,10 @@ package com.university_cms.controller;
 
 import com.university_cms.controller.enums.MenuGroup;
 import com.university_cms.controller.enums.MenuSection;
+import com.university_cms.model.enums.RoleName;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +19,8 @@ class MenuSectionTest {
         Map<MenuGroup, List<MenuSection>> menuGroups = MenuSection.byGroup();
 
         assertThat(menuGroups.keySet())
-                .containsExactly(MenuGroup.REFERENCE_DATA, MenuGroup.PEOPLE, MenuGroup.SCHEDULE);
+                .containsExactly(MenuGroup.REFERENCE_DATA, MenuGroup.PEOPLE, MenuGroup.SCHEDULE,
+                        MenuGroup.ADMINISTRATION);
 
     }
 
@@ -33,6 +36,8 @@ class MenuSectionTest {
                 .containsExactly(MenuSection.TEACHERS, MenuSection.STUDENTS);
         assertThat(menuGroups.get(MenuGroup.SCHEDULE))
                 .containsExactly(MenuSection.LESSONS);
+        assertThat(menuGroups.get(MenuGroup.ADMINISTRATION))
+                .containsExactly(MenuSection.USERS);
 
     }
 
@@ -44,6 +49,26 @@ class MenuSectionTest {
                 .toList();
 
         assertThat(allSections).containsExactlyInAnyOrder(MenuSection.values());
+
+    }
+
+
+    @Test
+    void byGroup_shouldHideAdministrationGroup_whenUserIsStaff() {
+
+        Map<MenuGroup, List<MenuSection>> menuGroups = MenuSection.byGroup(EnumSet.of(RoleName.STAFF));
+
+        assertThat(menuGroups).doesNotContainKey(MenuGroup.ADMINISTRATION);
+
+    }
+
+    @Test
+    void byGroup_shouldShowEverySection_whenUserIsAdminOrOwner() {
+
+        assertThat(MenuSection.byGroup(EnumSet.of(RoleName.ADMIN)).values().stream().flatMap(List::stream))
+                .containsExactlyInAnyOrder(MenuSection.values());
+        assertThat(MenuSection.byGroup(EnumSet.of(RoleName.OWNER)).values().stream().flatMap(List::stream))
+                .containsExactlyInAnyOrder(MenuSection.values());
 
     }
 

@@ -1,35 +1,48 @@
 package com.university_cms.controller.enums;
 
+import com.university_cms.model.enums.RoleName;
+
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * Sections of the main menu. The navbar and the welcome page are both built from this list,
  * so a new section is added in one place. Inside a group, sections are shown in the order they are declared here.
+ * <p>
+ * Every section has the roles that see it in the menu. They must be the same as the rules of SecurityConfig:
+ * the menu only hides a link, the server rule is what really protects the page.
  */
 public enum MenuSection {
 
-    FACULTIES("/faculties", "menu.faculties", MenuGroup.REFERENCE_DATA),
-    DEPARTMENTS("/departments", "menu.departments", MenuGroup.REFERENCE_DATA),
-    SUBJECTS("/subjects", "menu.subjects", MenuGroup.REFERENCE_DATA),
-    GROUPS("/groups", "menu.groups", MenuGroup.REFERENCE_DATA),
-    ROOMS("/rooms", "menu.rooms", MenuGroup.REFERENCE_DATA),
-    TIME_SLOTS("/time-slots", "menu.timeSlots", MenuGroup.REFERENCE_DATA),
-    TEACHERS("/teachers", "menu.teachers", MenuGroup.PEOPLE),
-    STUDENTS("/students", "menu.students", MenuGroup.PEOPLE),
-    LESSONS("/lessons", "menu.lessons", MenuGroup.SCHEDULE);
+    FACULTIES("/faculties", "menu.faculties", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
+    DEPARTMENTS("/departments", "menu.departments", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
+    SUBJECTS("/subjects", "menu.subjects", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
+    GROUPS("/groups", "menu.groups", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
+    ROOMS("/rooms", "menu.rooms", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
+    TIME_SLOTS("/time-slots", "menu.timeSlots", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
+    TEACHERS("/teachers", "menu.teachers", MenuGroup.PEOPLE, RoleName.STAFF),
+    STUDENTS("/students", "menu.students", MenuGroup.PEOPLE, RoleName.STAFF),
+    LESSONS("/lessons", "menu.lessons", MenuGroup.SCHEDULE, RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
+    USERS("/admin/users", "menu.users", MenuGroup.ADMINISTRATION, RoleName.ADMIN);
 
     private final String path;
     private final String messageKey;
+
     private final MenuGroup group;
 
-    MenuSection(String path, String messageKey, MenuGroup group) {
+    private final Set<RoleName> roles;
+
+    MenuSection(String path, String messageKey, MenuGroup group, RoleName... roles) {
         this.path       = path;
         this.messageKey = messageKey;
         this.group      = group;
+        this.roles      = EnumSet.copyOf(Arrays.asList(roles));
     }
 
     public String getPath() {
@@ -45,11 +58,34 @@ public enum MenuSection {
     }
 
     /**
+     * The roles ADMIN and OWNER see every section, whatever other roles they have (SPEC section 2);
+     * any other user sees the section when at least one of their roles is in the roles of the section.
+     */
+    public boolean isAllowedFor(Set<RoleName> userRoles) {
+
+        if (userRoles.contains(RoleName.ADMIN) || userRoles.contains(RoleName.OWNER)) {
+            return true;
+        }
+
+        return !Collections.disjoint(roles, userRoles);
+
+    }
+
+    /**
      * Returns all sections grouped by {@link MenuGroup}. The groups keep the order of {@link MenuGroup},
      * and the sections keep the order of this enum.
      */
     public static Map<MenuGroup, List<MenuSection>> byGroup() {
+        return byGroup(EnumSet.allOf(RoleName.class));
+    }
+
+    /**
+     * Returns the sections that the roles can see, grouped by {@link MenuGroup}. A group without any allowed
+     * section is not in the result, so the menu does not show an empty drop-down list.
+     */
+    public static Map<MenuGroup, List<MenuSection>> byGroup(Set<RoleName> userRoles) {
         return Arrays.stream(values())
+                .filter(section -> section.isAllowedFor(userRoles))
                 .collect(Collectors.groupingBy(
                         MenuSection::getGroup,
                         () -> new EnumMap<>(MenuGroup.class),

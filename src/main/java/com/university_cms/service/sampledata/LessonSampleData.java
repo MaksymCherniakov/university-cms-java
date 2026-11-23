@@ -1,14 +1,14 @@
 package com.university_cms.service.sampledata;
 
 import com.university_cms.dto.sampledata.SampleData.LessonData;
-import com.university_cms.model.Group;
-import com.university_cms.model.Lesson;
-import com.university_cms.model.Room;
-import com.university_cms.model.Subject;
-import com.university_cms.model.Teacher;
-import com.university_cms.model.TimeSlot;
-import com.university_cms.repository.LessonRepository;
-import com.university_cms.repository.TimeSlotRepository;
+import com.university_cms.model.schedule.Lesson;
+import com.university_cms.model.schedule.Room;
+import com.university_cms.model.schedule.TimeSlot;
+import com.university_cms.model.university.Group;
+import com.university_cms.model.university.Subject;
+import com.university_cms.model.university.Teacher;
+import com.university_cms.repository.schedule.LessonRepository;
+import com.university_cms.repository.schedule.TimeSlotRepository;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 

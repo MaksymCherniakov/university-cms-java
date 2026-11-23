@@ -1,8 +1,8 @@
 package com.university_cms.service.sampledata;
 
 import com.university_cms.dto.sampledata.SampleData.RoomData;
-import com.university_cms.model.Room;
-import com.university_cms.repository.RoomRepository;
+import com.university_cms.model.schedule.Room;
+import com.university_cms.repository.schedule.RoomRepository;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 

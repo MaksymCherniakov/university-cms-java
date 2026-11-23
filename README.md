@@ -27,8 +27,29 @@ In PowerShell put the argument in quotes:
 ./mvnw spring-boot:run "-Dspring-boot.run.profiles=create-sample-data"
 ```
 
-The data is added only to an empty database. Sample users: `first.last@university.example`, password `Password1`.
-There is one ADMIN and one STAFF user; after the data is created, the log shows one user of every role to log in with.
+The data is added only to an empty database. All sample users have the email `first.last@university.example` and
+the password `Password1`; after the data is created, the log shows one user of every role to log in with.
+
+### Test users
+
+Log in at <http://localhost:8080/login>. On the login page the drop-down button next to the Email field lists all
+users, so you do not have to type the email.
+
+| Role    | Email                                  | Password    | What the user can open                                               |
+|---------|----------------------------------------|-------------|----------------------------------------------------------------------|
+| OWNER   | `owner@university.example`             | `Password1` | everything, like ADMIN; the account cannot be changed or deactivated |
+| ADMIN   | `olha.romanenko@university.example`    | `Password1` | everything, including the admin panel `/admin/users`                 |
+| STAFF   | `oleh.didenko@university.example`      | `Password1` | reference data, groups, teachers, students, lessons                  |
+| TEACHER | `ivan.petrenko@university.example`     | `Password1` | the schedule (`/lessons`)                                            |
+| STUDENT | `olena.shevchenko@university.example`  | `Password1` | the schedule (`/lessons`)                                            |
+
+The users of the roles ADMIN, STAFF, TEACHER and STUDENT are created by the sample data. Without the profile
+`create-sample-data` there are no users except the OWNER.
+
+- A migration runs only once, so the OWNER is created with the values that were set at the first start of a database.
+  Changing the variables later does not change the existing OWNER; for a new OWNER start with an empty database (see
+  the commands below).
+- The password and the email must not contain a single quote `'`. The password is saved only as a BCrypt hash.
 
 To start again with an empty database:
 

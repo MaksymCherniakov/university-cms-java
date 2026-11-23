@@ -8,7 +8,8 @@ public enum MenuGroup {
 
     REFERENCE_DATA("menu.group.referenceData"),
     PEOPLE("menu.group.people"),
-    SCHEDULE("menu.group.schedule");
+    SCHEDULE("menu.group.schedule"),
+    ADMINISTRATION("menu.group.administration");
 
     private final String messageKey;
 
