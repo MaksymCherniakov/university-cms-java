@@ -57,43 +57,17 @@ class SubjectServiceTest {
     private SubjectService subjectService;
 
     @Test
-    void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentName_whenSubjectsExist() {
+    void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentIdAndName_whenSubjectsExist() {
 
         Department department = department(DEPARTMENT_NAME);
+        ReflectionTestUtils.setField(department, "id", DEPARTMENT_ID);
 
         Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department);
 
         when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
 
         assertThat(subjectService.findAllRows())
-                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_NAME));
-
-    }
-
-    @Test
-    void findFormById_shouldFillFormWithSubjectFields_whenSubjectExists() {
-
-        Department department = department(DEPARTMENT_NAME);
-        ReflectionTestUtils.setField(department, "id", DEPARTMENT_ID);
-
-        when(subjectRepository.findById(SUBJECT_ID))
-                .thenReturn(Optional.of(new Subject(SUBJECT_NAME, SUBJECT_CODE, department)));
-
-        SubjectForm form = subjectService.findFormById(SUBJECT_ID);
-
-        assertThat(form.getName()).isEqualTo(SUBJECT_NAME);
-        assertThat(form.getCode()).isEqualTo(SUBJECT_CODE);
-        assertThat(form.getDepartmentId()).isEqualTo(DEPARTMENT_ID);
-
-    }
-
-    @Test
-    void findFormById_shouldThrowEntityNotFoundException_whenSubjectDoesNotExist() {
-
-        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> subjectService.findFormById(SUBJECT_ID))
-                .isInstanceOf(EntityNotFoundException.class);
+                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_ID, DEPARTMENT_NAME));
 
     }
 

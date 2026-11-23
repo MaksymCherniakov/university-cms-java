@@ -97,7 +97,7 @@ class SecurityConfigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/css/app.css", "/webjars/bootstrap/css/bootstrap.min.css"})
+    @ValueSource(strings = {"/css/app.css", "/js/subject-modal.js", "/webjars/bootstrap/css/bootstrap.min.css"})
     void staticResources_shouldBeAvailable_whenUserIsAnonymous(String path) throws Exception {
 
         mockMvc.perform(get(path))
@@ -167,23 +167,12 @@ class SecurityConfigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
-    void subjectsNewForm_shouldBeAvailable_whenUserIsStaffAdminOrOwner(String role) throws Exception {
-
-        mockMvc.perform(get("/subjects/new").with(user("test").roles(role)))
-                .andExpect(status().isOk());
-
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {"TEACHER", "STUDENT"})
-    void subjectsOtherPages_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+    void subjectsChanges_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
 
-        mockMvc.perform(get("/subjects/new").with(user("test").roles(role)))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(get("/subjects/1/edit").with(user("test").roles(role)))
-                .andExpect(status().isForbidden());
         mockMvc.perform(post("/subjects").with(user("test").roles(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/subjects/1").with(user("test").roles(role)).with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/subjects/1/delete").with(user("test").roles(role)).with(csrf()))
                 .andExpect(status().isForbidden());

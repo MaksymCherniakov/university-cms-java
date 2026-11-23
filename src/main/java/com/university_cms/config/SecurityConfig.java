@@ -51,7 +51,7 @@ public class SecurityConfig {
 
         return http
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/css/**", "/webjars/**", "/login").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/webjars/**", "/login").permitAll()
                         .requestMatchers("/admin/**").hasAnyRole(ADMIN.name(), OWNER.name())
                         .requestMatchers(HttpMethod.GET, "/subjects").authenticated()
                         .requestMatchers("/faculties/**", "/departments/**", "/subjects/**", "/groups/**",

@@ -129,30 +129,6 @@ class SubjectServiceSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"TEACHER", "STUDENT"})
-    void findFormById_shouldThrowAccessDeniedException_whenUserIsTeacherOrStudent(String role) {
-
-        loginWithRole(role);
-
-        assertThatThrownBy(() -> subjectService.findFormById(SUBJECT_ID))
-                .isInstanceOf(AccessDeniedException.class);
-
-        verifyNoInteractions(subjectRepository);
-
-    }
-
-    @Test
-    @WithAnonymousUser
-    void findFormById_shouldThrowAccessDeniedException_whenUserIsAnonymous() {
-
-        assertThatThrownBy(() -> subjectService.findFormById(SUBJECT_ID))
-                .isInstanceOf(AccessDeniedException.class);
-
-        verifyNoInteractions(subjectRepository);
-
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {"STAFF", "ADMIN", "OWNER"})
     void update_shouldBeAllowed_whenUserIsStaffAdminOrOwner(String role) {
 

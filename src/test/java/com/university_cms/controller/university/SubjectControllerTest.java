@@ -47,12 +47,12 @@ class SubjectControllerTest {
     private static final Long SUBJECT_ID    = 5L;
     private static final Long DEPARTMENT_ID = 10L;
 
-    private static final String SUBJECT_NAME    = "Databases";
-    private static final String SUBJECT_CODE    = "DB-101";
+    private static final String SUBJECT_NAME         = "Databases";
+    private static final String SUBJECT_CODE         = "DB-101";
     private static final String UPDATED_SUBJECT_NAME = "Databases 2";
     private static final String UPDATED_SUBJECT_CODE = "DB-102";
-    private static final String DEPARTMENT_NAME = "Software Engineering";
-    private static final String FACULTY_NAME    = "Faculty of IT";
+    private static final String DEPARTMENT_NAME      = "Software Engineering";
+    private static final String FACULTY_NAME         = "Faculty of IT";
 
     private static final String USERNAME = "test";
     private static final String STAFF    = "STAFF";
@@ -62,18 +62,19 @@ class SubjectControllerTest {
     private static final String CODE_PARAM          = "code";
     private static final String DEPARTMENT_ID_PARAM = "departmentId";
 
-    private static final String LOGIN_URL     = "/login";
-    private static final String LIST_URL      = "/subjects";
-    private static final String CREATE_URL    = LIST_URL;
-    private static final String NEW_FORM_URL  = LIST_URL + "/new";
-    private static final String EDIT_FORM_URL = LIST_URL + "/5/edit";
-    private static final String UPDATE_URL    = LIST_URL + "/5";
-    private static final String CREATE_BUTTON = "href=\"" + NEW_FORM_URL + "\"";
+    private static final String LOGIN_URL  = "/login";
+    private static final String LIST_URL   = "/subjects";
+    private static final String CREATE_URL = LIST_URL;
+    private static final String UPDATE_URL = LIST_URL + "/5";
+
+    /** The modal window with the form, which only the roles that may change subjects have in the page. */
+    private static final String MODAL = "id=\"subjectModal\"";
+    private static final String EDIT_BUTTON = "data-subject-id=";
 
     private static final SubjectRow DATABASES =
-            new SubjectRow(1L, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_NAME);
+            new SubjectRow(1L, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_ID, DEPARTMENT_NAME);
     private static final SubjectRow ACCOUNTING =
-            new SubjectRow(2L, "ACC-201", "Accounting", "Finance");
+            new SubjectRow(2L, "ACC-201", "Accounting", 20L, "Finance");
 
     private static final DepartmentRow SOFTWARE_ENGINEERING =
             new DepartmentRow(DEPARTMENT_ID, DEPARTMENT_NAME, FACULTY_NAME);
@@ -127,59 +128,74 @@ class SubjectControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
-    void list_shouldShowCreateButton_whenUserIsStaffAdminOrOwner(String role) throws Exception {
-
-        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString(CREATE_BUTTON)));
-
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"TEACHER", "STUDENT"})
-    void list_shouldHideCreateButton_whenUserIsTeacherOrStudent(String role) throws Exception {
-
-        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString(CREATE_BUTTON))));
-
-    }
-
-    // Create form (US-39)
-
-    @ParameterizedTest
-    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
-    void newForm_shouldShowEmptyFormWithDepartments_whenUserIsStaffAdminOrOwner(String role) throws Exception {
+    void list_shouldShowEmptyFormWithDepartmentsInModal_whenUserIsStaffAdminOrOwner(String role) throws Exception {
 
         when(departmentService.findAllRows()).thenReturn(List.of(SOFTWARE_ENGINEERING));
 
-        mockMvc.perform(get(NEW_FORM_URL).with(loggedIn(role)))
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
                 .andExpect(status().isOk())
-                .andExpect(view().name(SubjectController.FORM_VIEW))
                 .andExpect(model().attributeExists(SubjectController.FORM_ATTRIBUTE))
+                .andExpect(model().attributeDoesNotExist(SubjectController.OPEN_MODAL_ATTRIBUTE))
                 .andExpect(model().attribute(SubjectController.DEPARTMENTS_ATTRIBUTE,
                         List.of(SOFTWARE_ENGINEERING)))
+                .andExpect(content().string(containsString(MODAL)))
+                .andExpect(content().string(containsString(actionOf(CREATE_URL))))
                 .andExpect(content().string(containsString(FACULTY_NAME + " - " + DEPARTMENT_NAME)));
 
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"TEACHER", "STUDENT"})
-    void newForm_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+    void list_shouldHideModalAndScript_whenUserIsTeacherOrStudent(String role) throws Exception {
 
-        mockMvc.perform(get(NEW_FORM_URL).with(loggedIn(role)))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(MODAL))))
+                .andExpect(content().string(not(containsString("subject-modal.js"))))
+                .andExpect(content().string(not(containsString("data-bs-target=\"#subjectModal\""))));
 
-        verifyNoInteractions(departmentService);
+    }
+
+    // Edit button in the list: only an icon with a tooltip
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void list_shouldShowIconButtonWithTooltipAndDataOfEverySubject_whenUserIsStaffAdminOrOwner(String role)
+            throws Exception {
+
+        when(subjectService.findAllRows()).thenReturn(List.of(ACCOUNTING, DATABASES));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(containsString(EDIT_BUTTON + "\"1\"")))
+                .andExpect(content().string(containsString(EDIT_BUTTON + "\"2\"")))
+                .andExpect(content().string(containsString("data-subject-name=\"" + SUBJECT_NAME + "\"")))
+                .andExpect(content().string(containsString("data-subject-code=\"" + SUBJECT_CODE + "\"")))
+                .andExpect(content().string(containsString("data-subject-department-id=\"" + DEPARTMENT_ID + "\"")))
+                .andExpect(content().string(containsString("title=\"Edit\"")))
+                .andExpect(content().string(containsString("aria-label=\"Edit\"")))
+                .andExpect(content().string(containsString("<svg")));
 
     }
 
     @Test
-    void newForm_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
+    void list_shouldShowNoTextInsideEditButton_whenUserIsStaff() throws Exception {
 
-        mockMvc.perform(get(NEW_FORM_URL))
-                .andExpect(status().isFound())
-                .andExpect(redirectedUrl(LOGIN_URL));
+        when(subjectService.findAllRows()).thenReturn(List.of(DATABASES));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(STAFF)))
+                .andExpect(content().string(not(containsString(">Edit<"))));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void list_shouldHideEditButtonsAndActionsColumn_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        when(subjectService.findAllRows()).thenReturn(List.of(ACCOUNTING, DATABASES));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(not(containsString(EDIT_BUTTON))))
+                .andExpect(content().string(not(containsString("Actions"))));
 
     }
 
@@ -207,8 +223,9 @@ class SubjectControllerTest {
     }
 
     @Test
-    void create_shouldShowErrorsNearEveryField_whenAllFieldsAreEmpty() throws Exception {
+    void create_shouldShowListWithOpenModalAndErrorsNearEveryField_whenAllFieldsAreEmpty() throws Exception {
 
+        when(subjectService.findAllRows()).thenReturn(List.of(DATABASES));
         when(departmentService.findAllRows()).thenReturn(List.of(SOFTWARE_ENGINEERING));
 
         mockMvc.perform(post(CREATE_URL).with(loggedIn(STAFF)).with(csrf())
@@ -216,12 +233,17 @@ class SubjectControllerTest {
                         .param(CODE_PARAM, "")
                         .param(DEPARTMENT_ID_PARAM, ""))
                 .andExpect(status().isOk())
-                .andExpect(view().name(SubjectController.FORM_VIEW))
+                .andExpect(view().name(SubjectController.LIST_VIEW))
                 .andExpect(model().attributeHasFieldErrors(SubjectController.FORM_ATTRIBUTE,
-                        "name", "code", "departmentId"))
+                        NAME_PARAM, CODE_PARAM, DEPARTMENT_ID_PARAM))
+                .andExpect(model().attribute(SubjectController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attributeDoesNotExist(SubjectController.SUBJECT_ID_ATTRIBUTE))
+                .andExpect(model().attribute(SubjectController.SUBJECTS_ATTRIBUTE, List.of(DATABASES)))
                 .andExpect(model().attribute(SubjectController.DEPARTMENTS_ATTRIBUTE,
                         List.of(SOFTWARE_ENGINEERING)))
-                .andExpect(content().string(containsString("is-invalid")));
+                .andExpect(content().string(containsString("data-open=\"true\"")))
+                .andExpect(content().string(containsString("is-invalid")))
+                .andExpect(content().string(containsString(actionOf(CREATE_URL))));
 
         verify(subjectService, never()).create(any());
 
@@ -235,8 +257,8 @@ class SubjectControllerTest {
                         .param(CODE_PARAM, SUBJECT_CODE)
                         .param(DEPARTMENT_ID_PARAM, DEPARTMENT_ID.toString()))
                 .andExpect(status().isOk())
-                .andExpect(view().name(SubjectController.FORM_VIEW))
-                .andExpect(model().attributeHasFieldErrors(SubjectController.FORM_ATTRIBUTE, "name"))
+                .andExpect(view().name(SubjectController.LIST_VIEW))
+                .andExpect(model().attributeHasFieldErrors(SubjectController.FORM_ATTRIBUTE, NAME_PARAM))
                 .andExpect(content().string(containsString(valueOf(SUBJECT_CODE))));
 
         verify(subjectService, never()).create(any());
@@ -251,7 +273,8 @@ class SubjectControllerTest {
                         .param(CODE_PARAM, "c".repeat(51))
                         .param(DEPARTMENT_ID_PARAM, DEPARTMENT_ID.toString()))
                 .andExpect(status().isOk())
-                .andExpect(model().attributeHasFieldErrors(SubjectController.FORM_ATTRIBUTE, "name", "code"));
+                .andExpect(model().attributeHasFieldErrors(SubjectController.FORM_ATTRIBUTE,
+                        NAME_PARAM, CODE_PARAM));
 
         verify(subjectService, never()).create(any());
 
@@ -311,57 +334,6 @@ class SubjectControllerTest {
 
     }
 
-    // Edit form (US-39)
-
-    @ParameterizedTest
-    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
-    void editForm_shouldShowFormFilledWithSubject_whenUserIsStaffAdminOrOwner(String role) throws Exception {
-
-        when(subjectService.findFormById(SUBJECT_ID)).thenReturn(filledForm());
-        when(departmentService.findAllRows()).thenReturn(List.of(SOFTWARE_ENGINEERING));
-
-        mockMvc.perform(get(EDIT_FORM_URL).with(loggedIn(role)))
-                .andExpect(status().isOk())
-                .andExpect(view().name(SubjectController.FORM_VIEW))
-                .andExpect(model().attribute(SubjectController.SUBJECT_ID_ATTRIBUTE, SUBJECT_ID))
-                .andExpect(model().attribute(SubjectController.DEPARTMENTS_ATTRIBUTE,
-                        List.of(SOFTWARE_ENGINEERING)))
-                .andExpect(content().string(containsString(valueOf(SUBJECT_NAME))))
-                .andExpect(content().string(containsString(valueOf(SUBJECT_CODE))))
-                .andExpect(content().string(containsString(actionOf(UPDATE_URL))));
-
-    }
-
-    @Test
-    void editForm_shouldReturnNotFound_whenSubjectDoesNotExist() throws Exception {
-
-        when(subjectService.findFormById(SUBJECT_ID)).thenThrow(new EntityNotFoundException("no subject"));
-
-        mockMvc.perform(get(EDIT_FORM_URL).with(loggedIn(STAFF)))
-                .andExpect(status().isNotFound());
-
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"TEACHER", "STUDENT"})
-    void editForm_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
-
-        mockMvc.perform(get(EDIT_FORM_URL).with(loggedIn(role)))
-                .andExpect(status().isForbidden());
-
-        verifyNoInteractions(subjectService);
-
-    }
-
-    @Test
-    void editForm_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
-
-        mockMvc.perform(get(EDIT_FORM_URL))
-                .andExpect(status().isFound())
-                .andExpect(redirectedUrl(LOGIN_URL));
-
-    }
-
     // Update (US-39, US-58)
 
     @ParameterizedTest
@@ -386,7 +358,7 @@ class SubjectControllerTest {
     }
 
     @Test
-    void update_shouldShowErrorsNearEveryFieldAndKeepSubjectId_whenAllFieldsAreEmpty() throws Exception {
+    void update_shouldShowListWithOpenEditModalAndErrors_whenAllFieldsAreEmpty() throws Exception {
 
         when(departmentService.findAllRows()).thenReturn(List.of(SOFTWARE_ENGINEERING));
 
@@ -395,9 +367,10 @@ class SubjectControllerTest {
                         .param(CODE_PARAM, "")
                         .param(DEPARTMENT_ID_PARAM, ""))
                 .andExpect(status().isOk())
-                .andExpect(view().name(SubjectController.FORM_VIEW))
+                .andExpect(view().name(SubjectController.LIST_VIEW))
                 .andExpect(model().attributeHasFieldErrors(SubjectController.FORM_ATTRIBUTE,
-                        "name", "code", "departmentId"))
+                        NAME_PARAM, CODE_PARAM, DEPARTMENT_ID_PARAM))
+                .andExpect(model().attribute(SubjectController.OPEN_MODAL_ATTRIBUTE, true))
                 .andExpect(model().attribute(SubjectController.SUBJECT_ID_ATTRIBUTE, SUBJECT_ID))
                 .andExpect(content().string(containsString(actionOf(UPDATE_URL))));
 
@@ -460,32 +433,6 @@ class SubjectControllerTest {
 
     }
 
-    // Edit button in the list
-
-    @ParameterizedTest
-    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
-    void list_shouldShowEditButtonOfEverySubject_whenUserIsStaffAdminOrOwner(String role) throws Exception {
-
-        when(subjectService.findAllRows()).thenReturn(List.of(ACCOUNTING, DATABASES));
-
-        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
-                .andExpect(content().string(containsString("href=\"/subjects/1/edit\"")))
-                .andExpect(content().string(containsString("href=\"/subjects/2/edit\"")));
-
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"TEACHER", "STUDENT"})
-    void list_shouldHideEditButtonsAndActionsColumn_whenUserIsTeacherOrStudent(String role) throws Exception {
-
-        when(subjectService.findAllRows()).thenReturn(List.of(ACCOUNTING, DATABASES));
-
-        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
-                .andExpect(content().string(not(containsString("/edit\""))))
-                .andExpect(content().string(not(containsString("Actions"))));
-
-    }
-
     /** The attribute of an input field in the HTML of the form, to check that the field is filled. */
     private static String valueOf(String fieldValue) {
         return "value=\"" + fieldValue + "\"";
@@ -497,17 +444,6 @@ class SubjectControllerTest {
 
     private static RequestPostProcessor loggedIn(String role) {
         return user(USERNAME).roles(role);
-    }
-
-    private static SubjectForm filledForm() {
-
-        SubjectForm form = new SubjectForm();
-        form.setName(SUBJECT_NAME);
-        form.setCode(SUBJECT_CODE);
-        form.setDepartmentId(DEPARTMENT_ID);
-
-        return form;
-
     }
 
 }
