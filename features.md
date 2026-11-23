@@ -41,12 +41,12 @@ and hiding the buttons in the template.
 
 ## Access by role
 
-| Action | OWNER | ADMIN | STAFF | TEACHER | STUDENT |
-|--------|-------|-------|-------|---------|---------|
-| List   | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Create | ✅ | ✅ | ✅ | ❌ (403) | ❌ (403) |
-| Edit   | ✅ | ✅ | ✅ | ❌ (403) | ❌ (403) |
-| Delete | ✅ | ✅ | ❌ (403) | ❌ (403) | ❌ (403) |
+| Action | OWNER | ADMIN | STAFF    | TEACHER  | STUDENT  |
+|--------|-------|-------|----------|----------|----------|
+| List   | Yes   | Yes   | Yes      | Yes      | Yes      |
+| Create | Yes   | Yes   | Yes      | No (403) | No (403) |
+| Edit   | Yes   | Yes   | Yes      | No (403) | No (403) |
+| Delete | Yes   | Yes   | No (403) | No (403) | No (403) |
 
 OWNER has the same rights as ADMIN (SPEC section 2). An anonymous user is redirected to the login page for every action.
 
