@@ -25,6 +25,7 @@ import static com.university_cms.model.enums.RoleName.STAFF;
 public class SecurityConfig {
 
     /** Expressions for @PreAuthorize; one role each, a method that two roles may call combines them with " or ". */
+    public static final String HAS_ROLE_STAFF = "hasRole('STAFF')";
     public static final String HAS_ROLE_ADMIN = "hasRole('ADMIN')";
     public static final String HAS_ROLE_OWNER = "hasRole('OWNER')";
 

@@ -9,10 +9,15 @@ import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.SubjectMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static com.university_cms.config.SecurityConfig.HAS_ROLE_ADMIN;
+import static com.university_cms.config.SecurityConfig.HAS_ROLE_OWNER;
+import static com.university_cms.config.SecurityConfig.HAS_ROLE_STAFF;
 
 @Service
 @Transactional(readOnly = true)
@@ -49,6 +54,8 @@ public class SubjectService {
                 .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(id)));
     }
 
+    /** STAFF, ADMIN and OWNER create subjects (US-39); the same rule is in SecurityConfig for the URL. */
+    @PreAuthorize(HAS_ROLE_STAFF + " or " + HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public Subject create(SubjectForm form) {
 

@@ -167,6 +167,15 @@ class SecurityConfigTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void subjectsNewForm_shouldBeAvailable_whenUserIsStaffAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(get("/subjects/new").with(user("test").roles(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"TEACHER", "STUDENT"})
     void subjectsOtherPages_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
 

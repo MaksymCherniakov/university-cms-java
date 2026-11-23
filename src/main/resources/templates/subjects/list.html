@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{subjects.title}">Subjects</title>
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{subjects.heading}">Subjects</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{subjects.heading}">Subjects</h1>
+        <!--/* The button is only hidden for the other roles: the server still checks the rights (SecurityConfig). */-->
+        <a class="btn btn-primary" th:href="@{/subjects/new}" th:text="#{subjects.button.create}"
+           sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Create subject</a>
+    </div>
+
+    <!--/* The message after a successful action comes from the controller as a flash attribute (one request only). */-->
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
 
     <p class="text-muted" th:if="${#lists.isEmpty(subjects)}" th:text="#{subjects.empty}">
         There are no subjects yet.
