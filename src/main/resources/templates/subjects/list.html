@@ -30,6 +30,8 @@
                 <th scope="col" th:text="#{subjects.column.code}">Code</th>
                 <th scope="col" th:text="#{subjects.column.name}">Name</th>
                 <th scope="col" th:text="#{subjects.column.department}">Department</th>
+                <th scope="col" th:text="#{subjects.column.actions}"
+                    sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -38,6 +40,10 @@
                 <td th:text="${subject.code}">DB-101</td>
                 <td th:text="${subject.name}">Databases</td>
                 <td th:text="${subject.departmentName}">Software Engineering</td>
+                <td sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">
+                    <a class="btn btn-sm btn-outline-primary" th:href="@{/subjects/{id}/edit(id=${subject.id})}"
+                       th:text="#{subjects.button.edit}">Edit</a>
+                </td>
             </tr>
             </tbody>
         </table>

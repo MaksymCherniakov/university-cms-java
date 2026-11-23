@@ -23,6 +23,9 @@ import static com.university_cms.config.SecurityConfig.HAS_ROLE_STAFF;
 @Transactional(readOnly = true)
 public class SubjectService {
 
+    private static final String CAN_CREATE  = HAS_ROLE_STAFF + " or " + HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER;
+    private static final String CAN_EDIT    = HAS_ROLE_STAFF + " or " + HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER;
+
     private final SubjectRepository     subjectRepository;
     private final DepartmentRepository  departmentRepository;
     private final SubjectMapper         subjectMapper;
@@ -54,8 +57,24 @@ public class SubjectService {
                 .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(id)));
     }
 
-    /** STAFF, ADMIN and OWNER create subjects (US-39); the same rule is in SecurityConfig for the URL. */
-    @PreAuthorize(HAS_ROLE_STAFF + " or " + HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
+    /** The form of an existing subject, to show it for editing. */
+    @PreAuthorize(CAN_EDIT)
+    public SubjectForm findFormById(Long id) {
+        return toForm(findById(id));
+    }
+
+    private static SubjectForm toForm(Subject subject) {
+
+        SubjectForm form = new SubjectForm();
+        form.setName(subject.getName());
+        form.setCode(subject.getCode());
+        form.setDepartmentId(subject.getDepartment().getId());
+
+        return form;
+
+    }
+
+    @PreAuthorize(CAN_CREATE)
     @Transactional
     public Subject create(SubjectForm form) {
 
@@ -65,6 +84,7 @@ public class SubjectService {
 
     }
 
+    @PreAuthorize(CAN_EDIT)
     @Transactional
     public Subject update(Long id, SubjectForm form) {
 

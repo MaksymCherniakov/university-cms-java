@@ -2,14 +2,16 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
-    <title th:text="#{subjects.create.title}">New subject</title>
+    <title th:text="${subjectId == null} ? #{subjects.create.title} : #{subjects.edit.title}">New subject</title>
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{subjects.create.heading}">New subject</h1>
+    <h1 class="mb-4" th:text="${subjectId == null} ? #{subjects.create.heading} : #{subjects.edit.heading}">New subject</h1>
 
-    <!--/* The form is posted with the CSRF token (th:action adds it). The error of a field is shown under the field. */-->
-    <form method="post" novalidate th:action="@{/subjects}" th:object="${subjectForm}" style="max-width: 36rem;">
+    <!--/* One form for create and edit: the edit page has "subjectId" in the model. The form is posted with the CSRF
+            token (th:action adds it). The error of a field is shown under the field. */-->
+    <form method="post" novalidate th:object="${subjectForm}" style="max-width: 36rem;"
+          th:action="${subjectId == null} ? @{/subjects} : @{/subjects/{id}(id=${subjectId})}">
         <div class="mb-3">
             <label class="form-label" for="name" th:text="#{subjects.form.name}">Name</label>
             <input class="form-control" type="text" id="name" th:field="*{name}"

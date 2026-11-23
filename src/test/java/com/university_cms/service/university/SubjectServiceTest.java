@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +38,11 @@ class SubjectServiceTest {
     private static final String SUBJECT_NAME = "Databases";
     private static final String SUBJECT_CODE = "DB-101";
 
+    private static final String DEPARTMENT_NAME          = "Software Engineering";
+    private static final String PREVIOUS_DEPARTMENT_NAME = "Computer Science";
+    private static final String FACULTY_NAME             = "Faculty of IT";
+    private static final String FACULTY_SHORT_NAME       = "FIT";
+
     @Mock
     private SubjectRepository subjectRepository;
 
@@ -53,21 +59,48 @@ class SubjectServiceTest {
     @Test
     void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentName_whenSubjectsExist() {
 
-        Department department = department("Software Engineering");
+        Department department = department(DEPARTMENT_NAME);
 
         Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department);
 
         when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
 
         assertThat(subjectService.findAllRows())
-                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, "Software Engineering"));
+                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_NAME));
+
+    }
+
+    @Test
+    void findFormById_shouldFillFormWithSubjectFields_whenSubjectExists() {
+
+        Department department = department(DEPARTMENT_NAME);
+        ReflectionTestUtils.setField(department, "id", DEPARTMENT_ID);
+
+        when(subjectRepository.findById(SUBJECT_ID))
+                .thenReturn(Optional.of(new Subject(SUBJECT_NAME, SUBJECT_CODE, department)));
+
+        SubjectForm form = subjectService.findFormById(SUBJECT_ID);
+
+        assertThat(form.getName()).isEqualTo(SUBJECT_NAME);
+        assertThat(form.getCode()).isEqualTo(SUBJECT_CODE);
+        assertThat(form.getDepartmentId()).isEqualTo(DEPARTMENT_ID);
+
+    }
+
+    @Test
+    void findFormById_shouldThrowEntityNotFoundException_whenSubjectDoesNotExist() {
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> subjectService.findFormById(SUBJECT_ID))
+                .isInstanceOf(EntityNotFoundException.class);
 
     }
 
     @Test
     void create_shouldSaveSubjectWithDepartment_whenDepartmentExists() {
 
-        Department department = department("Software Engineering");
+        Department department = department(DEPARTMENT_NAME);
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
         when(subjectRepository.save(any(Subject.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -97,9 +130,9 @@ class SubjectServiceTest {
     @Test
     void update_shouldChangeFieldsAndDepartment_whenSubjectAndDepartmentExist() {
 
-        Subject subject = new Subject("Old name", "OLD-1", department("Computer Science"));
+        Subject subject = new Subject("Old name", "OLD-1", department(PREVIOUS_DEPARTMENT_NAME));
 
-        Department currentDepartment = department("Software Engineering");
+        Department currentDepartment = department(DEPARTMENT_NAME);
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(currentDepartment));
@@ -125,7 +158,7 @@ class SubjectServiceTest {
     }
 
     private static Department department(String name) {
-        return new Department(name, new Faculty("Faculty of IT", "FIT"));
+        return new Department(name, new Faculty(FACULTY_NAME, FACULTY_SHORT_NAME));
     }
 
     private static SubjectForm subjectForm() {
