@@ -79,15 +79,18 @@ STAFF is a dean's office employee who makes the schedule:
 - creates, changes and cancels lessons and series of repeated lessons;
 - manages reference data (faculties, departments, subjects, rooms, pairs) and groups; adds students to groups and moves
   them;
+- creates and changes reference data and groups, but does not delete them (only ADMIN and OWNER delete, US-53);
 - does not edit past lessons.
 
 TEACHER is a teacher:
 - sees their own schedule and the schedule of any group, teacher or room;
+- sees the list of subjects (read-only: no create, edit or delete);
 - cancels only their own lessons: one by one or all repeated lessons at once;
 - does not create or change lessons.
 
 STUDENT is a student:
 - sees the schedule of their group (it is set in the filter by default) and the schedule of any group;
+- sees the list of subjects (read-only: no create, edit or delete);
 - does not choose pairs: the schedule is linked to the group;
 - does not create or change lessons.
 
@@ -158,6 +161,10 @@ Lesson      // one lesson
   removed, they are kept for history.
 - Subjects and teachers. There is no link "subject - teacher": STAFF assigns lessons, and any teacher can teach any
   subject. A subject can exist without a teacher (while there are no lessons), and a teacher can exist without lessons.
+  For the same reason there is no link "subject - group". The teacher and the groups are chosen in a lesson (US-22),
+  and "assign or reassign a teacher or groups" means changing the lesson (US-27), not the subject.
+- Subject code. The `code` of a subject is not unique: two subjects may have the same code. Only the name and the code
+  are required, together with the department.
 - Required lesson fields. A lesson always has a subject, a teacher, a room, a pair (`TimeSlot`), a date, a type and at
   least one group. A lesson has exactly one teacher. The link to a series is optional, and `cancelled` is `false` by
   default.
@@ -414,6 +421,19 @@ US-14. Cancelled lesson ⚠️
 - **When** a teacher or a student looks at it,
 - **Then** it is shown with the mark "Cancelled" and is not hidden.
 
+US-57. View the list of subjects ✅
+- **Given** a logged-in user with any role,
+- **When** the user opens the page "Subjects",
+- **Then** the user sees all subjects with code, name and department. The buttons "Create", "Edit" and "Delete" are
+  shown only to the roles that may use them: "Create" and "Edit" to STAFF, ADMIN and OWNER, "Delete" to ADMIN and OWNER.
+  TEACHER and STUDENT see the list only. The rights are also checked on the server: a direct request to create, change
+  or delete a subject without the right gets 403 (US-9).
+
+US-58. Wrong subject data ⚠️
+- **Given** STAFF or ADMIN fills in the form of a subject,
+- **When** the name, the code or the department is empty (or the name or the code is too long),
+- **Then** the system shows an error near the field and does not save the subject.
+
 ### 4.3 STUDENT
 
 US-15. Student schedule ✅
@@ -641,8 +661,9 @@ US-52. Delete a record that is referenced ⚠️
 - **Given** other records refer to a group, subject, room, department or faculty (lessons, students, teachers,
   subjects),
 - **When** ADMIN tries to delete it,
-- **Then** the system refuses and explains that the references must be removed first. A convenient mass re-assigning of
-  links (group changes) will need a separate feature, which does not exist yet.
+- **Then** the system refuses, stays on the list page and shows a message that explains that the references must be
+  removed first (for a subject: the lessons that use it). A convenient mass re-assigning of links (group changes) will
+  need a separate feature, which does not exist yet. Deleting is done with a POST request after a confirmation.
 
 US-53. Delete a record without references ✅
 - **Given** nothing refers to a group, subject, room, department or faculty,
