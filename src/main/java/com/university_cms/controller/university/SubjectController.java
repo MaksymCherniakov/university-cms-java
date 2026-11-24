@@ -74,7 +74,7 @@ public class SubjectController {
 
         subjectService.create(form);
 
-        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, "subjects.created");
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, SubjectMessage.CREATED.getKey());
 
         return REDIRECT_TO_LIST;
 
@@ -91,7 +91,7 @@ public class SubjectController {
 
         subjectService.update(id, form);
 
-        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, "subjects.updated");
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, SubjectMessage.UPDATED.getKey());
 
         return REDIRECT_TO_LIST;
 
@@ -102,10 +102,10 @@ public class SubjectController {
 
         try {
             subjectService.deleteById(id);
-            redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, "subjects.deleted");
+            redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, SubjectMessage.DELETED.getKey());
         } catch (SubjectInUseException exception) {
             // Lessons use the subject (US-52): it stays, and the list page explains why.
-            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, "subjects.delete.inUse");
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, SubjectMessage.IN_USE.getKey());
         }
 
         return REDIRECT_TO_LIST;
