@@ -43,8 +43,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(SecurityConfig.class)
 class SecurityConfigTest {
 
-    /** Pages of reference data, groups, teachers and students: STAFF, ADMIN and OWNER. */
-    private static final String STAFF_PAGES = "/faculties,/departments,/subjects,/groups,/rooms,/time-slots,"
+    /**
+     * Pages of reference data, groups, teachers and students: STAFF, ADMIN and OWNER. The list of subjects is not here:
+     * every logged-in user can read it (US-57).
+     */
+    private static final String STAFF_PAGES = "/faculties,/departments,/groups,/rooms,/time-slots,"
             + "/teachers,/students";
 
     private static final String LOGIN_URL = "/login";
@@ -94,7 +97,7 @@ class SecurityConfigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/css/app.css", "/webjars/bootstrap/css/bootstrap.min.css"})
+    @ValueSource(strings = {"/css/app.css", "/js/subject-modal.js", "/webjars/bootstrap/css/bootstrap.min.css"})
     void staticResources_shouldBeAvailable_whenUserIsAnonymous(String path) throws Exception {
 
         mockMvc.perform(get(path))
@@ -149,6 +152,49 @@ class SecurityConfigTest {
             mockMvc.perform(get(path).with(user("test").roles(role)))
                     .andExpect(status().isForbidden());
         }
+
+    }
+
+    // Subjects: everyone reads the list, only STAFF, ADMIN and OWNER open the other pages (US-57)
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void subjectsList_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        mockMvc.perform(get("/subjects").with(user("test").roles(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void subjectsChanges_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(post("/subjects").with(user("test").roles(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/subjects/1").with(user("test").roles(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    /** Only ADMIN and OWNER delete subjects (US-53); STAFF creates and changes them, but does not delete. */
+    @Test
+    void subjectsDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles("STAFF")).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void subjectsDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/subjects"));
 
     }
 

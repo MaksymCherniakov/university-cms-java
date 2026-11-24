@@ -2,9 +2,11 @@ package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.dto.row.university.SubjectRow;
+import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Subject;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.DepartmentRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.SubjectMapperImpl;
@@ -17,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,11 +40,19 @@ class SubjectServiceTest {
     private static final String SUBJECT_NAME = "Databases";
     private static final String SUBJECT_CODE = "DB-101";
 
+    private static final String DEPARTMENT_NAME          = "Software Engineering";
+    private static final String PREVIOUS_DEPARTMENT_NAME = "Computer Science";
+    private static final String FACULTY_NAME             = "Faculty of IT";
+    private static final String FACULTY_SHORT_NAME       = "FIT";
+
     @Mock
     private SubjectRepository subjectRepository;
 
     @Mock
     private DepartmentRepository departmentRepository;
+
+    @Mock
+    private LessonRepository lessonRepository;
 
     /** The real generated mapper, so the tests check that the form fields really get into the subject. */
     @Spy
@@ -51,23 +62,24 @@ class SubjectServiceTest {
     private SubjectService subjectService;
 
     @Test
-    void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentName_whenSubjectsExist() {
+    void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentIdAndName_whenSubjectsExist() {
 
-        Department department = department("Software Engineering");
+        Department department = department(DEPARTMENT_NAME);
+        ReflectionTestUtils.setField(department, "id", DEPARTMENT_ID);
 
         Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department);
 
         when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
 
         assertThat(subjectService.findAllRows())
-                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, "Software Engineering"));
+                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_ID, DEPARTMENT_NAME));
 
     }
 
     @Test
     void create_shouldSaveSubjectWithDepartment_whenDepartmentExists() {
 
-        Department department = department("Software Engineering");
+        Department department = department(DEPARTMENT_NAME);
 
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(department));
         when(subjectRepository.save(any(Subject.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -97,9 +109,9 @@ class SubjectServiceTest {
     @Test
     void update_shouldChangeFieldsAndDepartment_whenSubjectAndDepartmentExist() {
 
-        Subject subject = new Subject("Old name", "OLD-1", department("Computer Science"));
+        Subject subject = new Subject("Old name", "OLD-1", department(PREVIOUS_DEPARTMENT_NAME));
 
-        Department currentDepartment = department("Software Engineering");
+        Department currentDepartment = department(DEPARTMENT_NAME);
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
         when(departmentRepository.findById(DEPARTMENT_ID)).thenReturn(Optional.of(currentDepartment));
@@ -124,8 +136,49 @@ class SubjectServiceTest {
 
     }
 
+    @Test
+    void deleteById_shouldDeleteSubject_whenNoLessonUsesIt() {
+
+        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department(DEPARTMENT_NAME));
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(lessonRepository.existsBySubjectId(SUBJECT_ID)).thenReturn(false);
+
+        subjectService.deleteById(SUBJECT_ID);
+
+        verify(subjectRepository).delete(subject);
+
+    }
+
+    @Test
+    void deleteById_shouldThrowSubjectInUseExceptionAndDeleteNothing_whenLessonsUseSubject() {
+
+        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department(DEPARTMENT_NAME));
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(lessonRepository.existsBySubjectId(SUBJECT_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> subjectService.deleteById(SUBJECT_ID))
+                .isInstanceOf(SubjectInUseException.class);
+
+        verify(subjectRepository, never()).delete(any());
+
+    }
+
+    @Test
+    void deleteById_shouldThrowEntityNotFoundExceptionAndDeleteNothing_whenSubjectDoesNotExist() {
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> subjectService.deleteById(SUBJECT_ID))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(subjectRepository, never()).delete(any());
+
+    }
+
     private static Department department(String name) {
-        return new Department(name, new Faculty("Faculty of IT", "FIT"));
+        return new Department(name, new Faculty(FACULTY_NAME, FACULTY_SHORT_NAME));
     }
 
     private static SubjectForm subjectForm() {

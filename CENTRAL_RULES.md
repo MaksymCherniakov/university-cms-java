@@ -119,6 +119,10 @@
 ## Do NOT
 - Do not add changes in this file without asking
 - Do not add dependencies without asking
+- Never run git commands that change the repository: `git commit`, `git push`, `git add`, `git reset`, `git merge`,
+  `git rebase`, `git checkout -b`, creating or merging merge requests. The user does all of this themselves. Only edit
+  files and run tests; leave the changes uncommitted so they show up in the IDE. Reading git state (`git status`,
+  `git diff`, `git log`) is allowed
 - Do not change docker-compose.yml unless the task says so
 - Do not change .gitlab-ci.yml
 - Do not change application.yaml

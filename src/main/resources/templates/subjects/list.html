@@ -1,12 +1,27 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{subjects.title}">Subjects</title>
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{subjects.heading}">Subjects</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{subjects.heading}">Subjects</h1>
+        <!--/* The button is only hidden for the other roles: the server still checks the rights (SecurityConfig). */-->
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#subjectModal"
+                th:text="#{subjects.button.create}"
+                sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Subjects</button>
+    </div>
+
+    <!--/* The message after a successful action comes from the controller as a flash attribute (one request only). */-->
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
+    <!--/* The reason why a subject was not deleted (lessons use it), also a flash attribute. */-->
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}"
+         th:text="#{${errorMessageKey}}">The subject cannot be deleted</div>
 
     <p class="text-muted" th:if="${#lists.isEmpty(subjects)}" th:text="#{subjects.empty}">
         There are no subjects yet.
@@ -20,6 +35,8 @@
                 <th scope="col" th:text="#{subjects.column.code}">Code</th>
                 <th scope="col" th:text="#{subjects.column.name}">Name</th>
                 <th scope="col" th:text="#{subjects.column.department}">Department</th>
+                <th scope="col" th:text="#{subjects.column.actions}"
+                    sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -28,10 +45,121 @@
                 <td th:text="${subject.code}">DB-101</td>
                 <td th:text="${subject.name}">Databases</td>
                 <td th:text="${subject.departmentName}">Software Engineering</td>
+                <td sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">
+                    <!--/* Only an icon: the text for screen readers and the tooltip are in aria-label and title.
+                            The data of the subject is for the window: subject-modal.js puts it into the form. */-->
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#subjectModal"
+                            th:attr="title=#{subjects.button.edit}, aria-label=#{subjects.button.edit},
+                                     data-subject-id=${subject.id}, data-subject-name=${subject.name},
+                                     data-subject-code=${subject.code}, data-subject-department-id=${subject.departmentId}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                        </svg>
+                    </button>
+                    <!--/* Delete: only ADMIN and OWNER (US-53, STAFF does not delete). The button opens the window that
+                            asks for the confirmation; the data is for subject-modal.js. */-->
+                    <button class="btn btn-sm btn-outline-danger" type="button"
+                            data-bs-toggle="modal" data-bs-target="#subjectDeleteModal"
+                            sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+                            th:attr="title=#{subjects.button.delete}, aria-label=#{subjects.button.delete},
+                                     data-delete-subject-id=${subject.id}, data-delete-subject-name=${subject.name}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                        </svg>
+                    </button>
+                </td>
             </tr>
             </tbody>
         </table>
     </div>
+
+    <!--/* One modal window for creating and editing (only for the roles that may change subjects). The server fills
+            it after a failed save: "subjectId" is set for editing, "openModal" opens the window again, so the errors
+            are visible near the fields. Otherwise subject-modal.js sets the title, the address and the values when
+            the window is opened from a button. The form is posted with the CSRF token (th:action adds it). */-->
+    <div class="modal fade" id="subjectModal" tabindex="-1" aria-labelledby="subjectModalTitle" aria-hidden="true"
+         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
+         th:attr="data-open=${openModal},
+                  data-subjects-url=@{/subjects},
+                  data-create-title=#{subjects.create.heading},
+                  data-edit-title=#{subjects.edit.heading}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" novalidate th:object="${subjectForm}"
+                  th:action="${subjectId == null} ? @{/subjects} : @{/subjects/{id}(id=${subjectId})}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="subjectModalTitle"
+                        th:text="${subjectId == null} ? #{subjects.create.heading} : #{subjects.edit.heading}">New subject</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="name" th:text="#{subjects.form.name}">Name</label>
+                        <input class="form-control" type="text" id="name" th:field="*{name}"
+                               th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{name}">Name error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="code" th:text="#{subjects.form.code}">Code</label>
+                        <input class="form-control" type="text" id="code" th:field="*{code}"
+                               th:classappend="${#fields.hasErrors('code')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{code}">Code error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="departmentId" th:text="#{subjects.form.department}">Department</label>
+                        <select class="form-select" id="departmentId" th:field="*{departmentId}"
+                                th:classappend="${#fields.hasErrors('departmentId')} ? 'is-invalid'">
+                            <option value="" th:text="#{subjects.form.department.choose}">Choose a department</option>
+                            <option th:each="department : ${departments}" th:value="${department.id}"
+                                    th:text="${department.facultyName + ' - ' + department.name}">Faculty - Department</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{departmentId}">Department error</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--/* The window that asks for the confirmation of deleting (only ADMIN and OWNER). The form posts to
+            /subjects/{id}/delete (HTML has no DELETE) with the CSRF token; subject-modal.js sets the address and the
+            name of the subject when the window is opened. */-->
+    <div class="modal fade" id="subjectDeleteModal" tabindex="-1" aria-labelledby="subjectDeleteModalTitle"
+         aria-hidden="true" sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+         th:attr="data-subjects-url=@{/subjects}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" th:action="@{/subjects}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="subjectDeleteModalTitle"
+                        th:text="#{subjects.delete.heading}">Delete subject</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <span th:text="#{subjects.delete.confirm}">Are you sure you want to delete the subject</span>
+                    <strong id="subjectDeleteName"></strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-danger" th:text="#{subjects.button.delete}">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--/* "defer": the script runs after the page is read, when Bootstrap (at the end of the layout) is loaded too. */-->
+    <script defer th:src="@{/js/subject-modal.js}" sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
 </main>
 </body>
 </html>
