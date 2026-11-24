@@ -5,6 +5,7 @@ import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
@@ -68,6 +69,9 @@ class GroupServiceSecurityTest {
 
     @MockitoBean
     private GroupMapper groupMapper;
+
+    @MockitoBean
+    private LessonRepository lessonRepository;
 
     @Autowired
     private GroupService groupService;
@@ -268,6 +272,42 @@ class GroupServiceSecurityTest {
         loginWithRole(role);
 
         assertThatCode(() -> groupService.findStudentCandidates(groupId)).doesNotThrowAnyException();
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void deleteById_shouldThrowAccessDeniedExceptionAndDeleteNothing_whenUserIsNotAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> groupService.deleteById(groupId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository, studentRepository, lessonRepository);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void deleteById_shouldThrowAccessDeniedExceptionAndDeleteNothing_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> groupService.deleteById(groupId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository, studentRepository, lessonRepository);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void deleteById_shouldBeAllowed_whenUserIsAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+
+        assertThatCode(() -> groupService.deleteById(groupId)).doesNotThrowAnyException();
 
     }
 

@@ -5,6 +5,8 @@ import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.exception.university.GroupHasLessonsException;
+import com.university_cms.exception.university.GroupHasStudentsException;
 import com.university_cms.exception.university.GroupNameTakenException;
 import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.model.university.Department;
@@ -13,6 +15,7 @@ import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
 import com.university_cms.model.university.Subject;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
@@ -72,6 +75,9 @@ class GroupServiceTest {
 
     @Mock
     private SubjectRepository subjectRepository;
+
+    @Mock
+    private LessonRepository lessonRepository;
 
     @Spy
     private GroupMapper groupMapper = new GroupMapperImpl();
@@ -400,6 +406,76 @@ class GroupServiceTest {
 
         assertThatThrownBy(() -> groupService.removeStudent(groupId, studentId))
                 .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void deleteById_shouldDeleteGroup_whenGroupHasNoLessonsAndNoStudents() {
+
+        when(groupRepository.findById(group107.getId())).thenReturn(Optional.of(group107));
+
+        groupService.deleteById(group107.getId());
+
+        verify(groupRepository).delete(group107);
+
+    }
+
+    @Test
+    void deleteById_shouldThrowGroupHasLessonsExceptionAndDeleteNothing_whenGroupHasLessons() {
+
+        Long groupId = group107.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(lessonRepository.existsByGroupId(groupId)).thenReturn(true);
+
+        assertThatThrownBy(() -> groupService.deleteById(groupId))
+                .isInstanceOf(GroupHasLessonsException.class);
+
+        verify(groupRepository, never()).delete(any());
+
+    }
+
+    @Test
+    void deleteById_shouldThrowGroupHasStudentsExceptionAndDeleteNothing_whenGroupHasStudents() {
+
+        Long groupId = group107.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(studentRepository.existsByGroupId(groupId)).thenReturn(true);
+
+        assertThatThrownBy(() -> groupService.deleteById(groupId))
+                .isInstanceOf(GroupHasStudentsException.class);
+
+        verify(groupRepository, never()).delete(any());
+
+    }
+
+    @Test
+    void deleteById_shouldThrowGroupHasLessonsException_whenGroupHasLessonsAndStudents() {
+
+        Long groupId = group107.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(lessonRepository.existsByGroupId(groupId)).thenReturn(true);
+
+        assertThatThrownBy(() -> groupService.deleteById(groupId))
+                .isInstanceOf(GroupHasLessonsException.class);
+
+        verify(studentRepository, never()).existsByGroupId(any());
+
+    }
+
+    @Test
+    void deleteById_shouldThrowEntityNotFoundExceptionAndCheckNothing_whenGroupDoesNotExist() {
+
+        Long groupId = group107.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> groupService.deleteById(groupId))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(groupRepository, never()).delete(any());
 
     }
 

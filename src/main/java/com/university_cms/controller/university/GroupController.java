@@ -2,6 +2,8 @@ package com.university_cms.controller.university;
 
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.form.university.GroupStudentForm;
+import com.university_cms.exception.university.GroupHasLessonsException;
+import com.university_cms.exception.university.GroupHasStudentsException;
 import com.university_cms.exception.university.GroupNameTakenException;
 import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.model.enums.RoleName;
@@ -50,6 +52,7 @@ public class GroupController {
     public static final String FACULTIES_ATTRIBUTE  = "faculties";
     public static final String OPEN_MODAL_ATTRIBUTE = "openModal";
     public static final String SUCCESS_ATTRIBUTE    = "successMessageKey";
+    public static final String ERROR_ATTRIBUTE      = "errorMessageKey";
 
     public static final String STUDENT_FORM_ATTRIBUTE       = "groupStudentForm";
     public static final String STUDENT_CANDIDATES_ATTRIBUTE = "studentCandidates";
@@ -92,6 +95,22 @@ public class GroupController {
         model.addAttribute(STUDENT_FORM_ATTRIBUTE, new GroupStudentForm());
 
         return detailsView(id, model, authentication);
+
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+
+        try {
+            groupService.deleteById(id);
+            redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, GroupMessage.DELETED.getKey());
+        } catch (GroupHasLessonsException _) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, GroupMessage.HAS_LESSONS.getKey());
+        } catch (GroupHasStudentsException _) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, GroupMessage.HAS_STUDENTS.getKey());
+        }
+
+        return REDIRECT_TO_LIST;
 
     }
 

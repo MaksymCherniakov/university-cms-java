@@ -47,4 +47,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @EntityGraph(attributePaths = {"user", "group"})
     Optional<Student> findWithUserAndGroupById(Long id);
 
+    boolean existsByGroupId(Long groupId);
+
 }

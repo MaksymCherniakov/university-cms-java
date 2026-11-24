@@ -7,6 +7,8 @@ import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.exception.university.GroupHasLessonsException;
+import com.university_cms.exception.university.GroupHasStudentsException;
 import com.university_cms.exception.university.GroupNameTakenException;
 import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.service.university.FacultyService;
@@ -53,6 +55,7 @@ class GroupControllerTest {
 
     private static final String USERNAME = "test";
     private static final String STAFF    = "STAFF";
+    private static final String ADMIN    = "ADMIN";
     private static final String STUDENT  = "STUDENT";
 
     private static final String NAME_PARAM       = "name";
@@ -66,6 +69,10 @@ class GroupControllerTest {
     /** The window with the form and its script, which only the roles that may create groups have in the page. */
     private static final String MODAL        = "id=\"groupModal\"";
     private static final String MODAL_SCRIPT = "group-modal.js";
+
+    /** The button that opens the window of deleting, and the window itself: only ADMIN and OWNER have them. */
+    private static final String DELETE_BUTTON = "data-delete-group-id=";
+    private static final String DELETE_MODAL  = "id=\"groupDeleteModal\"";
 
     private static final GroupRow FIT_107 =
             new GroupRow(1L, 10L, "FIT", "107", "Faculty of Information Technology", 25L);
@@ -470,7 +477,152 @@ class GroupControllerTest {
 
     }
 
-    // Students of a group
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN"})
+    void delete_shouldDeleteGroupAndRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(deleteUrl(FIT_107)).with(csrf()).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(GroupController.SUCCESS_ATTRIBUTE, GroupMessage.DELETED.getKey()));
+
+        verify(groupService).deleteById(FIT_107.id());
+
+    }
+
+    @Test
+    void delete_shouldStayOnListWithMessage_whenGroupHasStudents() throws Exception {
+
+        doThrow(new GroupHasStudentsException(FIT_107.id())).when(groupService).deleteById(FIT_107.id());
+
+        mockMvc.perform(post(deleteUrl(FIT_107)).with(csrf()).with(loggedIn(ADMIN)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(GroupController.ERROR_ATTRIBUTE, GroupMessage.HAS_STUDENTS.getKey()))
+                .andExpect(flash().attributeCount(1));
+
+    }
+
+    @Test
+    void delete_shouldStayOnListWithMessage_whenGroupHasLessons() throws Exception {
+
+        doThrow(new GroupHasLessonsException(FIT_107.id())).when(groupService).deleteById(FIT_107.id());
+
+        mockMvc.perform(post(deleteUrl(FIT_107)).with(csrf()).with(loggedIn(ADMIN)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(GroupController.ERROR_ATTRIBUTE, GroupMessage.HAS_LESSONS.getKey()))
+                .andExpect(flash().attributeCount(1));
+
+    }
+
+    @Test
+    void list_shouldShowReasonOfNotDeleting_whenFlashHasErrorMessage() throws Exception {
+
+        when(groupService.findAllRows()).thenReturn(List.of(FIT_107));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(ADMIN))
+                        .flashAttr(GroupController.ERROR_ATTRIBUTE, GroupMessage.HAS_STUDENTS.getKey()))
+                .andExpect(content().string(containsString("it still has students")));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(ADMIN))
+                        .flashAttr(GroupController.ERROR_ATTRIBUTE, GroupMessage.HAS_LESSONS.getKey()))
+                .andExpect(content().string(containsString("it has lessons")));
+
+    }
+
+    @Test
+    void delete_shouldReturnNotFound_whenGroupDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("Group %d not found".formatted(FIT_107.id())))
+                .when(groupService).deleteById(FIT_107.id());
+
+        mockMvc.perform(post(deleteUrl(FIT_107)).with(csrf()).with(loggedIn(ADMIN)))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void delete_shouldReturnForbiddenAndDeleteNothing_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(deleteUrl(FIT_107)).with(csrf()).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void delete_shouldReturnForbiddenAndDeleteNothing_whenCsrfTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post(deleteUrl(FIT_107)).with(loggedIn(ADMIN)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void delete_shouldRedirectToLoginAndDeleteNothing_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(post(deleteUrl(FIT_107)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void delete_shouldNotDeleteWithGetRequest_whenUserIsAdmin() throws Exception {
+
+        mockMvc.perform(get(deleteUrl(FIT_107)).with(loggedIn(ADMIN)))
+                .andExpect(status().is4xxClientError());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN"})
+    void list_shouldShowDeleteIconButtonWithTooltipAndConfirmationWindow_whenUserIsAdminOrOwner(String role)
+            throws Exception {
+
+        when(groupService.findAllRows()).thenReturn(List.of(ECO_201, FIT_107));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(containsString(DELETE_BUTTON + "\"" + FIT_107.id() + "\"")))
+                .andExpect(content().string(containsString(DELETE_BUTTON + "\"" + ECO_201.id() + "\"")))
+                .andExpect(content().string(containsString("data-delete-group-name=\"" + displayName(FIT_107) + "\"")))
+                .andExpect(content().string(containsString("title=\"Delete\"")))
+                .andExpect(content().string(containsString(DELETE_MODAL)));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void list_shouldHideDeleteButtonAndConfirmationWindow_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        when(groupService.findAllRows()).thenReturn(List.of(FIT_107));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(DELETE_BUTTON))))
+                .andExpect(content().string(not(containsString(DELETE_MODAL))));
+
+    }
+
+    @Test
+    void list_shouldShowEditButtonButNoDeleteButton_whenUserIsStaff() throws Exception {
+
+        when(groupService.findAllRows()).thenReturn(List.of(FIT_107));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(STAFF)))
+                .andExpect(content().string(containsString("data-group-id=")))
+                .andExpect(content().string(not(containsString(DELETE_BUTTON))));
+
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
@@ -669,8 +821,6 @@ class GroupControllerTest {
 
     }
 
-    // Group page
-
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
     void details_shouldReturnDetailsViewWithGroup_whenUserHasAnyRole(String role) throws Exception {
@@ -684,7 +834,6 @@ class GroupControllerTest {
 
     }
 
-    /** Deactivated students stay in the group and are marked; the subjects come from the lessons of the group. */
     @Test
     void details_shouldShowStudentsWithStatusAndSubjects_whenGroupHasStudentsAndLessons() throws Exception {
 
@@ -741,14 +890,12 @@ class GroupControllerTest {
         return user(USERNAME).roles(role);
     }
 
-    /** The request of the form of a new group with the CSRF token, like the browser sends it. */
     private static MockHttpServletRequestBuilder createRequest(GroupForm form) {
         return post(LIST_URL).with(csrf())
                 .param(NAME_PARAM, form.getName())
                 .param(FACULTY_ID_PARAM, form.getFacultyId().toString());
     }
 
-    /** The request of the form of an existing group: it is posted to the address of the group. */
     private static MockHttpServletRequestBuilder updateRequest(GroupRow group, GroupForm form) {
         return post(detailsUrl(group)).with(csrf())
                 .param(NAME_PARAM, form.getName())
@@ -765,10 +912,13 @@ class GroupControllerTest {
 
     }
 
-    /** The request of the form "add a student" of a group, like the browser sends it, with the CSRF token. */
     private static MockHttpServletRequestBuilder addStudentRequest(GroupRow group, StudentRow student) {
         return post(detailsUrl(group) + STUDENTS_PATH).with(csrf())
                 .param(STUDENT_ID_PARAM, student.id().toString());
+    }
+
+    private static String deleteUrl(GroupRow group) {
+        return detailsUrl(group) + "/delete";
     }
 
     private static String removeUrl(GroupRow group, StudentRow student) {
@@ -779,10 +929,6 @@ class GroupControllerTest {
         return LIST_URL + "/" + group.id();
     }
 
-    /**
-     * The group as the pages show it: "short faculty name-group name". Built here by hand, not with
-     * GroupRow.displayName(), so the test does not check the code with the same code.
-     */
     private static String displayName(GroupRow group) {
         return group.facultyShortName() + "-" + group.name();
     }
@@ -792,7 +938,6 @@ class GroupControllerTest {
                 subjects);
     }
 
-    /** The name of a student as the group page shows it: last name, then first name. */
     private static String fullName(StudentRow student) {
         return student.lastName() + " " + student.firstName();
     }

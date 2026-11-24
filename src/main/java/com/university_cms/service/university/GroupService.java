@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.config.security.CanCreateGroup;
+import com.university_cms.config.security.CanDeleteGroup;
 import com.university_cms.config.security.CanManageGroupStudents;
 import com.university_cms.config.security.CanUpdateGroup;
 import com.university_cms.dto.form.university.GroupForm;
@@ -8,11 +9,14 @@ import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.exception.university.GroupHasLessonsException;
+import com.university_cms.exception.university.GroupHasStudentsException;
 import com.university_cms.exception.university.GroupNameTakenException;
 import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
@@ -33,15 +37,17 @@ public class GroupService {
     private final FacultyRepository facultyRepository;
     private final StudentRepository studentRepository;
     private final SubjectRepository subjectRepository;
+    private final LessonRepository  lessonRepository;
     private final GroupMapper       groupMapper;
 
     public GroupService(GroupRepository groupRepository, FacultyRepository facultyRepository,
                         StudentRepository studentRepository, SubjectRepository subjectRepository,
-                        GroupMapper groupMapper) {
+                        LessonRepository lessonRepository, GroupMapper groupMapper) {
         this.groupRepository    = groupRepository;
         this.facultyRepository  = facultyRepository;
         this.studentRepository  = studentRepository;
         this.subjectRepository  = subjectRepository;
+        this.lessonRepository   = lessonRepository;
         this.groupMapper        = groupMapper;
     }
 
@@ -67,10 +73,6 @@ public class GroupService {
 
     }
 
-    /**
-     * The group page: three queries, whatever the number of students and lessons (the group with its faculty, the
-     * students with their users, the subjects with their departments).
-     */
     public GroupDetails findDetails(Long id) {
 
         Group group = groupRepository.findWithFacultyById(id)
@@ -112,11 +114,6 @@ public class GroupService {
 
     }
 
-    /**
-     * Changes the name and the faculty of a group (the correction of a mistake). The students and the lessons stay
-     * with the group. Fails with GroupNameTakenException if another group of the faculty has this name; the group
-     * itself does not count, so saving the form without changes is allowed.
-     */
     @CanUpdateGroup
     @Transactional
     public Group update(Long id, GroupForm form) {
@@ -181,9 +178,22 @@ public class GroupService {
                 .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(facultyId)));
     }
 
+    @CanDeleteGroup
     @Transactional
     public void deleteById(Long id) {
-        groupRepository.deleteById(id);
+
+        Group group = findById(id);
+
+        if (lessonRepository.existsByGroupId(id)) {
+            throw new GroupHasLessonsException(id);
+        }
+
+        if (studentRepository.existsByGroupId(id)) {
+            throw new GroupHasStudentsException(id);
+        }
+
+        groupRepository.delete(group);
+
     }
 
 }

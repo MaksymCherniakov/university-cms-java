@@ -4,6 +4,7 @@ import com.university_cms.model.schedule.Lesson;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -17,5 +18,13 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     List<Lesson> findAll(Sort sort);
 
     boolean existsBySubjectId(Long subjectId);
+
+    @Query("""
+            SELECT COUNT(lesson) > 0
+            FROM Lesson lesson
+                JOIN lesson.groups lessonGroup
+            WHERE lessonGroup.id = :groupId
+            """)
+    boolean existsByGroupId(Long groupId);
 
 }

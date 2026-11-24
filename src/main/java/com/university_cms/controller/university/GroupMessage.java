@@ -8,6 +8,9 @@ public enum GroupMessage {
 
     CREATED("groups.created"),
     UPDATED("groups.updated"),
+    DELETED("groups.deleted"),
+    HAS_STUDENTS("groups.delete.hasStudents"),
+    HAS_LESSONS("groups.delete.hasLessons"),
     STUDENT_ADDED("groups.students.added"),
     STUDENT_REMOVED("groups.students.removed");
 

@@ -172,6 +172,16 @@ class StudentRepositoryTest {
     }
 
     @Test
+    void existsByGroupId_shouldReturnTrue_whenGroupHasStudents() {
+        assertThat(studentRepository.existsByGroupId(group107.getId())).isTrue();
+    }
+
+    @Test
+    void existsByGroupId_shouldReturnFalse_whenGroupHasNoStudents() {
+        assertThat(studentRepository.existsByGroupId(group307.getId())).isFalse();
+    }
+
+    @Test
     void findWithUserAndGroupById_shouldReturnStudentWithoutGroup_whenStudentHasNoGroup() {
 
         assertThat(studentRepository.findWithUserAndGroupById(melnykMaria.getId()))

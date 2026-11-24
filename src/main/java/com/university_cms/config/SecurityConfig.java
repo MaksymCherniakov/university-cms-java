@@ -32,6 +32,7 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login"};
     private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*"};
+    private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete"};
     private static final String[] STAFF_PATHS     = {"/faculties/**", "/departments/**", "/subjects/**",
             "/groups/**", "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**"};
 
@@ -68,8 +69,8 @@ public class SecurityConfig {
                 .requestMatchers("/admin/**").hasAnyRole(ADMIN.name(), OWNER.name())
                 // Pages that every logged-in user reads
                 .requestMatchers(HttpMethod.GET, READ_ONLY_PAGES).authenticated()
-                // Deleting reference data: not STAFF
-                .requestMatchers(HttpMethod.POST, "/subjects/*/delete").hasAnyRole(ADMIN.name(), OWNER.name())
+                // Deleting subjects and groups: not STAFF
+                .requestMatchers(HttpMethod.POST, DELETE_PATHS).hasAnyRole(ADMIN.name(), OWNER.name())
                 // All other pages of reference data, groups and people
                 .requestMatchers(STAFF_PATHS).hasAnyRole(STAFF.name(), ADMIN.name(), OWNER.name())
                 // Home page and schedule

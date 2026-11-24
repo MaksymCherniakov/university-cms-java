@@ -74,6 +74,7 @@ class SecurityConfigTest {
 
     private static final String GROUPS_URL = "/groups";
     private static final String GROUP_URL  = GROUPS_URL + "/" + FIT_107.id();
+    private static final String GROUP_DELETE_URL = GROUP_URL + "/delete";
 
     @Autowired
     private MockMvc mockMvc;
@@ -251,6 +252,26 @@ class SecurityConfigTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(GROUP_URL + "/students/1/remove").with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @Test
+    void groupsDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(RoleName.STAFF.name())).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void groupsDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(GROUPS_URL));
 
     }
 
