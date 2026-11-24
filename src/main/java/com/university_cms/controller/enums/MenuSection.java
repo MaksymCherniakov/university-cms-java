@@ -24,7 +24,7 @@ public enum MenuSection {
     DEPARTMENTS("/departments", "menu.departments", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
     SUBJECTS("/subjects", "menu.subjects", MenuGroup.REFERENCE_DATA, RoleName.STAFF, RoleName.TEACHER,
             RoleName.STUDENT),
-    GROUPS("/groups", "menu.groups", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
+    GROUPS("/groups", "menu.groups", MenuGroup.REFERENCE_DATA, RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
     ROOMS("/rooms", "menu.rooms", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
     TIME_SLOTS("/time-slots", "menu.timeSlots", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
     TEACHERS("/teachers", "menu.teachers", MenuGroup.PEOPLE, RoleName.STAFF),

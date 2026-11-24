@@ -63,12 +63,13 @@ class MenuSectionTest {
     }
 
     @Test
-    void byGroup_shouldShowOnlySubjectsOfReferenceData_whenUserIsTeacherOrStudent() {
+    void byGroup_shouldShowOnlySubjectsAndGroupsOfReferenceData_whenUserIsTeacherOrStudent() {
 
         for (RoleName role : EnumSet.of(RoleName.TEACHER, RoleName.STUDENT)) {
             Map<MenuGroup, List<MenuSection>> menuGroups = MenuSection.byGroup(EnumSet.of(role));
 
-            assertThat(menuGroups.get(MenuGroup.REFERENCE_DATA)).containsExactly(MenuSection.SUBJECTS);
+            assertThat(menuGroups.get(MenuGroup.REFERENCE_DATA))
+                    .containsExactly(MenuSection.SUBJECTS, MenuSection.GROUPS);
         }
 
     }

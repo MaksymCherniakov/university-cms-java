@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -29,45 +30,50 @@ public class SecurityConfig {
     public static final String HAS_ROLE_ADMIN = "hasRole('ADMIN')";
     public static final String HAS_ROLE_OWNER = "hasRole('OWNER')";
 
+    private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login"};
+    private static final String[] READ_ONLY_LISTS = {"/subjects", "/groups"};
+    private static final String[] STAFF_PATHS     = {"/faculties/**", "/departments/**", "/subjects/**",
+            "/groups/**", "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**"};
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    /**
-     * Rules are checked from top to bottom and the first match wins, so the specific rules go first and
-     * anyRequest() goes last. Every rule is a point of SPEC section 2 (Roles):
-     * <ul>
-     *   <li>public: only the static resources and the login page; an anonymous user sees nothing else (US-5);</li>
-     *   <li>/admin/**: ADMIN and OWNER (manage users and roles);</li>
-     *   <li>the list of subjects (GET /subjects): any logged-in user, it is read-only (US-57); the rule must be above
-     *   the rule of /subjects/**, which keeps the changes of subjects for STAFF, ADMIN and OWNER;</li>
-     *   <li>deleting a subject (POST /subjects/{id}/delete): only ADMIN and OWNER, not STAFF (US-53); this rule is also
-     *   above the rule of /subjects/**;</li>
-     *   <li>reference data, groups, teachers and students: STAFF, ADMIN and OWNER;</li>
-     *   <li>everything else (home page, schedule): any logged-in user.</li>
-     * </ul>
-     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
 
         return http
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/css/**", "/js/**", "/webjars/**", "/login").permitAll()
-                        .requestMatchers("/admin/**").hasAnyRole(ADMIN.name(), OWNER.name())
-                        .requestMatchers(HttpMethod.GET, "/subjects").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/subjects/*/delete")
-                        .hasAnyRole(ADMIN.name(), OWNER.name())
-                        .requestMatchers("/faculties/**", "/departments/**", "/subjects/**", "/groups/**",
-                                "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**")
-                        .hasAnyRole(STAFF.name(), ADMIN.name(), OWNER.name())
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(SecurityConfig::accessRules)
                 .formLogin(form -> form
                         .loginPage("/login")
                         .permitAll())
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout"))
                 .build();
+
+    }
+
+    /**
+     * Rules are checked from top to bottom and the first match wins: specific rules first, anyRequest() last.
+     * Every rule is a point of SPEC section 2 (Roles).
+     */
+    private static void accessRules(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rules) {
+
+        rules
+                // Anonymous user sees only the login page
+                .requestMatchers(PUBLIC_PATHS).permitAll()
+                // Users and roles
+                .requestMatchers("/admin/**").hasAnyRole(ADMIN.name(), OWNER.name())
+                // Lists that every logged-in user reads
+                .requestMatchers(HttpMethod.GET, READ_ONLY_LISTS).authenticated()
+                // Deleting reference data: not STAFF
+                .requestMatchers(HttpMethod.POST, "/subjects/*/delete").hasAnyRole(ADMIN.name(), OWNER.name())
+                // All other pages of reference data, groups and people
+                .requestMatchers(STAFF_PATHS).hasAnyRole(STAFF.name(), ADMIN.name(), OWNER.name())
+                // Home page and schedule
+                .anyRequest().authenticated();
 
     }
 

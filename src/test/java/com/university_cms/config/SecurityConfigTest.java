@@ -44,11 +44,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityConfigTest {
 
     /**
-     * Pages of reference data, groups, teachers and students: STAFF, ADMIN and OWNER. The list of subjects is not here:
-     * every logged-in user can read it (US-57).
+     * Pages of reference data, teachers and students: STAFF, ADMIN and OWNER. The lists of subjects and groups are not
+     * here: every logged-in user can read them (US-57, US-59).
      */
-    private static final String STAFF_PAGES = "/faculties,/departments,/groups,/rooms,/time-slots,"
-            + "/teachers,/students";
+    private static final String STAFF_PAGES = "/faculties,/departments,/rooms,/time-slots,/teachers,/students";
 
     private static final String LOGIN_URL = "/login";
 
@@ -195,6 +194,26 @@ class SecurityConfigTest {
         mockMvc.perform(post("/subjects/1/delete").with(user("test").roles(role)).with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/subjects"));
+
+    }
+
+    // Groups: everyone reads the list, only STAFF, ADMIN and OWNER change groups (US-59)
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void groupsList_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        mockMvc.perform(get("/groups").with(user("test").roles(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void groupsChanges_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(post("/groups").with(user("test").roles(role)).with(csrf()))
+                .andExpect(status().isForbidden());
 
     }
 

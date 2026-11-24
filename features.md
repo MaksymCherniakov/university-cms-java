@@ -176,8 +176,8 @@ and hiding the buttons, forms and windows in the templates (`sec:authorize`).
 ## Steps
 
 - [x] 1. features.md and the SPEC update
-- [ ] 2. List: access for every logged-in user, links to the group page, controller tests
-- [ ] 3. Group page: students and subjects (one query each), 404, tests
+- [x] 2. List: access for every logged-in user, the menu item for every role, controller tests
+- [ ] 3. Group page: students and subjects (one query each), links from the list, 404, tests
 - [ ] 4. Create: modal window, validation, duplicate in a faculty, `@PreAuthorize`, tests
 - [ ] 5. Edit: the same modal window, tests
 - [ ] 6. Add and remove students on the group page, tests
