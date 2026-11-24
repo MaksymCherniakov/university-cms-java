@@ -12,6 +12,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 
 import java.util.HashSet;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,6 +39,7 @@ class StudentRepositoryTest {
     private final Student bondarIryna     = student("Iryna", "Bondar");
     private final Student kovalenkoPetro  = student("Petro", "Kovalenko");
     private final Student melnykMaria     = student("Maria", "Melnyk");
+    private final Student savchenkoTaras  = student("Taras", "Savchenko");
 
     @Autowired
     private StudentRepository studentRepository;
@@ -50,7 +52,11 @@ class StudentRepositoryTest {
 
         persistAll(faculty, group107, group207, group307);
 
-        for (Student student : new Student[]{shevchenkoOlena, bondarAndrii, bondarIryna, kovalenkoPetro, melnykMaria}) {
+        savchenkoTaras.getUser().setActive(false);
+
+        Student[] students = {shevchenkoOlena, bondarAndrii, bondarIryna, kovalenkoPetro, melnykMaria, savchenkoTaras};
+
+        for (Student student : students) {
             persistAll(student.getUser(), student);
         }
 
@@ -106,7 +112,73 @@ class StudentRepositoryTest {
 
     }
 
-    /** A student without a group. The email is built from the name, so every student has a different one. */
+    @Test
+    void findAllActiveNotInGroup_shouldReturnStudentsOfOtherGroupsAndWithoutGroupButNotOfThisGroup_whenGroupHasStudents() {
+
+        List<Student> candidates = studentRepository.findAllActiveNotInGroup(group107.getId());
+
+        assertThat(candidates).containsSubsequence(kovalenkoPetro, melnykMaria)
+            .doesNotContain(shevchenkoOlena, bondarAndrii, bondarIryna);
+
+    }
+
+    @Test
+    void findAllActiveNotInGroup_shouldReturnEveryActiveStudentSortedByName_whenGroupHasNoStudents() {
+
+        assertThat(studentRepository.findAllActiveNotInGroup(group307.getId()))
+                .containsSubsequence(bondarAndrii, bondarIryna, kovalenkoPetro, melnykMaria, shevchenkoOlena);
+
+    }
+
+    @Test
+    void findAllActiveNotInGroup_shouldNotReturnDeactivatedStudent_whenStudentHasNoGroup() {
+
+        assertThat(studentRepository.findAllActiveNotInGroup(group107.getId()))
+                .doesNotContain(savchenkoTaras);
+
+    }
+
+    @Test
+    void findAllActiveNotInGroup_shouldLoadUserGroupAndFacultyTogetherWithStudent_whenStudentIsInAnotherGroup() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Student foundStudent = studentRepository.findAllActiveNotInGroup(group107.getId()).stream()
+                .filter(candidate -> candidate.equals(kovalenkoPetro))
+                .findFirst()
+                .orElseThrow();
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "user")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "group")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent.getGroup(), "faculty")).isTrue();
+
+    }
+
+    @Test
+    void findWithUserAndGroupById_shouldLoadUserAndGroupTogetherWithStudent_whenStudentIsInGroup() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Student foundStudent = studentRepository.findWithUserAndGroupById(shevchenkoOlena.getId()).orElseThrow();
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "user")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "group")).isTrue();
+        assertThat(foundStudent.getGroup()).isEqualTo(group107);
+
+    }
+
+    @Test
+    void findWithUserAndGroupById_shouldReturnStudentWithoutGroup_whenStudentHasNoGroup() {
+
+        assertThat(studentRepository.findWithUserAndGroupById(melnykMaria.getId()))
+                .hasValueSatisfying(student -> assertThat(student.getGroup()).isNull());
+
+    }
+
     private static Student student(String firstName, String lastName) {
 
         String email = (firstName + "." + lastName + "@test.example").toLowerCase();

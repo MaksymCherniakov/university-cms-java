@@ -6,6 +6,7 @@ import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
 import com.university_cms.exception.university.GroupNameTakenException;
+import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
@@ -85,6 +86,8 @@ class GroupServiceTest {
         ReflectionTestUtils.setField(otherFaculty, "id", 2L);
         ReflectionTestUtils.setField(group107, "id", 7L);
         ReflectionTestUtils.setField(group207, "id", 8L);
+        ReflectionTestUtils.setField(petrenkoIvan, "id", 10L);
+        ReflectionTestUtils.setField(shevchenkoOlena, "id", 11L);
 
     }
 
@@ -230,6 +233,173 @@ class GroupServiceTest {
                 .isInstanceOf(EntityNotFoundException.class);
 
         assertThat(group107.getFaculty()).isSameAs(faculty);
+
+    }
+
+    @Test
+    void findStudentCandidates_shouldReturnRowsWithGroupOfStudent_whenStudentsAreInOtherGroupsOrWithoutGroup() {
+
+        group207.addStudent(petrenkoIvan);
+
+        when(studentRepository.findAllActiveNotInGroup(group107.getId()))
+                .thenReturn(List.of(petrenkoIvan, shevchenkoOlena));
+
+        assertThat(groupService.findStudentCandidates(group107.getId()))
+                .extracting(StudentRow::lastName, StudentRow::groupDisplayName)
+                .containsExactly(
+                        tuple(petrenkoIvan.getUser().getLastName(), displayName(group207)),
+                        tuple(shevchenkoOlena.getUser().getLastName(), null));
+
+    }
+
+    @Test
+    void addStudent_shouldPutStudentIntoGroup_whenStudentHasNoGroup() {
+
+        when(groupRepository.findById(group107.getId())).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(petrenkoIvan.getId())).thenReturn(Optional.of(petrenkoIvan));
+
+        groupService.addStudent(group107.getId(), petrenkoIvan.getId());
+
+        assertThat(petrenkoIvan.getGroup()).isSameAs(group107);
+        assertThat(group107.getStudents()).containsExactly(petrenkoIvan);
+
+    }
+
+    @Test
+    void addStudent_shouldMoveStudentFromPreviousGroup_whenStudentIsInAnotherGroup() {
+
+        group207.addStudent(petrenkoIvan);
+
+        when(groupRepository.findById(group107.getId())).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(petrenkoIvan.getId())).thenReturn(Optional.of(petrenkoIvan));
+
+        groupService.addStudent(group107.getId(), petrenkoIvan.getId());
+
+        assertThat(petrenkoIvan.getGroup()).isSameAs(group107);
+        assertThat(group107.getStudents()).containsExactly(petrenkoIvan);
+        assertThat(group207.getStudents()).isEmpty();
+
+    }
+
+    @Test
+    void addStudent_shouldKeepStudentOnceInGroup_whenStudentIsAlreadyInThisGroup() {
+
+        group107.addStudent(petrenkoIvan);
+
+        when(groupRepository.findById(group107.getId())).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(petrenkoIvan.getId())).thenReturn(Optional.of(petrenkoIvan));
+
+        groupService.addStudent(group107.getId(), petrenkoIvan.getId());
+
+        assertThat(group107.getStudents()).containsExactly(petrenkoIvan);
+
+    }
+
+    @Test
+    void addStudent_shouldThrowStudentInactiveExceptionAndChangeNothing_whenStudentIsDeactivated() {
+
+        petrenkoIvan.getUser().setActive(false);
+        group207.addStudent(petrenkoIvan);
+
+        Long groupId = group107.getId();
+        Long studentId = petrenkoIvan.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(petrenkoIvan));
+
+        assertThatThrownBy(() -> groupService.addStudent(groupId, studentId))
+                .isInstanceOf(StudentInactiveException.class);
+
+        assertThat(petrenkoIvan.getGroup()).isSameAs(group207);
+        assertThat(group107.getStudents()).isEmpty();
+
+    }
+
+    @Test
+    void addStudent_shouldThrowEntityNotFoundException_whenGroupDoesNotExist() {
+
+        Long groupId = group107.getId();
+        Long studentId = petrenkoIvan.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> groupService.addStudent(groupId, studentId))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void addStudent_shouldThrowEntityNotFoundException_whenStudentDoesNotExist() {
+
+        Long groupId = group107.getId();
+        Long studentId = petrenkoIvan.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> groupService.addStudent(groupId, studentId))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void removeStudent_shouldLeaveStudentWithoutGroup_whenStudentIsInThisGroup() {
+
+        group107.addStudent(petrenkoIvan);
+        group107.addStudent(shevchenkoOlena);
+
+        when(groupRepository.findById(group107.getId())).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(petrenkoIvan.getId())).thenReturn(Optional.of(petrenkoIvan));
+
+        groupService.removeStudent(group107.getId(), petrenkoIvan.getId());
+
+        assertThat(petrenkoIvan.getGroup()).isNull();
+        assertThat(group107.getStudents()).containsExactly(shevchenkoOlena);
+
+    }
+
+    @Test
+    void removeStudent_shouldThrowEntityNotFoundExceptionAndChangeNothing_whenStudentIsInAnotherGroup() {
+
+        group207.addStudent(petrenkoIvan);
+
+        Long groupId = group107.getId();
+        Long studentId = petrenkoIvan.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(petrenkoIvan));
+
+        assertThatThrownBy(() -> groupService.removeStudent(groupId, studentId))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        assertThat(petrenkoIvan.getGroup()).isSameAs(group207);
+
+    }
+
+    @Test
+    void removeStudent_shouldThrowEntityNotFoundException_whenStudentHasNoGroup() {
+
+        Long groupId = group107.getId();
+        Long studentId = petrenkoIvan.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(petrenkoIvan));
+
+        assertThatThrownBy(() -> groupService.removeStudent(groupId, studentId))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void removeStudent_shouldThrowEntityNotFoundException_whenGroupDoesNotExist() {
+
+        Long groupId = group107.getId();
+        Long studentId = petrenkoIvan.getId();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> groupService.removeStudent(groupId, studentId))
+                .isInstanceOf(EntityNotFoundException.class);
 
     }
 

@@ -7,7 +7,9 @@ package com.university_cms.controller.university;
 public enum GroupMessage {
 
     CREATED("groups.created"),
-    UPDATED("groups.updated");
+    UPDATED("groups.updated"),
+    STUDENT_ADDED("groups.students.added"),
+    STUDENT_REMOVED("groups.students.removed");
 
     private final String key;
 

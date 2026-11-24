@@ -108,8 +108,6 @@ class SecurityConfigTest {
     @MockitoBean
     private UserService userService;
 
-    // Public resources
-
     @Test
     void login_shouldShowLoginPage_whenUserIsAnonymous() throws Exception {
 
@@ -128,8 +126,6 @@ class SecurityConfigTest {
 
     }
 
-    // Anonymous user sees only the login page (US-5)
-
     @ParameterizedTest
     @ValueSource(strings = {"/", "/lessons", "/faculties", "/departments", "/subjects", "/groups", "/rooms",
             "/time-slots", "/teachers", "/students", "/admin/users"})
@@ -141,8 +137,6 @@ class SecurityConfigTest {
 
     }
 
-    // Home page and schedule: any logged-in user
-
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
     void homeAndLessons_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
@@ -153,8 +147,6 @@ class SecurityConfigTest {
                 .andExpect(status().isOk());
 
     }
-
-    // Reference data, groups, teachers and students: STAFF, ADMIN, OWNER
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
@@ -178,8 +170,6 @@ class SecurityConfigTest {
 
     }
 
-    // Subjects: everyone reads the list, only STAFF, ADMIN and OWNER open the other pages (US-57)
-
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
     void subjectsList_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
@@ -202,7 +192,6 @@ class SecurityConfigTest {
 
     }
 
-    /** Only ADMIN and OWNER delete subjects (US-53); STAFF creates and changes them, but does not delete. */
     @Test
     void subjectsDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
 
@@ -220,8 +209,6 @@ class SecurityConfigTest {
                 .andExpect(redirectedUrl(SUBJECTS_URL));
 
     }
-
-    // Groups: everyone reads the list, only STAFF, ADMIN and OWNER change groups
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
@@ -260,6 +247,10 @@ class SecurityConfigTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(GROUP_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_URL + "/students").with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_URL + "/students/1/remove").with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
 
     }
 
@@ -283,8 +274,6 @@ class SecurityConfigTest {
 
     }
 
-    // Several roles: the rights are added together (SPEC section 2)
-
     @Test
     void staffPages_shouldBeAvailable_whenUserIsTeacherAndStaff() throws Exception {
 
@@ -292,8 +281,6 @@ class SecurityConfigTest {
                 .andExpect(status().isOk());
 
     }
-
-    // The menu and the rules are the same: a link is shown exactly when the page is open for the role
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
@@ -338,7 +325,6 @@ class SecurityConfigTest {
 
     }
 
-    /** A logged-in user with the given roles; with several roles the rights are added together. */
     private static RequestPostProcessor loggedIn(String... roles) {
         return user(USERNAME).roles(roles);
     }

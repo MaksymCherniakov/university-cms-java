@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="${group.displayName()}">FIT-107</title>
@@ -14,7 +15,35 @@
         <span th:text="#{groups.details.studentCount(${group.studentCount()})}">25 students</span>
     </p>
 
+    <!--/* The message after a successful action comes from the controller as a flash attribute (one request only). */-->
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
     <h2 class="h4 mb-3" th:text="#{groups.details.students}">Students</h2>
+
+    <!--/* Adding a student: only for the roles that manage the students (the server checks the rights too). The list
+            has the active students without a group and the active students of other groups, who are moved. */-->
+    <div sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">
+        <form class="row g-2 align-items-start mb-4" method="post" novalidate th:object="${groupStudentForm}"
+              th:action="@{/groups/{id}/students(id=${group.id})}">
+            <div class="col-md-8">
+                <select class="form-select" id="studentId" th:field="*{studentId}"
+                        th:attr="aria-label=#{groups.students.choose}"
+                        th:classappend="${#fields.hasErrors('studentId')} ? 'is-invalid'">
+                    <option value="" th:text="#{groups.students.choose}">Choose a student</option>
+                    <option th:each="candidate : ${studentCandidates}" th:value="${candidate.id}"
+                            th:text="${candidate.lastName + ' ' + candidate.firstName + ' (' + candidate.email + ')'
+                                      + (candidate.groupName != null ? ' - ' + candidate.groupDisplayName() : '')}">
+                        Shevchenko Olena (olena@example.com) - FIT-107
+                    </option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{studentId}">Student error</div>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary" th:text="#{groups.students.add}">Add student</button>
+            </div>
+        </form>
+    </div>
 
     <p class="text-muted" th:if="${#lists.isEmpty(group.students)}" th:text="#{groups.details.students.empty}">
         There are no students in this group yet.
@@ -27,6 +56,8 @@
                 <th scope="col" th:text="#{table.number}">#</th>
                 <th scope="col" th:text="#{students.column.name}">Name</th>
                 <th scope="col" th:text="#{table.column.status}">Status</th>
+                <th scope="col" th:text="#{groups.column.actions}"
+                    sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -38,6 +69,15 @@
                           th:text="#{status.active}">Active</span>
                     <span th:unless="${student.active}" class="badge text-bg-secondary"
                           th:text="#{status.inactive}">Inactive</span>
+                </td>
+                <td sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">
+                    <!--/* A POST form (HTML has no DELETE); th:action adds the CSRF token. The student stays without
+                            a group and can be added again. */-->
+                    <form method="post"
+                          th:action="@{/groups/{groupId}/students/{studentId}/remove(groupId=${group.id}, studentId=${student.id})}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit"
+                                th:text="#{groups.students.remove}">Remove</button>
+                    </form>
                 </td>
             </tr>
             </tbody>

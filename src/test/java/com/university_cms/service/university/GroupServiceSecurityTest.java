@@ -3,6 +3,8 @@ package com.university_cms.service.university;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
+import com.university_cms.model.university.Student;
+import com.university_cms.model.user.User;
 import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
@@ -25,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.HashSet;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -49,6 +52,7 @@ class GroupServiceSecurityTest {
     private final Faculty   faculty = new Faculty("Test faculty", "TST");
     private final Group     group   = new Group("107", faculty);
     private final GroupForm form    = groupForm(group.getName(), 1L);
+    private final Student   student = new Student(new User("Ivan", "Petrenko", "ivan@test.example", "hash", new HashSet<>()));
 
     @MockitoBean
     private GroupRepository groupRepository;
@@ -68,9 +72,19 @@ class GroupServiceSecurityTest {
     @Autowired
     private GroupService groupService;
 
+    /** The ids are read once, so a call of the service in a lambda has no other call that can throw. */
+    private Long groupId;
+    private Long studentId;
+
     @BeforeEach
-    void setGroupId() {
+    void setIds() {
+
         ReflectionTestUtils.setField(group, "id", 7L);
+        ReflectionTestUtils.setField(student, "id", 10L);
+
+        groupId = group.getId();
+        studentId = student.getId();
+
     }
 
     @ParameterizedTest
@@ -116,7 +130,7 @@ class GroupServiceSecurityTest {
 
         loginWithRole(role);
 
-        assertThatThrownBy(() -> groupService.update(group.getId(), form))
+        assertThatThrownBy(() -> groupService.update(groupId, form))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(groupRepository);
@@ -127,7 +141,7 @@ class GroupServiceSecurityTest {
     @WithAnonymousUser
     void update_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsAnonymous() {
 
-        assertThatThrownBy(() -> groupService.update(group.getId(), form))
+        assertThatThrownBy(() -> groupService.update(groupId, form))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(groupRepository);
@@ -140,10 +154,120 @@ class GroupServiceSecurityTest {
 
         loginWithRole(role);
 
-        when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
         when(facultyRepository.findById(form.getFacultyId())).thenReturn(Optional.of(faculty));
 
-        assertThatCode(() -> groupService.update(group.getId(), form)).doesNotThrowAnyException();
+        assertThatCode(() -> groupService.update(groupId, form)).doesNotThrowAnyException();
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void addStudent_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsTeacherOrStudent(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> groupService.addStudent(groupId, studentId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository, studentRepository);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void addStudent_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> groupService.addStudent(groupId, studentId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository, studentRepository);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "ADMIN", "OWNER"})
+    void addStudent_shouldBeAllowed_whenUserIsStaffAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(student));
+
+        assertThatCode(() -> groupService.addStudent(groupId, studentId)).doesNotThrowAnyException();
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void removeStudent_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsTeacherOrStudent(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> groupService.removeStudent(groupId, studentId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository, studentRepository);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void removeStudent_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> groupService.removeStudent(groupId, studentId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository, studentRepository);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "ADMIN", "OWNER"})
+    void removeStudent_shouldBeAllowed_whenUserIsStaffAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        group.addStudent(student);
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group));
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(student));
+
+        assertThatCode(() -> groupService.removeStudent(groupId, studentId)).doesNotThrowAnyException();
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void findStudentCandidates_shouldThrowAccessDeniedException_whenUserIsTeacherOrStudent(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> groupService.findStudentCandidates(groupId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(studentRepository);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void findStudentCandidates_shouldThrowAccessDeniedException_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> groupService.findStudentCandidates(groupId))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(studentRepository);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "ADMIN", "OWNER"})
+    void findStudentCandidates_shouldBeAllowed_whenUserIsStaffAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        assertThatCode(() -> groupService.findStudentCandidates(groupId)).doesNotThrowAnyException();
 
     }
 

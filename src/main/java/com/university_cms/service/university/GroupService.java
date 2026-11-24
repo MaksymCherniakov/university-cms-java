@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.config.security.CanCreateGroup;
+import com.university_cms.config.security.CanManageGroupStudents;
 import com.university_cms.config.security.CanUpdateGroup;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.row.university.GroupRow;
@@ -8,8 +9,10 @@ import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
 import com.university_cms.exception.university.GroupNameTakenException;
+import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
+import com.university_cms.model.university.Student;
 import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
@@ -129,6 +132,48 @@ public class GroupService {
 
         return group;
 
+    }
+
+    @CanManageGroupStudents
+    public List<StudentRow> findStudentCandidates(Long groupId) {
+        return studentRepository.findAllActiveNotInGroup(groupId).stream()
+                .map(StudentService::toRow)
+                .toList();
+    }
+
+    @CanManageGroupStudents
+    @Transactional
+    public void addStudent(Long groupId, Long studentId) {
+
+        Group group = findById(groupId);
+        Student student = findStudent(studentId);
+
+        if (!student.getUser().isActive()) {
+            throw new StudentInactiveException(studentId);
+        }
+
+        group.addStudent(student);
+
+    }
+
+    @CanManageGroupStudents
+    @Transactional
+    public void removeStudent(Long groupId, Long studentId) {
+
+        Group group = findById(groupId);
+        Student student = findStudent(studentId);
+
+        if (!group.equals(student.getGroup())) {
+            throw new EntityNotFoundException("Student %d is not in group %d".formatted(studentId, groupId));
+        }
+
+        group.removeStudent(student);
+
+    }
+
+    private Student findStudent(Long studentId) {
+        return studentRepository.findWithUserAndGroupById(studentId)
+                .orElseThrow(() -> new EntityNotFoundException("Student %d not found".formatted(studentId)));
     }
 
     private Faculty findFaculty(Long facultyId) {

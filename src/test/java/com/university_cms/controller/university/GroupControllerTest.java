@@ -8,6 +8,7 @@ import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
 import com.university_cms.exception.university.GroupNameTakenException;
+import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.service.university.FacultyService;
 import com.university_cms.service.university.GroupService;
 import jakarta.persistence.EntityNotFoundException;
@@ -30,6 +31,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -55,6 +57,8 @@ class GroupControllerTest {
 
     private static final String NAME_PARAM       = "name";
     private static final String FACULTY_ID_PARAM = "facultyId";
+    private static final String STUDENT_ID_PARAM = "studentId";
+    private static final String STUDENTS_PATH    = "/students";
 
     private static final String LOGIN_URL = "/login";
     private static final String LIST_URL  = "/groups";
@@ -84,6 +88,12 @@ class GroupControllerTest {
 
     private static final FacultyRow FIT_FACULTY =
             new FacultyRow(FIT_107.facultyId(), FIT_107.facultyName(), FIT_107.facultyShortName());
+
+    /** The students that can be added to the group FIT-107: one is in another group (moved), one has no group. */
+    private static final StudentRow STUDENT_OF_OTHER_GROUP = new StudentRow(12L, "Petro", "Kovalenko",
+            "petro.kovalenko@test.example", ECO_201.facultyShortName(), ECO_201.name(), true);
+    private static final StudentRow STUDENT_WITHOUT_GROUP = new StudentRow(13L, "Maria", "Melnyk",
+            "maria.melnyk@test.example", null, null, true);
 
     /** A valid form of a new group of the faculty above. It is mutable, so every test gets a new one. */
     private final GroupForm newGroup = groupForm("208", FIT_FACULTY.id());
@@ -460,6 +470,205 @@ class GroupControllerTest {
 
     }
 
+    // Students of a group
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void details_shouldShowAddFormWithCandidatesAndRemoveButtons_whenUserIsStaffAdminOrOwner(String role)
+            throws Exception {
+
+        when(groupService.findDetails(FIT_107.id())).thenReturn(FIT_107_DETAILS);
+        when(groupService.findStudentCandidates(FIT_107.id()))
+                .thenReturn(List.of(STUDENT_OF_OTHER_GROUP, STUDENT_WITHOUT_GROUP));
+
+        mockMvc.perform(get(detailsUrl(FIT_107)).with(loggedIn(role)))
+                .andExpect(model().attribute(GroupController.STUDENT_CANDIDATES_ATTRIBUTE,
+                        List.of(STUDENT_OF_OTHER_GROUP, STUDENT_WITHOUT_GROUP)))
+                .andExpect(content().string(containsString("Add student")))
+                .andExpect(content().string(containsString(
+                        fullName(STUDENT_OF_OTHER_GROUP) + " (" + STUDENT_OF_OTHER_GROUP.email() + ") - "
+                                + displayName(ECO_201))))
+                .andExpect(content().string(containsString(
+                        fullName(STUDENT_WITHOUT_GROUP) + " (" + STUDENT_WITHOUT_GROUP.email() + ")")))
+                .andExpect(content().string(containsString(removeUrl(FIT_107, ACTIVE_STUDENT))))
+                .andExpect(content().string(containsString(removeUrl(FIT_107, INACTIVE_STUDENT))));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void details_shouldHideAddFormAndRemoveButtonsAndNotLoadCandidates_whenUserIsTeacherOrStudent(String role)
+            throws Exception {
+
+        when(groupService.findDetails(FIT_107.id())).thenReturn(FIT_107_DETAILS);
+
+        mockMvc.perform(get(detailsUrl(FIT_107)).with(loggedIn(role)))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist(GroupController.STUDENT_CANDIDATES_ATTRIBUTE))
+                .andExpect(content().string(not(containsString("Add student"))))
+                .andExpect(content().string(not(containsString("Remove"))))
+                .andExpect(content().string(not(containsString("Actions"))));
+
+        verify(groupService, never()).findStudentCandidates(any());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void addStudent_shouldPassIdsToServiceAndRedirectToGroupPage_whenStudentIsChosen(String role) throws Exception {
+
+        mockMvc.perform(addStudentRequest(FIT_107, STUDENT_OF_OTHER_GROUP).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(detailsUrl(FIT_107)))
+                .andExpect(flash().attribute(GroupController.SUCCESS_ATTRIBUTE,
+                        GroupMessage.STUDENT_ADDED.getKey()));
+
+        verify(groupService).addStudent(FIT_107.id(), STUDENT_OF_OTHER_GROUP.id());
+
+    }
+
+    @Test
+    void addStudent_shouldShowGroupPageWithErrorNearStudent_whenStudentIsNotChosen() throws Exception {
+
+        when(groupService.findDetails(FIT_107.id())).thenReturn(FIT_107_DETAILS);
+        when(groupService.findStudentCandidates(FIT_107.id())).thenReturn(List.of(STUDENT_WITHOUT_GROUP));
+
+        mockMvc.perform(post(detailsUrl(FIT_107) + STUDENTS_PATH).with(csrf()).with(loggedIn(STAFF))
+                        .param(STUDENT_ID_PARAM, ""))
+                .andExpect(status().isOk())
+                .andExpect(view().name(GroupController.DETAILS_VIEW))
+                .andExpect(model().attributeHasFieldErrors(GroupController.STUDENT_FORM_ATTRIBUTE,
+                        STUDENT_ID_PARAM))
+                .andExpect(model().attribute(GroupController.GROUP_ATTRIBUTE, FIT_107_DETAILS))
+                .andExpect(model().attribute(GroupController.STUDENT_CANDIDATES_ATTRIBUTE,
+                        List.of(STUDENT_WITHOUT_GROUP)))
+                .andExpect(content().string(containsString("is-invalid")))
+                .andExpect(content().string(containsString("Choose a student.")));
+
+        verify(groupService, never()).addStudent(any(), any());
+
+    }
+
+    @Test
+    void addStudent_shouldShowGroupPageWithErrorNearStudent_whenStudentIsDeactivated() throws Exception {
+
+        when(groupService.findDetails(FIT_107.id())).thenReturn(FIT_107_DETAILS);
+        doThrow(new StudentInactiveException(INACTIVE_STUDENT.id()))
+                .when(groupService).addStudent(FIT_107.id(), INACTIVE_STUDENT.id());
+
+        mockMvc.perform(addStudentRequest(FIT_107, INACTIVE_STUDENT).with(loggedIn(STAFF)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(GroupController.DETAILS_VIEW))
+                .andExpect(model().attributeHasFieldErrorCode(GroupController.STUDENT_FORM_ATTRIBUTE,
+                        STUDENT_ID_PARAM, GroupController.STUDENT_INACTIVE_ERROR_CODE))
+                .andExpect(content().string(containsString("This student is deactivated")));
+
+    }
+
+    @Test
+    void addStudent_shouldReturnNotFound_whenGroupOrStudentDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("Student %d not found".formatted(STUDENT_WITHOUT_GROUP.id())))
+                .when(groupService).addStudent(FIT_107.id(), STUDENT_WITHOUT_GROUP.id());
+
+        mockMvc.perform(addStudentRequest(FIT_107, STUDENT_WITHOUT_GROUP).with(loggedIn(STAFF)))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void addStudent_shouldReturnForbiddenAndChangeNothing_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(addStudentRequest(FIT_107, STUDENT_WITHOUT_GROUP).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void addStudent_shouldReturnForbiddenAndChangeNothing_whenCsrfTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post(detailsUrl(FIT_107) + STUDENTS_PATH).with(loggedIn(STAFF))
+                        .param(STUDENT_ID_PARAM, STUDENT_WITHOUT_GROUP.id().toString()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void addStudent_shouldRedirectToLoginAndChangeNothing_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(addStudentRequest(FIT_107, STUDENT_WITHOUT_GROUP))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void removeStudent_shouldPassIdsToServiceAndRedirectToGroupPage_whenUserIsStaffAdminOrOwner(String role)
+            throws Exception {
+
+        mockMvc.perform(post(removeUrl(FIT_107, ACTIVE_STUDENT)).with(csrf()).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(detailsUrl(FIT_107)))
+                .andExpect(flash().attribute(GroupController.SUCCESS_ATTRIBUTE,
+                        GroupMessage.STUDENT_REMOVED.getKey()));
+
+        verify(groupService).removeStudent(FIT_107.id(), ACTIVE_STUDENT.id());
+
+    }
+
+    @Test
+    void removeStudent_shouldReturnNotFound_whenStudentIsNotInTheGroup() throws Exception {
+
+        doThrow(new EntityNotFoundException("Student %d is not in group %d".formatted(
+                ACTIVE_STUDENT.id(), FIT_107.id())))
+                .when(groupService).removeStudent(FIT_107.id(), ACTIVE_STUDENT.id());
+
+        mockMvc.perform(post(removeUrl(FIT_107, ACTIVE_STUDENT)).with(csrf()).with(loggedIn(STAFF)))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void removeStudent_shouldReturnForbiddenAndChangeNothing_whenUserIsTeacherOrStudent(String role)
+            throws Exception {
+
+        mockMvc.perform(post(removeUrl(FIT_107, ACTIVE_STUDENT)).with(csrf()).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void removeStudent_shouldReturnForbiddenAndChangeNothing_whenCsrfTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post(removeUrl(FIT_107, ACTIVE_STUDENT)).with(loggedIn(STAFF)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void removeStudent_shouldRedirectToLoginAndChangeNothing_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(post(removeUrl(FIT_107, ACTIVE_STUDENT)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(groupService);
+
+    }
+
     // Group page
 
     @ParameterizedTest
@@ -554,6 +763,16 @@ class GroupControllerTest {
 
         return form;
 
+    }
+
+    /** The request of the form "add a student" of a group, like the browser sends it, with the CSRF token. */
+    private static MockHttpServletRequestBuilder addStudentRequest(GroupRow group, StudentRow student) {
+        return post(detailsUrl(group) + STUDENTS_PATH).with(csrf())
+                .param(STUDENT_ID_PARAM, student.id().toString());
+    }
+
+    private static String removeUrl(GroupRow group, StudentRow student) {
+        return detailsUrl(group) + STUDENTS_PATH + "/" + student.id() + "/remove";
     }
 
     private static String detailsUrl(GroupRow group) {

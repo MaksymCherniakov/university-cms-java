@@ -1,12 +1,17 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.dto.form.university.GroupForm;
+import com.university_cms.dto.form.university.GroupStudentForm;
 import com.university_cms.exception.university.GroupNameTakenException;
+import com.university_cms.exception.university.StudentInactiveException;
+import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.university.FacultyService;
 import com.university_cms.service.university.GroupService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -19,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.util.Set;
 
 /**
  * Groups: every logged-in user reads the list and the page of a group; STAFF, ADMIN and OWNER create and change
@@ -27,6 +33,9 @@ import java.io.IOException;
  * Creating and editing are done in one modal window on the list page. When the form has errors, the list page is
  * shown again with the window open ("openModal"), so the user sees the errors near the fields and keeps what they
  * typed. The edit window has the id of the group in the model ("groupId").
+ * <p>
+ * The students of a group are added and removed on the page of the group; only the roles that manage them get the
+ * list of students to choose from.
  */
 @Controller
 @RequestMapping("/groups")
@@ -42,11 +51,23 @@ public class GroupController {
     public static final String OPEN_MODAL_ATTRIBUTE = "openModal";
     public static final String SUCCESS_ATTRIBUTE    = "successMessageKey";
 
+    public static final String STUDENT_FORM_ATTRIBUTE       = "groupStudentForm";
+    public static final String STUDENT_CANDIDATES_ATTRIBUTE = "studentCandidates";
+
     /** The code of the error "the faculty already has a group with this name"; the text is in messages.properties. */
     public static final String NAME_TAKEN_ERROR_CODE = "groups.form.name.taken";
 
-    private static final String NAME_FIELD       = "name";
-    private static final String REDIRECT_TO_LIST = "redirect:/groups";
+    /** The code of the error "the student is deactivated"; the text is in messages.properties. */
+    public static final String STUDENT_INACTIVE_ERROR_CODE = "groups.students.inactive";
+
+    private static final String NAME_FIELD        = "name";
+    private static final String STUDENT_FIELD     = "studentId";
+    private static final String REDIRECT_TO_LIST  = "redirect:/groups";
+    private static final String REDIRECT_TO_GROUP = "redirect:/groups/";
+
+    /** The roles that manage the students of a group; the page of a group gives the list of students only to them. */
+    private static final Set<String> STUDENT_MANAGER_AUTHORITIES =
+            Set.of("ROLE_" + RoleName.STAFF, "ROLE_" + RoleName.ADMIN, "ROLE_" + RoleName.OWNER);
 
     private final GroupService   groupService;
     private final FacultyService facultyService;
@@ -66,14 +87,48 @@ public class GroupController {
     }
 
     @GetMapping("/{id}")
-    public String details(@PathVariable Long id, Model model) {
-        model.addAttribute(GROUP_ATTRIBUTE, groupService.findDetails(id));
-        return DETAILS_VIEW;
+    public String details(@PathVariable Long id, Model model, Authentication authentication) {
+
+        model.addAttribute(STUDENT_FORM_ATTRIBUTE, new GroupStudentForm());
+
+        return detailsView(id, model, authentication);
+
     }
 
-    /**
-     * BindingResult must be right after the form: it holds the validation errors of this form.
-     */
+    @PostMapping("/{id}/students")
+    public String addStudent(@PathVariable Long id, @Valid @ModelAttribute(STUDENT_FORM_ATTRIBUTE) GroupStudentForm form,
+                             BindingResult bindingResult, Model model, Authentication authentication,
+                             RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            return detailsView(id, model, authentication);
+        }
+
+        try {
+            groupService.addStudent(id, form.getStudentId());
+        } catch (StudentInactiveException _) {
+            bindingResult.rejectValue(STUDENT_FIELD, STUDENT_INACTIVE_ERROR_CODE);
+            return detailsView(id, model, authentication);
+        }
+
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, GroupMessage.STUDENT_ADDED.getKey());
+
+        return REDIRECT_TO_GROUP + id;
+
+    }
+
+    @PostMapping("/{id}/students/{studentId}/remove")
+    public String removeStudent(@PathVariable Long id, @PathVariable Long studentId,
+                                RedirectAttributes redirectAttributes) {
+
+        groupService.removeStudent(id, studentId);
+
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, GroupMessage.STUDENT_REMOVED.getKey());
+
+        return REDIRECT_TO_GROUP + id;
+
+    }
+
     @PostMapping
     public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form, BindingResult bindingResult,
                          Model model, RedirectAttributes redirectAttributes) {
@@ -121,12 +176,35 @@ public class GroupController {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
     }
 
-    /** The window of editing is the same window, the id of the group in the model makes the form post to it. */
     private String editViewWithOpenModal(Long id, Model model) {
 
         model.addAttribute(GROUP_ID_ATTRIBUTE, id);
 
         return listViewWithOpenModal(model);
+
+    }
+
+    private String detailsView(Long id, Model model, Authentication authentication) {
+
+        model.addAttribute(GROUP_ATTRIBUTE, groupService.findDetails(id));
+
+        if (canManageStudents(authentication)) {
+            model.addAttribute(STUDENT_CANDIDATES_ATTRIBUTE, groupService.findStudentCandidates(id));
+        }
+
+        return DETAILS_VIEW;
+
+    }
+
+    private static boolean canManageStudents(Authentication authentication) {
+
+        for (GrantedAuthority authority : authentication.getAuthorities()) {
+            if (STUDENT_MANAGER_AUTHORITIES.contains(authority.getAuthority())) {
+                return true;
+            }
+        }
+
+        return false;
 
     }
 

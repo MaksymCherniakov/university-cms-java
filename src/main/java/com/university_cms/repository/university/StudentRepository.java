@@ -32,4 +32,19 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
             """)
     List<Student> findAllByGroupIdWithUser(Long groupId);
 
+    @Query("""
+            SELECT student
+            FROM Student student
+                JOIN FETCH student.user user
+                LEFT JOIN FETCH student.group studentGroup
+                LEFT JOIN FETCH studentGroup.faculty faculty
+            WHERE user.active = TRUE
+                AND (studentGroup IS NULL OR studentGroup.id <> :groupId)
+            ORDER BY user.lastName, user.firstName
+            """)
+    List<Student> findAllActiveNotInGroup(Long groupId);
+
+    @EntityGraph(attributePaths = {"user", "group"})
+    Optional<Student> findWithUserAndGroupById(Long id);
+
 }
