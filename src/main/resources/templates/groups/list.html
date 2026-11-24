@@ -25,7 +25,7 @@
             <tbody>
             <tr th:each="group, groupStat : ${groups}">
                 <td th:text="${groupStat.count}">1</td>
-                <td th:text="${group.displayName()}">FIT-107</td>
+                <td><a th:href="@{/groups/{id}(id=${group.id})}" th:text="${group.displayName()}">FIT-107</a></td>
                 <td th:text="${group.facultyName}">Faculty of Information Technology</td>
                 <td th:text="${group.studentCount}">25</td>
             </tr>

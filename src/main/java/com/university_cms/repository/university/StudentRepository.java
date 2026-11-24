@@ -4,6 +4,7 @@ import com.university_cms.model.university.Student;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -21,5 +22,14 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     @Override
     @EntityGraph(attributePaths = {"user", "group", "group.faculty"})
     List<Student> findAll(Sort sort);
+
+    @Query("""
+            SELECT student
+            FROM Student student
+                JOIN FETCH student.user user
+            WHERE student.group.id = :groupId
+            ORDER BY user.lastName, user.firstName
+            """)
+    List<Student> findAllByGroupIdWithUser(Long groupId);
 
 }

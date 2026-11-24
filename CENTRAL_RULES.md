@@ -116,6 +116,23 @@
 - Do not use @SpringBootTest for simple unit tests
 - Name every test method `<method>_should<Result>_when<Condition>`
 
+### Test data
+- Describe the test data once, as fields at the top of the test class, where the object is created and its values
+  are written. Do not create test objects inside test methods or setup methods, and do not add a separate constant
+  for a single value of such an object.
+- Immutable objects (records, value objects) may be `private static final`. Objects that a test can change are plain
+  `private final` instance fields: the test framework creates a new instance of the test class for every test (for
+  example, the JUnit 5 default), so every test gets new objects.
+- A setup method (`@BeforeEach`) only does what a field initializer cannot: saving objects to a database or another
+  store, setting generated values, reading data from outside the test.
+- Everywhere else read the values from these objects with getters or record accessors (`item.getName()`,
+  `row.name()`): in other test objects, expected values, paths, messages and values built from other values. Never
+  type the same literal twice.
+- Build the expected result of a calculation by hand in the test, not with the code under test, so the test does not
+  check the code with the same code.
+- Comments say what the data is for, not which values it has.
+- Texts that the user sees and values inside annotations stay as literals.
+
 ## Do NOT
 - Do not add changes in this file without asking
 - Do not add dependencies without asking

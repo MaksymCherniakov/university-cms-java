@@ -46,7 +46,7 @@ public class SubjectService {
                 .toList();
     }
 
-    private static SubjectRow toRow(Subject subject) {
+    static SubjectRow toRow(Subject subject) {
         return new SubjectRow(subject.getId(), subject.getCode(), subject.getName(),
                 subject.getDepartment().getId(), subject.getDepartment().getName());
     }

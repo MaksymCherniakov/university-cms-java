@@ -172,14 +172,3 @@ and hiding the buttons, forms and windows in the templates (`sec:authorize`).
 * Moving all students of a group to the next year (US-38): a separate feature.
 * The schedule of a group (US-17, US-19): it belongs to the schedule feature.
 * Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
-
-## Steps
-
-- [x] 1. features.md and the SPEC update
-- [x] 2. List: access for every logged-in user, the menu item for every role, controller tests
-- [ ] 3. Group page: students and subjects (one query each), links from the list, 404, tests
-- [ ] 4. Create: modal window, validation, duplicate in a faculty, `@PreAuthorize`, tests
-- [ ] 5. Edit: the same modal window, tests
-- [ ] 6. Add and remove students on the group page, tests
-- [ ] 7. Delete: confirmation window, POST, message for a group in use, tests
-- [ ] 8. Check in the browser under OWNER, ADMIN, STAFF, TEACHER and STUDENT, merge into `main`

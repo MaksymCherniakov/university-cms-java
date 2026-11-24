@@ -2,10 +2,15 @@ package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.row.university.GroupRow;
+import com.university_cms.dto.row.university.StudentRow;
+import com.university_cms.dto.row.university.SubjectRow;
+import com.university_cms.dto.view.university.GroupDetails;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
 import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
+import com.university_cms.repository.university.StudentRepository;
+import com.university_cms.repository.university.SubjectRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -22,10 +27,15 @@ public class GroupService {
 
     private final GroupRepository   groupRepository;
     private final FacultyRepository facultyRepository;
+    private final StudentRepository studentRepository;
+    private final SubjectRepository subjectRepository;
 
-    public GroupService(GroupRepository groupRepository, FacultyRepository facultyRepository) {
+    public GroupService(GroupRepository groupRepository, FacultyRepository facultyRepository,
+                        StudentRepository studentRepository, SubjectRepository subjectRepository) {
         this.groupRepository    = groupRepository;
         this.facultyRepository  = facultyRepository;
+        this.studentRepository  = studentRepository;
+        this.subjectRepository  = subjectRepository;
     }
 
     public List<Group> findAll() {
@@ -47,6 +57,30 @@ public class GroupService {
 
         return new GroupRow(group.getId(), faculty.getShortName(), group.getName(), faculty.getName(),
                 (long) group.getStudents().size());
+
+    }
+
+    /**
+     * The group page: three queries, whatever the number of students and lessons (the group with its faculty, the
+     * students with their users, the subjects with their departments).
+     */
+    public GroupDetails findDetails(Long id) {
+
+        Group group = groupRepository.findWithFacultyById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Group %d not found".formatted(id)));
+
+        List<StudentRow> students = studentRepository.findAllByGroupIdWithUser(id).stream()
+                .map(StudentService::toRow)
+                .toList();
+
+        List<SubjectRow> subjects = subjectRepository.findAllByGroupId(id).stream()
+                .map(SubjectService::toRow)
+                .toList();
+
+        Faculty faculty = group.getFaculty();
+
+        return new GroupDetails(group.getId(), faculty.getShortName(), group.getName(), faculty.getName(),
+                students, subjects);
 
     }
 

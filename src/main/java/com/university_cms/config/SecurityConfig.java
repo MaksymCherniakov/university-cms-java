@@ -31,7 +31,7 @@ public class SecurityConfig {
     public static final String HAS_ROLE_OWNER = "hasRole('OWNER')";
 
     private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login"};
-    private static final String[] READ_ONLY_LISTS = {"/subjects", "/groups"};
+    private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*"};
     private static final String[] STAFF_PATHS     = {"/faculties/**", "/departments/**", "/subjects/**",
             "/groups/**", "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**"};
 
@@ -66,8 +66,8 @@ public class SecurityConfig {
                 .requestMatchers(PUBLIC_PATHS).permitAll()
                 // Users and roles
                 .requestMatchers("/admin/**").hasAnyRole(ADMIN.name(), OWNER.name())
-                // Lists that every logged-in user reads
-                .requestMatchers(HttpMethod.GET, READ_ONLY_LISTS).authenticated()
+                // Pages that every logged-in user reads
+                .requestMatchers(HttpMethod.GET, READ_ONLY_PAGES).authenticated()
                 // Deleting reference data: not STAFF
                 .requestMatchers(HttpMethod.POST, "/subjects/*/delete").hasAnyRole(ADMIN.name(), OWNER.name())
                 // All other pages of reference data, groups and people
