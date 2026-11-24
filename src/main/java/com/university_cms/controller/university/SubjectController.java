@@ -33,14 +33,14 @@ import java.io.IOException;
 @RequestMapping("/subjects")
 public class SubjectController {
 
-    public static final String LIST_VIEW = "subjects/list";
-    public static final String SUBJECTS_ATTRIBUTE = "subjects";
-    public static final String FORM_ATTRIBUTE = "subjectForm";
-    public static final String SUBJECT_ID_ATTRIBUTE = "subjectId";
-    public static final String DEPARTMENTS_ATTRIBUTE = "departments";
-    public static final String OPEN_MODAL_ATTRIBUTE = "openModal";
-    public static final String SUCCESS_ATTRIBUTE = "successMessageKey";
-    public static final String ERROR_ATTRIBUTE = "errorMessageKey";
+    public static final String LIST_VIEW                = "subjects/list";
+    public static final String SUBJECTS_ATTRIBUTE       = "subjects";
+    public static final String FORM_ATTRIBUTE           = "subjectForm";
+    public static final String SUBJECT_ID_ATTRIBUTE     = "subjectId";
+    public static final String DEPARTMENTS_ATTRIBUTE    = "departments";
+    public static final String OPEN_MODAL_ATTRIBUTE     = "openModal";
+    public static final String SUCCESS_ATTRIBUTE        = "successMessageKey";
+    public static final String ERROR_ATTRIBUTE          = "errorMessageKey";
 
     private static final String REDIRECT_TO_LIST = "redirect:/subjects";
 
@@ -103,7 +103,7 @@ public class SubjectController {
         try {
             subjectService.deleteById(id);
             redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, SubjectMessage.DELETED.getKey());
-        } catch (SubjectInUseException exception) {
+        } catch (SubjectInUseException _) {
             // Lessons use the subject (US-52): it stays, and the list page explains why.
             redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, SubjectMessage.IN_USE.getKey());
         }
