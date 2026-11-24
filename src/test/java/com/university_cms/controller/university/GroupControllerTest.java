@@ -1,30 +1,44 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.SecurityConfig;
+import com.university_cms.dto.form.university.GroupForm;
+import com.university_cms.dto.row.university.FacultyRow;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.exception.university.GroupNameTakenException;
+import com.university_cms.service.university.FacultyService;
 import com.university_cms.service.university.GroupService;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,10 +49,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class GroupControllerTest {
 
     private static final String USERNAME = "test";
+    private static final String STAFF    = "STAFF";
     private static final String STUDENT  = "STUDENT";
+
+    private static final String NAME_PARAM       = "name";
+    private static final String FACULTY_ID_PARAM = "facultyId";
 
     private static final String LOGIN_URL = "/login";
     private static final String LIST_URL  = "/groups";
+
+    /** The window with the form and its script, which only the roles that may create groups have in the page. */
+    private static final String MODAL        = "id=\"groupModal\"";
+    private static final String MODAL_SCRIPT = "group-modal.js";
 
     private static final GroupRow FIT_107 =
             new GroupRow(1L, "FIT", "107", "Faculty of Information Technology", 25L);
@@ -59,11 +81,20 @@ class GroupControllerTest {
     private static final GroupDetails ECO_201_DETAILS =
             details(ECO_201, List.of(), List.of());
 
+    private static final FacultyRow FIT_FACULTY =
+            new FacultyRow(10L, FIT_107.facultyName(), FIT_107.facultyShortName());
+
+    /** A valid form of a new group of the faculty above. It is mutable, so every test gets a new one. */
+    private final GroupForm newGroup = groupForm("208", FIT_FACULTY.id());
+
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private GroupService groupService;
+
+    @MockitoBean
+    private FacultyService facultyService;
 
     // List
 
@@ -119,6 +150,158 @@ class GroupControllerTest {
     void list_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
 
         mockMvc.perform(get(LIST_URL))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void list_shouldShowCreateButtonAndWindowWithFaculties_whenUserIsStaffAdminOrOwner(String role) throws Exception {
+
+        when(facultyService.findAllRows()).thenReturn(List.of(FIT_FACULTY));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(model().attribute(GroupController.FACULTIES_ATTRIBUTE, List.of(FIT_FACULTY)))
+                .andExpect(content().string(containsString(MODAL)))
+                .andExpect(content().string(containsString(MODAL_SCRIPT)))
+                .andExpect(content().string(containsString(FIT_FACULTY.name() + " (" + FIT_FACULTY.shortName() + ")")));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void list_shouldHideCreateButtonAndWindow_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(MODAL))))
+                .andExpect(content().string(not(containsString(MODAL_SCRIPT))))
+                .andExpect(content().string(not(containsString("data-bs-target=\"#groupModal\""))));
+
+    }
+
+    // Create
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void create_shouldPassFormToServiceAndRedirectToList_whenFormIsValid(String role) throws Exception {
+
+        mockMvc.perform(createRequest(newGroup).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(GroupController.SUCCESS_ATTRIBUTE, GroupMessage.CREATED.getKey()));
+
+        ArgumentCaptor<GroupForm> formCaptor = ArgumentCaptor.forClass(GroupForm.class);
+        verify(groupService).create(formCaptor.capture());
+
+        assertThat(formCaptor.getValue().getName()).isEqualTo(newGroup.getName());
+        assertThat(formCaptor.getValue().getFacultyId()).isEqualTo(newGroup.getFacultyId());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "abc", "10", "1234", "007", "707", "1a2"})
+    void create_shouldShowListWithOpenWindowAndErrorNearName_whenNameIsNotThreeDigitsFrom1To6(String name)
+            throws Exception {
+
+        newGroup.setName(name);
+
+        when(groupService.findAllRows()).thenReturn(List.of(FIT_107));
+        when(facultyService.findAllRows()).thenReturn(List.of(FIT_FACULTY));
+
+        mockMvc.perform(createRequest(newGroup).with(loggedIn(STAFF)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(GroupController.LIST_VIEW))
+                .andExpect(model().attributeHasFieldErrors(GroupController.FORM_ATTRIBUTE, NAME_PARAM))
+                .andExpect(model().attributeErrorCount(GroupController.FORM_ATTRIBUTE, 1))
+                .andExpect(model().attribute(GroupController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attribute(GroupController.GROUPS_ATTRIBUTE, List.of(FIT_107)))
+                .andExpect(model().attribute(GroupController.FACULTIES_ATTRIBUTE, List.of(FIT_FACULTY)))
+                .andExpect(content().string(containsString("data-open=\"true\"")))
+                .andExpect(content().string(containsString("is-invalid")))
+                .andExpect(content().string(containsString("The name must be three digits")))
+                .andExpect(content().string(containsString("value=\"" + name + "\"")));
+
+        verify(groupService, never()).create(any());
+
+    }
+
+    @Test
+    void create_shouldShowErrorNearFacultyAndKeepName_whenFacultyIsNotChosen() throws Exception {
+
+        mockMvc.perform(post(LIST_URL).with(csrf()).with(loggedIn(STAFF))
+                        .param(NAME_PARAM, newGroup.getName())
+                        .param(FACULTY_ID_PARAM, ""))
+                .andExpect(status().isOk())
+                .andExpect(view().name(GroupController.LIST_VIEW))
+                .andExpect(model().attributeHasFieldErrors(GroupController.FORM_ATTRIBUTE, FACULTY_ID_PARAM))
+                .andExpect(model().attribute(GroupController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(content().string(containsString("value=\"" + newGroup.getName() + "\"")));
+
+        verify(groupService, never()).create(any());
+
+    }
+
+    /** The name is unique only inside a faculty, so the service (not the form) knows that the name is taken. */
+    @Test
+    void create_shouldShowErrorNearNameAndKeepValues_whenFacultyAlreadyHasGroupWithThisName() throws Exception {
+
+        when(groupService.create(any(GroupForm.class)))
+                .thenThrow(new GroupNameTakenException(FIT_FACULTY.id(), newGroup.getName()));
+        when(facultyService.findAllRows()).thenReturn(List.of(FIT_FACULTY));
+
+        mockMvc.perform(createRequest(newGroup).with(loggedIn(STAFF)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(GroupController.LIST_VIEW))
+                .andExpect(model().attributeHasFieldErrorCode(GroupController.FORM_ATTRIBUTE, NAME_PARAM,
+                        GroupController.NAME_TAKEN_ERROR_CODE))
+                .andExpect(model().attribute(GroupController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(content().string(containsString("This faculty already has a group with this name.")))
+                .andExpect(content().string(containsString("value=\"" + newGroup.getName() + "\"")));
+
+    }
+
+    @Test
+    void create_shouldReturnNotFound_whenFacultyDoesNotExist() throws Exception {
+
+        when(groupService.create(any(GroupForm.class)))
+                .thenThrow(new EntityNotFoundException("Faculty %d not found".formatted(FIT_FACULTY.id())));
+
+        mockMvc.perform(createRequest(newGroup).with(loggedIn(STAFF)))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void create_shouldReturnForbiddenAndSaveNothing_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(createRequest(newGroup).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void create_shouldReturnForbiddenAndSaveNothing_whenCsrfTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post(LIST_URL).with(loggedIn(STAFF))
+                        .param(NAME_PARAM, newGroup.getName())
+                        .param(FACULTY_ID_PARAM, newGroup.getFacultyId().toString()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void create_shouldRedirectToLoginAndSaveNothing_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(createRequest(newGroup))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(LOGIN_URL));
 
@@ -196,6 +379,23 @@ class GroupControllerTest {
 
     private static RequestPostProcessor loggedIn(String role) {
         return user(USERNAME).roles(role);
+    }
+
+    /** The request of the form of a new group with the CSRF token, like the browser sends it. */
+    private static MockHttpServletRequestBuilder createRequest(GroupForm form) {
+        return post(LIST_URL).with(csrf())
+                .param(NAME_PARAM, form.getName())
+                .param(FACULTY_ID_PARAM, form.getFacultyId().toString());
+    }
+
+    private static GroupForm groupForm(String name, Long facultyId) {
+
+        GroupForm form = new GroupForm();
+        form.setName(name);
+        form.setFacultyId(facultyId);
+
+        return form;
+
     }
 
     private static String detailsUrl(GroupRow group) {

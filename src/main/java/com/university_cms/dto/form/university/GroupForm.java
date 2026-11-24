@@ -1,13 +1,11 @@
 package com.university_cms.dto.form.university;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 public class GroupForm {
 
-    /** Three digits, the first one is the year of study (1-6). */
-    @NotBlank
+    @NotNull
     @Pattern(regexp = "^[1-6][0-9]{2}$")
     private String name;
 

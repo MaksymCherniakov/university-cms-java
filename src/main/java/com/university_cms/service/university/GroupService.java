@@ -1,10 +1,12 @@
 package com.university_cms.service.university;
 
+import com.university_cms.config.security.CanCreateGroup;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.exception.university.GroupNameTakenException;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
 import com.university_cms.repository.university.FacultyRepository;
@@ -89,11 +91,16 @@ public class GroupService {
                 .orElseThrow(() -> new EntityNotFoundException("Group %d not found".formatted(id)));
     }
 
+    @CanCreateGroup
     @Transactional
     public Group create(GroupForm form) {
 
         Faculty faculty = facultyRepository.findById(form.getFacultyId())
                 .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(form.getFacultyId())));
+
+        if (groupRepository.existsByFacultyIdAndName(faculty.getId(), form.getName())) {
+            throw new GroupNameTakenException(faculty.getId(), form.getName());
+        }
 
         Group group = new Group(form.getName(), faculty);
 
@@ -101,7 +108,6 @@ public class GroupService {
 
     }
 
-    /** Fails with DataIntegrityViolationException if students or lessons still refer to the group. */
     @Transactional
     public void deleteById(Long id) {
         groupRepository.deleteById(id);

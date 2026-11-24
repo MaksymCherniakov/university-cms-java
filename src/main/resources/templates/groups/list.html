@@ -1,12 +1,23 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{groups.title}">Groups</title>
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{groups.heading}">Groups</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{groups.heading}">Groups</h1>
+        <!--/* The button is only hidden for the other roles: the server still checks the rights (SecurityConfig). */-->
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#groupModal"
+                th:text="#{groups.button.create}"
+                sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Create</button>
+    </div>
+
+    <!--/* The message after a successful action comes from the controller as a flash attribute (one request only). */-->
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
 
     <p class="text-muted" th:if="${#lists.isEmpty(groups)}" th:text="#{groups.empty}">
         There are no groups yet.
@@ -32,6 +43,52 @@
             </tbody>
         </table>
     </div>
+
+    <!--/* The window of the group form (only for the roles that may change groups). The server opens it again after
+            a failed save ("openModal"), so the errors are visible near the fields; group-modal.js empties the form
+            when the window is opened by the button. The form is posted with the CSRF token (th:action adds it). */-->
+    <div class="modal fade" id="groupModal" tabindex="-1" aria-labelledby="groupModalTitle" aria-hidden="true"
+         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
+         th:attr="data-open=${openModal}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" novalidate th:object="${groupForm}"
+                  th:action="@{/groups}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="groupModalTitle" th:text="#{groups.create.heading}">New group</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="name" th:text="#{groups.form.name}">Name</label>
+                        <input class="form-control" type="text" id="name" th:field="*{name}" maxlength="3"
+                               th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{name}">Name error</div>
+                        <div class="form-text" th:text="#{groups.form.name.hint}">Three digits</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="facultyId" th:text="#{groups.form.faculty}">Faculty</label>
+                        <select class="form-select" id="facultyId" th:field="*{facultyId}"
+                                th:classappend="${#fields.hasErrors('facultyId')} ? 'is-invalid'">
+                            <option value="" th:text="#{groups.form.faculty.choose}">Choose a faculty</option>
+                            <option th:each="faculty : ${faculties}" th:value="${faculty.id}"
+                                    th:text="${faculty.name + ' (' + faculty.shortName + ')'}">Faculty (FIT)</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{facultyId}">Faculty error</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--/* "defer": the script runs after the page is read, when Bootstrap (at the end of the layout) is loaded too. */-->
+    <script defer th:src="@{/js/group-modal.js}" sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
 </main>
 </body>
 </html>

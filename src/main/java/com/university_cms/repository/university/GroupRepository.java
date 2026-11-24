@@ -23,4 +23,6 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
     @EntityGraph(attributePaths = {"faculty"})
     Optional<Group> findWithFacultyById(Long id);
 
+    boolean existsByFacultyIdAndName(Long facultyId, String name);
+
 }

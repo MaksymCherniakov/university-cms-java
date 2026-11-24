@@ -5,6 +5,7 @@ import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.exception.university.GroupNameTakenException;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
@@ -122,6 +123,21 @@ class GroupServiceTest {
     }
 
     @Test
+    void create_shouldThrowGroupNameTakenExceptionAndSaveNothing_whenFacultyAlreadyHasGroupWithThisName() {
+
+        when(facultyRepository.findById(faculty.getId())).thenReturn(Optional.of(faculty));
+        when(groupRepository.existsByFacultyIdAndName(faculty.getId(), group107.getName())).thenReturn(true);
+
+        GroupForm form = groupForm();
+
+        assertThatThrownBy(() -> groupService.create(form))
+                .isInstanceOf(GroupNameTakenException.class);
+
+        verify(groupRepository, never()).save(any());
+
+    }
+
+    @Test
     void findDetails_shouldReturnGroupWithStudentsAndSubjects_whenGroupExists() {
 
         group107.addStudent(shevchenkoOlena);
@@ -189,10 +205,6 @@ class GroupServiceTest {
 
     }
 
-    /**
-     * The group as the pages show it: "short faculty name-group name". Built here by hand, not with
-     * GroupRow.displayName(), so the test does not check the code with the same code.
-     */
     private static String displayName(Group group) {
         return group.getFaculty().getShortName() + "-" + group.getName();
     }
