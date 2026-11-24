@@ -258,6 +258,8 @@ class SecurityConfigTest {
 
         mockMvc.perform(post(GROUPS_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
 
     }
 

@@ -2,10 +2,13 @@ package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.model.university.Faculty;
+import com.university_cms.model.university.Group;
 import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
 import com.university_cms.repository.university.SubjectRepository;
+import com.university_cms.service.mapper.university.GroupMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,6 +23,7 @@ import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
@@ -43,7 +47,8 @@ class GroupServiceSecurityTest {
     }
 
     private final Faculty   faculty = new Faculty("Test faculty", "TST");
-    private final GroupForm form    = groupForm("107", 1L);
+    private final Group     group   = new Group("107", faculty);
+    private final GroupForm form    = groupForm(group.getName(), 1L);
 
     @MockitoBean
     private GroupRepository groupRepository;
@@ -57,8 +62,16 @@ class GroupServiceSecurityTest {
     @MockitoBean
     private SubjectRepository subjectRepository;
 
+    @MockitoBean
+    private GroupMapper groupMapper;
+
     @Autowired
     private GroupService groupService;
+
+    @BeforeEach
+    void setGroupId() {
+        ReflectionTestUtils.setField(group, "id", 7L);
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"TEACHER", "STUDENT"})
@@ -97,7 +110,43 @@ class GroupServiceSecurityTest {
 
     }
 
-    /** Everyone logged in reads the list and the page of a group, so these methods have no @PreAuthorize. */
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void update_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsTeacherOrStudent(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> groupService.update(group.getId(), form))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void update_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> groupService.update(group.getId(), form))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(groupRepository);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "ADMIN", "OWNER"})
+    void update_shouldBeAllowed_whenUserIsStaffAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        when(groupRepository.findById(group.getId())).thenReturn(Optional.of(group));
+        when(facultyRepository.findById(form.getFacultyId())).thenReturn(Optional.of(faculty));
+
+        assertThatCode(() -> groupService.update(group.getId(), form)).doesNotThrowAnyException();
+
+    }
+
     @Test
     @WithMockUser(roles = "STUDENT")
     void findAllRows_shouldBeAllowed_whenUserIsStudent() {

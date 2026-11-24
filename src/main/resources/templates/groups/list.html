@@ -31,6 +31,8 @@
                 <th scope="col" th:text="#{groups.column.name}">Group</th>
                 <th scope="col" th:text="#{groups.column.faculty}">Faculty</th>
                 <th scope="col" th:text="#{groups.column.students}">Students</th>
+                <th scope="col" th:text="#{groups.column.actions}"
+                    sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -39,22 +41,41 @@
                 <td><a th:href="@{/groups/{id}(id=${group.id})}" th:text="${group.displayName()}">FIT-107</a></td>
                 <td th:text="${group.facultyName}">Faculty of Information Technology</td>
                 <td th:text="${group.studentCount}">25</td>
+                <td sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">
+                    <!--/* Only an icon: the text for screen readers and the tooltip are in aria-label and title.
+                            The data of the group is for the window: group-modal.js puts it into the form. */-->
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#groupModal"
+                            th:attr="title=#{groups.button.edit}, aria-label=#{groups.button.edit},
+                                     data-group-id=${group.id}, data-group-name=${group.name},
+                                     data-group-faculty-id=${group.facultyId}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                        </svg>
+                    </button>
+                </td>
             </tr>
             </tbody>
         </table>
     </div>
 
-    <!--/* The window of the group form (only for the roles that may change groups). The server opens it again after
-            a failed save ("openModal"), so the errors are visible near the fields; group-modal.js empties the form
-            when the window is opened by the button. The form is posted with the CSRF token (th:action adds it). */-->
+    <!--/* One window for creating and editing (only for the roles that may change groups). The server fills it after
+            a failed save: "groupId" is set for editing, "openModal" opens the window again, so the errors are visible
+            near the fields. Otherwise group-modal.js sets the title, the address and the values when the window is
+            opened from a button. The form is posted with the CSRF token (th:action adds it). */-->
     <div class="modal fade" id="groupModal" tabindex="-1" aria-labelledby="groupModalTitle" aria-hidden="true"
          sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
-         th:attr="data-open=${openModal}">
+         th:attr="data-open=${openModal},
+                  data-groups-url=@{/groups},
+                  data-create-title=#{groups.create.heading},
+                  data-edit-title=#{groups.edit.heading}">
         <div class="modal-dialog">
             <form class="modal-content" method="post" novalidate th:object="${groupForm}"
-                  th:action="@{/groups}">
+                  th:action="${groupId == null} ? @{/groups} : @{/groups/{id}(id=${groupId})}">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="groupModalTitle" th:text="#{groups.create.heading}">New group</h2>
+                    <h2 class="modal-title fs-5" id="groupModalTitle"
+                        th:text="${groupId == null} ? #{groups.create.heading} : #{groups.edit.heading}">New group</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"
                             th:attr="aria-label=#{form.cancel}"></button>
                 </div>

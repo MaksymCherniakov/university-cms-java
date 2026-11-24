@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.config.security.CanCreateGroup;
+import com.university_cms.config.security.CanUpdateGroup;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
@@ -13,6 +14,7 @@ import com.university_cms.repository.university.FacultyRepository;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
 import com.university_cms.repository.university.SubjectRepository;
+import com.university_cms.service.mapper.university.GroupMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -20,9 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/**
- * There is no update: a group name does not change after creation.
- */
 @Service
 @Transactional(readOnly = true)
 public class GroupService {
@@ -31,13 +30,16 @@ public class GroupService {
     private final FacultyRepository facultyRepository;
     private final StudentRepository studentRepository;
     private final SubjectRepository subjectRepository;
+    private final GroupMapper       groupMapper;
 
     public GroupService(GroupRepository groupRepository, FacultyRepository facultyRepository,
-                        StudentRepository studentRepository, SubjectRepository subjectRepository) {
+                        StudentRepository studentRepository, SubjectRepository subjectRepository,
+                        GroupMapper groupMapper) {
         this.groupRepository    = groupRepository;
         this.facultyRepository  = facultyRepository;
         this.studentRepository  = studentRepository;
         this.subjectRepository  = subjectRepository;
+        this.groupMapper        = groupMapper;
     }
 
     public List<Group> findAll() {
@@ -57,8 +59,8 @@ public class GroupService {
 
         Faculty faculty = group.getFaculty();
 
-        return new GroupRow(group.getId(), faculty.getShortName(), group.getName(), faculty.getName(),
-                (long) group.getStudents().size());
+        return new GroupRow(group.getId(), faculty.getId(), faculty.getShortName(), group.getName(),
+                faculty.getName(), (long) group.getStudents().size());
 
     }
 
@@ -95,8 +97,7 @@ public class GroupService {
     @Transactional
     public Group create(GroupForm form) {
 
-        Faculty faculty = facultyRepository.findById(form.getFacultyId())
-                .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(form.getFacultyId())));
+        Faculty faculty = findFaculty(form.getFacultyId());
 
         if (groupRepository.existsByFacultyIdAndName(faculty.getId(), form.getName())) {
             throw new GroupNameTakenException(faculty.getId(), form.getName());
@@ -106,6 +107,33 @@ public class GroupService {
 
         return groupRepository.save(group);
 
+    }
+
+    /**
+     * Changes the name and the faculty of a group (the correction of a mistake). The students and the lessons stay
+     * with the group. Fails with GroupNameTakenException if another group of the faculty has this name; the group
+     * itself does not count, so saving the form without changes is allowed.
+     */
+    @CanUpdateGroup
+    @Transactional
+    public Group update(Long id, GroupForm form) {
+
+        Group group = findById(id);
+        Faculty faculty = findFaculty(form.getFacultyId());
+
+        if (groupRepository.existsByFacultyIdAndNameAndIdNot(faculty.getId(), form.getName(), id)) {
+            throw new GroupNameTakenException(faculty.getId(), form.getName());
+        }
+
+        groupMapper.update(form, faculty, group);
+
+        return group;
+
+    }
+
+    private Faculty findFaculty(Long facultyId) {
+        return facultyRepository.findById(facultyId)
+                .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(facultyId)));
     }
 
     @Transactional

@@ -15,8 +15,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Runs on the PostgreSQL from application.yaml (no embedded database). Every test runs in a transaction that is
  * rolled back at the end, so the test data does not stay in the database.
  * <p>
- * The test data: the same group name in two faculties, because the name is unique only inside a faculty.
- * JUnit creates a new instance of the class for every test, so the fields below are new objects in every test.
+ * The test data: two groups of one faculty and a second faculty without groups, because the name of a group is unique
+ * only inside a faculty. JUnit creates a new instance of the class for every test, so the fields below are new
+ * objects in every test.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -26,6 +27,7 @@ class GroupRepositoryTest {
     private final Faculty otherFaculty = new Faculty("Other faculty", "OTH");
 
     private final Group group107 = new Group("107", faculty);
+    private final Group group207 = new Group("207", faculty);
 
     @Autowired
     private GroupRepository groupRepository;
@@ -39,6 +41,7 @@ class GroupRepositoryTest {
         entityManager.persist(faculty);
         entityManager.persist(otherFaculty);
         entityManager.persist(group107);
+        entityManager.persist(group207);
 
     }
 
@@ -53,8 +56,21 @@ class GroupRepositoryTest {
     }
 
     @Test
-    void existsByFacultyIdAndName_shouldReturnFalse_whenFacultyHasNoGroupWithThisName() {
-        assertThat(groupRepository.existsByFacultyIdAndName(faculty.getId(), "207")).isFalse();
+    void existsByFacultyIdAndNameAndIdNot_shouldReturnTrue_whenAnotherGroupOfFacultyHasThisName() {
+        assertThat(groupRepository.existsByFacultyIdAndNameAndIdNot(faculty.getId(), group107.getName(),
+                group207.getId())).isTrue();
+    }
+
+    @Test
+    void existsByFacultyIdAndNameAndIdNot_shouldReturnFalse_whenOnlyTheGroupItselfHasThisName() {
+        assertThat(groupRepository.existsByFacultyIdAndNameAndIdNot(faculty.getId(), group107.getName(),
+                group107.getId())).isFalse();
+    }
+
+    @Test
+    void existsByFacultyIdAndNameAndIdNot_shouldReturnFalse_whenOnlyAnotherFacultyHasThisName() {
+        assertThat(groupRepository.existsByFacultyIdAndNameAndIdNot(otherFaculty.getId(), group107.getName(),
+                group207.getId())).isFalse();
     }
 
 }

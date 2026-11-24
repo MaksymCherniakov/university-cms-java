@@ -21,11 +21,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 
 /**
- * Groups: every logged-in user reads the list and the page of a group; STAFF, ADMIN and OWNER create groups.
- * The rules of access are in SecurityConfig and in the methods of GroupService.
+ * Groups: every logged-in user reads the list and the page of a group; STAFF, ADMIN and OWNER create and change
+ * groups. The rules of access are in SecurityConfig and in the methods of GroupService.
  * <p>
- * Creating is done in a modal window on the list page. When the form has errors, the list page is shown again with
- * the window open ("openModal"), so the user sees the errors near the fields and keeps what they typed.
+ * Creating and editing are done in one modal window on the list page. When the form has errors, the list page is
+ * shown again with the window open ("openModal"), so the user sees the errors near the fields and keeps what they
+ * typed. The edit window has the id of the group in the model ("groupId").
  */
 @Controller
 @RequestMapping("/groups")
@@ -35,6 +36,7 @@ public class GroupController {
     public static final String DETAILS_VIEW         = "groups/details";
     public static final String GROUPS_ATTRIBUTE     = "groups";
     public static final String GROUP_ATTRIBUTE      = "group";
+    public static final String GROUP_ID_ATTRIBUTE   = "groupId";
     public static final String FORM_ATTRIBUTE       = "groupForm";
     public static final String FACULTIES_ATTRIBUTE  = "faculties";
     public static final String OPEN_MODAL_ATTRIBUTE = "openModal";
@@ -93,9 +95,39 @@ public class GroupController {
 
     }
 
+    @PostMapping("/{id}")
+    public String update(@PathVariable Long id, @Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form,
+                         BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            return editViewWithOpenModal(id, model);
+        }
+
+        try {
+            groupService.update(id, form);
+        } catch (GroupNameTakenException _) {
+            bindingResult.rejectValue(NAME_FIELD, NAME_TAKEN_ERROR_CODE);
+            return editViewWithOpenModal(id, model);
+        }
+
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, GroupMessage.UPDATED.getKey());
+
+        return REDIRECT_TO_LIST;
+
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
+    }
+
+    /** The window of editing is the same window, the id of the group in the model makes the form post to it. */
+    private String editViewWithOpenModal(Long id, Model model) {
+
+        model.addAttribute(GROUP_ID_ATTRIBUTE, id);
+
+        return listViewWithOpenModal(model);
+
     }
 
     private String listViewWithOpenModal(Model model) {

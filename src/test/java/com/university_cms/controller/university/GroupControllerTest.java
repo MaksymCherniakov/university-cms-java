@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -63,9 +64,9 @@ class GroupControllerTest {
     private static final String MODAL_SCRIPT = "group-modal.js";
 
     private static final GroupRow FIT_107 =
-            new GroupRow(1L, "FIT", "107", "Faculty of Information Technology", 25L);
+            new GroupRow(1L, 10L, "FIT", "107", "Faculty of Information Technology", 25L);
     private static final GroupRow ECO_201 =
-            new GroupRow(2L, "ECO", "201", "Faculty of Economics", 0L);
+            new GroupRow(2L, 20L, "ECO", "201", "Faculty of Economics", 0L);
 
     private static final StudentRow INACTIVE_STUDENT = new StudentRow(10L, "Andrii", "Bondar",
             "andrii.bondar@test.example", FIT_107.facultyShortName(), FIT_107.name(), false);
@@ -82,7 +83,7 @@ class GroupControllerTest {
             details(ECO_201, List.of(), List.of());
 
     private static final FacultyRow FIT_FACULTY =
-            new FacultyRow(10L, FIT_107.facultyName(), FIT_107.facultyShortName());
+            new FacultyRow(FIT_107.facultyId(), FIT_107.facultyName(), FIT_107.facultyShortName());
 
     /** A valid form of a new group of the faculty above. It is mutable, so every test gets a new one. */
     private final GroupForm newGroup = groupForm("208", FIT_FACULTY.id());
@@ -309,6 +310,156 @@ class GroupControllerTest {
 
     }
 
+    // Edit
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void list_shouldShowEditButtonWithDataOfGroup_whenUserIsStaffAdminOrOwner(String role) throws Exception {
+
+        when(groupService.findAllRows()).thenReturn(List.of(FIT_107));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(containsString("Actions")))
+                .andExpect(content().string(containsString("data-group-id=\"" + FIT_107.id() + "\"")))
+                .andExpect(content().string(containsString("data-group-name=\"" + FIT_107.name() + "\"")))
+                .andExpect(content().string(containsString("data-group-faculty-id=\"" + FIT_107.facultyId() + "\"")));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void list_shouldHideEditButtonsAndActionsColumn_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        when(groupService.findAllRows()).thenReturn(List.of(FIT_107));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(not(containsString("data-group-id="))))
+                .andExpect(content().string(not(containsString("Actions"))));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void update_shouldPassIdAndFormToServiceAndRedirectToList_whenFormIsValid(String role) throws Exception {
+
+        mockMvc.perform(updateRequest(FIT_107, newGroup).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(GroupController.SUCCESS_ATTRIBUTE, GroupMessage.UPDATED.getKey()));
+
+        ArgumentCaptor<GroupForm> formCaptor = ArgumentCaptor.forClass(GroupForm.class);
+        verify(groupService).update(eq(FIT_107.id()), formCaptor.capture());
+
+        assertThat(formCaptor.getValue().getName()).isEqualTo(newGroup.getName());
+        assertThat(formCaptor.getValue().getFacultyId()).isEqualTo(newGroup.getFacultyId());
+
+    }
+
+    /** After an error the window is the edit window again: it has the id of the group and posts to the group. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "abc", "10", "1234", "007", "707", "1a2"})
+    void update_shouldShowListWithOpenEditWindowAndErrorNearName_whenNameIsNotThreeDigitsFrom1To6(String name)
+            throws Exception {
+
+        newGroup.setName(name);
+
+        when(groupService.findAllRows()).thenReturn(List.of(FIT_107));
+        when(facultyService.findAllRows()).thenReturn(List.of(FIT_FACULTY));
+
+        mockMvc.perform(updateRequest(FIT_107, newGroup).with(loggedIn(STAFF)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(GroupController.LIST_VIEW))
+                .andExpect(model().attributeHasFieldErrors(GroupController.FORM_ATTRIBUTE, NAME_PARAM))
+                .andExpect(model().attributeErrorCount(GroupController.FORM_ATTRIBUTE, 1))
+                .andExpect(model().attribute(GroupController.GROUP_ID_ATTRIBUTE, FIT_107.id()))
+                .andExpect(model().attribute(GroupController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(content().string(containsString("data-open=\"true\"")))
+                .andExpect(content().string(containsString("action=\"" + detailsUrl(FIT_107) + "\"")))
+                .andExpect(content().string(containsString("Edit group")))
+                .andExpect(content().string(containsString("value=\"" + name + "\"")));
+
+        verify(groupService, never()).update(any(), any());
+
+    }
+
+    @Test
+    void update_shouldShowErrorNearFacultyAndKeepName_whenFacultyIsNotChosen() throws Exception {
+
+        mockMvc.perform(post(detailsUrl(FIT_107)).with(csrf()).with(loggedIn(STAFF))
+                        .param(NAME_PARAM, newGroup.getName())
+                        .param(FACULTY_ID_PARAM, ""))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors(GroupController.FORM_ATTRIBUTE, FACULTY_ID_PARAM))
+                .andExpect(model().attribute(GroupController.GROUP_ID_ATTRIBUTE, FIT_107.id()))
+                .andExpect(content().string(containsString("value=\"" + newGroup.getName() + "\"")));
+
+        verify(groupService, never()).update(any(), any());
+
+    }
+
+    @Test
+    void update_shouldShowErrorNearNameAndKeepValues_whenAnotherGroupOfFacultyHasThisName() throws Exception {
+
+        when(groupService.update(eq(FIT_107.id()), any(GroupForm.class)))
+                .thenThrow(new GroupNameTakenException(FIT_FACULTY.id(), newGroup.getName()));
+        when(facultyService.findAllRows()).thenReturn(List.of(FIT_FACULTY));
+
+        mockMvc.perform(updateRequest(FIT_107, newGroup).with(loggedIn(STAFF)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(GroupController.LIST_VIEW))
+                .andExpect(model().attributeHasFieldErrorCode(GroupController.FORM_ATTRIBUTE, NAME_PARAM,
+                        GroupController.NAME_TAKEN_ERROR_CODE))
+                .andExpect(model().attribute(GroupController.GROUP_ID_ATTRIBUTE, FIT_107.id()))
+                .andExpect(content().string(containsString("This faculty already has a group with this name.")))
+                .andExpect(content().string(containsString("value=\"" + newGroup.getName() + "\"")));
+
+    }
+
+    @Test
+    void update_shouldReturnNotFound_whenGroupDoesNotExist() throws Exception {
+
+        when(groupService.update(eq(FIT_107.id()), any(GroupForm.class)))
+                .thenThrow(new EntityNotFoundException("Group %d not found".formatted(FIT_107.id())));
+
+        mockMvc.perform(updateRequest(FIT_107, newGroup).with(loggedIn(STAFF)))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void update_shouldReturnForbiddenAndChangeNothing_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(updateRequest(FIT_107, newGroup).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void update_shouldReturnForbiddenAndChangeNothing_whenCsrfTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post(detailsUrl(FIT_107)).with(loggedIn(STAFF))
+                        .param(NAME_PARAM, newGroup.getName())
+                        .param(FACULTY_ID_PARAM, newGroup.getFacultyId().toString()))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(groupService);
+
+    }
+
+    @Test
+    void update_shouldRedirectToLoginAndChangeNothing_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(updateRequest(FIT_107, newGroup))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(groupService);
+
+    }
+
     // Group page
 
     @ParameterizedTest
@@ -384,6 +535,13 @@ class GroupControllerTest {
     /** The request of the form of a new group with the CSRF token, like the browser sends it. */
     private static MockHttpServletRequestBuilder createRequest(GroupForm form) {
         return post(LIST_URL).with(csrf())
+                .param(NAME_PARAM, form.getName())
+                .param(FACULTY_ID_PARAM, form.getFacultyId().toString());
+    }
+
+    /** The request of the form of an existing group: it is posted to the address of the group. */
+    private static MockHttpServletRequestBuilder updateRequest(GroupRow group, GroupForm form) {
+        return post(detailsUrl(group)).with(csrf())
                 .param(NAME_PARAM, form.getName())
                 .param(FACULTY_ID_PARAM, form.getFacultyId().toString());
     }
