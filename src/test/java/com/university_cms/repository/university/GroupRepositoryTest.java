@@ -8,20 +8,28 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Runs on the PostgreSQL from application.yaml (no embedded database). Every test runs in a transaction that is
  * rolled back at the end, so the test data does not stay in the database.
  * <p>
- * The test data: two groups of one faculty and a second faculty without groups, because the name of a group is unique
- * only inside a faculty. JUnit creates a new instance of the class for every test, so the fields below are new
- * objects in every test.
+ * The name of a group is unique only inside a faculty, and the database checks it: the service does not ask before
+ * saving, it converts the error of the constraint. The tests check the constraint itself and its name, which the
+ * service knows.
+ * <p>
+ * The test data: two groups of one faculty and a second faculty without groups. JUnit creates a new instance of the
+ * class for every test, so the fields below are new objects in every test.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class GroupRepositoryTest {
+
+    private final String nameConstraint = "uq_student_groups_faculty_name";
 
     private final Faculty faculty      = new Faculty("Test faculty", "TST");
     private final Faculty otherFaculty = new Faculty("Other faculty", "OTH");
@@ -46,31 +54,43 @@ class GroupRepositoryTest {
     }
 
     @Test
-    void existsByFacultyIdAndName_shouldReturnTrue_whenFacultyHasGroupWithThisName() {
-        assertThat(groupRepository.existsByFacultyIdAndName(faculty.getId(), group107.getName())).isTrue();
+    void saveAndFlush_shouldThrowDataIntegrityViolationExceptionWithNameOfConstraint_whenFacultyHasGroupWithThisName() {
+
+        Group duplicate = new Group(group107.getName(), faculty);
+
+        assertThatThrownBy(() -> groupRepository.saveAndFlush(duplicate))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasStackTraceContaining(nameConstraint);
+
     }
 
     @Test
-    void existsByFacultyIdAndName_shouldReturnFalse_whenOnlyAnotherFacultyHasGroupWithThisName() {
-        assertThat(groupRepository.existsByFacultyIdAndName(otherFaculty.getId(), group107.getName())).isFalse();
+    void saveAndFlush_shouldSaveGroup_whenOnlyAnotherFacultyHasGroupWithThisName() {
+
+        Group sameNameInOtherFaculty = new Group(group107.getName(), otherFaculty);
+
+        assertThat(groupRepository.saveAndFlush(sameNameInOtherFaculty).getId()).isNotNull();
+
     }
 
     @Test
-    void existsByFacultyIdAndNameAndIdNot_shouldReturnTrue_whenAnotherGroupOfFacultyHasThisName() {
-        assertThat(groupRepository.existsByFacultyIdAndNameAndIdNot(faculty.getId(), group107.getName(),
-                group207.getId())).isTrue();
+    void flush_shouldThrowDataIntegrityViolationExceptionWithNameOfConstraint_whenGroupIsRenamedToNameOfAnotherGroup() {
+
+        group207.setName(group107.getName());
+
+        assertThatThrownBy(() -> groupRepository.flush())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasStackTraceContaining(nameConstraint);
+
     }
 
     @Test
-    void existsByFacultyIdAndNameAndIdNot_shouldReturnFalse_whenOnlyTheGroupItselfHasThisName() {
-        assertThat(groupRepository.existsByFacultyIdAndNameAndIdNot(faculty.getId(), group107.getName(),
-                group107.getId())).isFalse();
-    }
+    void flush_shouldNotThrow_whenGroupKeepsItsOwnName() {
 
-    @Test
-    void existsByFacultyIdAndNameAndIdNot_shouldReturnFalse_whenOnlyAnotherFacultyHasThisName() {
-        assertThat(groupRepository.existsByFacultyIdAndNameAndIdNot(otherFaculty.getId(), group107.getName(),
-                group207.getId())).isFalse();
+        group107.setName(group107.getName());
+
+        assertThatCode(() -> groupRepository.flush()).doesNotThrowAnyException();
+
     }
 
 }

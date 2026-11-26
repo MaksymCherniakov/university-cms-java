@@ -19,6 +19,8 @@ import com.university_cms.repository.university.StudentRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.GroupMapper;
 import jakarta.persistence.EntityNotFoundException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,9 @@ import java.util.List;
 @Service
 @Transactional(readOnly = true)
 public class GroupService {
+
+    /** The unique (faculty, name) constraint of the table student_groups, from the migration V1. */
+    private static final String NAME_CONSTRAINT = "uq_student_groups_faculty_name";
 
     private final GroupRepository   groupRepository;
     private final FacultyRepository facultyRepository;
@@ -57,9 +62,6 @@ public class GroupService {
                 .toList();
     }
 
-    /**
-     * Turns a group into a row of the group table. The students are counted from the loaded list of the group.
-     */
     private static GroupRow toRow(Group group) {
 
         Faculty faculty = group.getFaculty();
@@ -99,13 +101,13 @@ public class GroupService {
 
         Faculty faculty = findFaculty(form.getFacultyId());
 
-        if (groupRepository.existsByFacultyIdAndName(faculty.getId(), form.getName())) {
-            throw new GroupNameTakenException(faculty.getId(), form.getName());
-        }
-
         Group group = new Group(form.getName(), faculty);
 
-        return groupRepository.save(group);
+        try {
+            return groupRepository.saveAndFlush(group);
+        } catch (DataIntegrityViolationException exception) {
+            throw translate(exception, faculty.getId(), form.getName());
+        }
 
     }
 
@@ -115,13 +117,30 @@ public class GroupService {
         Group group = findById(id);
         Faculty faculty = findFaculty(form.getFacultyId());
 
-        if (groupRepository.existsByFacultyIdAndNameAndIdNot(faculty.getId(), form.getName(), id)) {
-            throw new GroupNameTakenException(faculty.getId(), form.getName());
-        }
-
         groupMapper.update(form, faculty, group);
 
+        try {
+            groupRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw translate(exception, faculty.getId(), form.getName());
+        }
+
         return group;
+
+    }
+
+    /**
+     * The name of a group is unique inside a faculty; the database checks it, so there is no query before saving.
+     * Another violation of the database (not this constraint) is not a mistake of the name and is thrown as it is.
+     */
+    private static RuntimeException translate(DataIntegrityViolationException exception, Long facultyId, String name) {
+
+        if (exception.getCause() instanceof ConstraintViolationException violation
+                && NAME_CONSTRAINT.equals(violation.getConstraintName())) {
+            return new GroupNameTakenException(facultyId, name, exception);
+        }
+
+        return exception;
 
     }
 

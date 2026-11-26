@@ -6,7 +6,11 @@ package com.university_cms.exception.university;
 public class GroupNameTakenException extends RuntimeException {
 
     public GroupNameTakenException(Long facultyId, String name) {
-        super("Faculty %d already has the group %s".formatted(facultyId, name));
+        this(facultyId, name, null);
+    }
+
+    public GroupNameTakenException(Long facultyId, String name, Throwable cause) {
+        super("Faculty %d already has the group %s".formatted(facultyId, name), cause);
     }
 
 }

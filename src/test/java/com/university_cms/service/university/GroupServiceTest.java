@@ -23,6 +23,7 @@ import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.GroupMapper;
 import com.university_cms.service.mapper.university.GroupMapperImpl;
 import jakarta.persistence.EntityNotFoundException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,9 +31,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,6 +55,9 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 class GroupServiceTest {
+
+    private final String nameConstraint  = "uq_student_groups_faculty_name";
+    private final String otherConstraint = "fk_students_group";
 
     private final Faculty    faculty      = new Faculty("Faculty of IT", "FIT");
     private final Faculty    otherFaculty = new Faculty("Faculty of Economics", "ECO");
@@ -117,7 +124,7 @@ class GroupServiceTest {
     void create_shouldSaveGroupWithFaculty_whenFacultyExists() {
 
         when(facultyRepository.findById(faculty.getId())).thenReturn(Optional.of(faculty));
-        when(groupRepository.save(any(Group.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(groupRepository.saveAndFlush(any(Group.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Group createdGroup = groupService.create(groupForm());
 
@@ -136,22 +143,39 @@ class GroupServiceTest {
         assertThatThrownBy(() -> groupService.create(form))
                 .isInstanceOf(EntityNotFoundException.class);
 
-        verify(groupRepository, never()).save(any());
+        verify(groupRepository, never()).saveAndFlush(any());
 
     }
 
+    /** The service does not ask the database before saving: the unique constraint answers, and the error is converted. */
     @Test
-    void create_shouldThrowGroupNameTakenExceptionAndSaveNothing_whenFacultyAlreadyHasGroupWithThisName() {
+    void create_shouldThrowGroupNameTakenException_whenDatabaseRejectsDuplicateNameOfFaculty() {
+
+        DataIntegrityViolationException duplicate = nameConstraintViolation();
 
         when(facultyRepository.findById(faculty.getId())).thenReturn(Optional.of(faculty));
-        when(groupRepository.existsByFacultyIdAndName(faculty.getId(), group107.getName())).thenReturn(true);
+        when(groupRepository.saveAndFlush(any(Group.class))).thenThrow(duplicate);
 
         GroupForm form = groupForm();
 
         assertThatThrownBy(() -> groupService.create(form))
-                .isInstanceOf(GroupNameTakenException.class);
+                .isInstanceOf(GroupNameTakenException.class)
+                .hasCause(duplicate);
 
-        verify(groupRepository, never()).save(any());
+    }
+
+    @Test
+    void create_shouldRethrowDatabaseError_whenAnotherConstraintIsViolated() {
+
+        DataIntegrityViolationException otherViolation = otherConstraintViolation();
+
+        when(facultyRepository.findById(faculty.getId())).thenReturn(Optional.of(faculty));
+        when(groupRepository.saveAndFlush(any(Group.class))).thenThrow(otherViolation);
+
+        GroupForm form = groupForm();
+
+        assertThatThrownBy(() -> groupService.create(form))
+                .isSameAs(otherViolation);
 
     }
 
@@ -164,8 +188,6 @@ class GroupServiceTest {
 
         when(groupRepository.findById(group107.getId())).thenReturn(Optional.of(group107));
         when(facultyRepository.findById(otherFaculty.getId())).thenReturn(Optional.of(otherFaculty));
-        when(groupRepository.existsByFacultyIdAndNameAndIdNot(otherFaculty.getId(), form.getName(),
-                group107.getId())).thenReturn(false);
 
         Group updatedGroup = groupService.update(group107.getId(), form);
 
@@ -176,8 +198,9 @@ class GroupServiceTest {
 
     }
 
+    /** The changes go to the database at the commit, so the service flushes them to get the database error now. */
     @Test
-    void update_shouldCheckNameWithoutTheGroupItself_whenFormIsSavedWithoutChanges() {
+    void update_shouldFlushChanges_whenFormIsSavedWithoutChanges() {
 
         GroupForm form = groupForm();
 
@@ -187,29 +210,40 @@ class GroupServiceTest {
         Group updatedGroup = groupService.update(group107.getId(), form);
 
         assertThat(updatedGroup.getName()).isEqualTo(group107.getName());
-        verify(groupRepository).existsByFacultyIdAndNameAndIdNot(faculty.getId(), group107.getName(),
-                group107.getId());
-        verify(groupRepository, never()).existsByFacultyIdAndName(any(), any());
+        verify(groupRepository).flush();
 
     }
 
     @Test
-    void update_shouldThrowGroupNameTakenExceptionAndChangeNothing_whenAnotherGroupOfFacultyHasThisName() {
+    void update_shouldThrowGroupNameTakenException_whenDatabaseRejectsDuplicateNameOfFaculty() {
 
         Long groupId = group107.getId();
-        String previousName = group107.getName();
         GroupForm form = changedGroupForm();
+        DataIntegrityViolationException duplicate = nameConstraintViolation();
 
         when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
         when(facultyRepository.findById(otherFaculty.getId())).thenReturn(Optional.of(otherFaculty));
-        when(groupRepository.existsByFacultyIdAndNameAndIdNot(otherFaculty.getId(), form.getName(), groupId))
-                .thenReturn(true);
+        doThrow(duplicate).when(groupRepository).flush();
 
         assertThatThrownBy(() -> groupService.update(groupId, form))
-                .isInstanceOf(GroupNameTakenException.class);
+                .isInstanceOf(GroupNameTakenException.class)
+                .hasCause(duplicate);
 
-        assertThat(group107.getName()).isEqualTo(previousName);
-        assertThat(group107.getFaculty()).isSameAs(faculty);
+    }
+
+    @Test
+    void update_shouldRethrowDatabaseError_whenAnotherConstraintIsViolated() {
+
+        Long groupId = group107.getId();
+        GroupForm form = changedGroupForm();
+        DataIntegrityViolationException otherViolation = otherConstraintViolation();
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        when(facultyRepository.findById(otherFaculty.getId())).thenReturn(Optional.of(otherFaculty));
+        doThrow(otherViolation).when(groupRepository).flush();
+
+        assertThatThrownBy(() -> groupService.update(groupId, form))
+                .isSameAs(otherViolation);
 
     }
 
@@ -536,6 +570,21 @@ class GroupServiceTest {
 
         return form;
 
+    }
+
+    /** The error of the database for a group whose name is already taken in the faculty. */
+    private DataIntegrityViolationException nameConstraintViolation() {
+        return violationOf(nameConstraint);
+    }
+
+    /** The error of the database for a violation that is not about the name of a group. */
+    private DataIntegrityViolationException otherConstraintViolation() {
+        return violationOf(otherConstraint);
+    }
+
+    private static DataIntegrityViolationException violationOf(String constraint) {
+        return new DataIntegrityViolationException("Database error",
+                new ConstraintViolationException("Database error", new SQLException(), constraint));
     }
 
     private GroupForm changedGroupForm() {
