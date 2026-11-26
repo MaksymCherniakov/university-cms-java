@@ -3,6 +3,7 @@ package com.university_cms.controller.university;
 import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.StudentRow;
+import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.StudentService;
 import jakarta.persistence.EntityNotFoundException;
@@ -22,9 +23,17 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -34,17 +43,30 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "STAFF")
 class StudentControllerTest {
 
-    private static final StudentRow SHEVCHENKO = new StudentRow(1L, "Olena", "Shevchenko", "olena.shevchenko@example.com", "FIT", "107", true);
-    private static final StudentRow BONDAR     = new StudentRow(2L, "Petro", "Bondar", "petro.bondar@example.com", null, null, true);
-
     private static final GroupOption FIT_107 = new GroupOption(5L, "FIT-107");
+
+    private static final StudentRow SHEVCHENKO = new StudentRow(1L, "Olena", "Shevchenko", "olena.shevchenko@example.com", FIT_107.id(), "FIT", "107", true);
+    private static final StudentRow BONDAR     = new StudentRow(2L, "Petro", "Bondar", "petro.bondar@example.com", null, null, null, true);
+    private static final StudentRow TKACHENKO  = new StudentRow(3L, "Ivan", "Tkachenko", "ivan.tkachenko@example.com", null, null, null, false);
 
     private static final Pageable FIRST_PAGE  = PageRequest.of(0, 20);
     private static final Pageable SECOND_PAGE = FIRST_PAGE.next();
 
-    private static final Page<StudentRow> ONE_PAGE    = new PageImpl<>(List.of(BONDAR, SHEVCHENKO), FIRST_PAGE, 2);
-    private static final Page<StudentRow> MIDDLE_PAGE = new PageImpl<>(List.of(SHEVCHENKO), SECOND_PAGE, 41);
-    private static final Page<StudentRow> NO_STUDENTS = new PageImpl<>(List.of(), FIRST_PAGE, 0);
+    private static final Page<StudentRow> ONE_PAGE      = new PageImpl<>(List.of(BONDAR, SHEVCHENKO), FIRST_PAGE, 2);
+    private static final Page<StudentRow> MIDDLE_PAGE   = new PageImpl<>(List.of(SHEVCHENKO), SECOND_PAGE, 41);
+    private static final Page<StudentRow> NO_STUDENTS   = new PageImpl<>(List.of(), FIRST_PAGE, 0);
+    private static final Page<StudentRow> ONLY_INACTIVE = new PageImpl<>(List.of(TKACHENKO), FIRST_PAGE, 1);
+
+    private static final String ASSIGN_URL = "/students/" + SHEVCHENKO.id() + "/group";
+    private static final String REMOVE_URL = ASSIGN_URL + "/remove";
+
+    private static final String SENT_PAGE   = String.valueOf(SECOND_PAGE.getPageNumber());
+    private static final String RETURN_URL  = "/students?group=" + StudentService.WITHOUT_GROUP + "&page=" + SENT_PAGE;
+    private static final String DEFAULT_URL = "/students?group=" + StudentService.ALL_GROUPS + "&page=0";
+
+    private static final String GROUP_ID_FIELD = "groupId";
+
+    private static final String ASSIGN_BUTTON = "data-student-id=";
 
     @Autowired
     private MockMvc mockMvc;
@@ -165,6 +187,137 @@ class StudentControllerTest {
 
         mockMvc.perform(get("/students").param("page", "abc"))
                 .andExpect(status().isBadRequest());
+
+    }
+
+    @Test
+    void list_shouldShowAssignButtonWithCurrentGroupOfStudent_whenStudentIsActive() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(get("/students"))
+                .andExpect(content().string(containsString(ASSIGN_BUTTON + "\"" + SHEVCHENKO.id() + "\"")))
+                .andExpect(content().string(containsString("data-student-group-id=\"" + FIT_107.id() + "\"")))
+                .andExpect(content().string(containsString("id=\"studentGroupModal\"")));
+
+    }
+
+    @Test
+    void list_shouldNotShowAssignButton_whenStudentIsDeactivated() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONLY_INACTIVE);
+
+        mockMvc.perform(get("/students"))
+                .andExpect(content().string(containsString(TKACHENKO.email())))
+                .andExpect(content().string(not(containsString(ASSIGN_BUTTON))));
+
+    }
+
+    @Test
+    void assignGroup_shouldAddStudentToGroupAndReturnToSameFilterAndPage_whenGroupIsChosen() throws Exception {
+
+        mockMvc.perform(post(ASSIGN_URL).with(csrf())
+                        .param(GROUP_ID_FIELD, FIT_107.id().toString())
+                        .param(StudentController.GROUP_PARAMETER, StudentService.WITHOUT_GROUP)
+                        .param(StudentController.PAGE_PARAMETER, SENT_PAGE))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(RETURN_URL))
+                .andExpect(flash().attribute(StudentController.SUCCESS_ATTRIBUTE,
+                        StudentMessage.GROUP_ASSIGNED.getKey()));
+
+        verify(groupService).addStudent(FIT_107.id(), SHEVCHENKO.id());
+
+    }
+
+    @Test
+    void assignGroup_shouldReturnToFirstPageOfAllStudents_whenFormSendsNoFilter() throws Exception {
+
+        mockMvc.perform(post(ASSIGN_URL).with(csrf()).param(GROUP_ID_FIELD, FIT_107.id().toString()))
+                .andExpect(redirectedUrl(DEFAULT_URL));
+
+    }
+
+    @Test
+    void assignGroup_shouldShowErrorAndNotCallService_whenGroupIsNotChosen() throws Exception {
+
+        mockMvc.perform(post(ASSIGN_URL).with(csrf()))
+                .andExpect(redirectedUrl(DEFAULT_URL))
+                .andExpect(flash().attribute(StudentController.ERROR_ATTRIBUTE,
+                        StudentMessage.GROUP_NOT_CHOSEN.getKey()));
+
+        verify(groupService, never()).addStudent(any(), any());
+
+    }
+
+    @Test
+    void assignGroup_shouldShowError_whenStudentIsDeactivated() throws Exception {
+
+        doThrow(new StudentInactiveException(SHEVCHENKO.id()))
+                .when(groupService).addStudent(FIT_107.id(), SHEVCHENKO.id());
+
+        mockMvc.perform(post(ASSIGN_URL).with(csrf()).param(GROUP_ID_FIELD, FIT_107.id().toString()))
+                .andExpect(redirectedUrl(DEFAULT_URL))
+                .andExpect(flash().attribute(StudentController.ERROR_ATTRIBUTE, StudentMessage.INACTIVE.getKey()))
+                .andExpect(flash().attributeCount(1));
+
+    }
+
+    @Test
+    void assignGroup_shouldReturnNotFound_whenGroupOrStudentDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("not found"))
+                .when(groupService).addStudent(FIT_107.id(), SHEVCHENKO.id());
+
+        mockMvc.perform(post(ASSIGN_URL).with(csrf()).param(GROUP_ID_FIELD, FIT_107.id().toString()))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @Test
+    void assignGroup_shouldReturnForbidden_whenCsrfTokenIsMissing() throws Exception {
+
+        mockMvc.perform(post(ASSIGN_URL).param(GROUP_ID_FIELD, FIT_107.id().toString()))
+                .andExpect(status().isForbidden());
+
+        verify(groupService, never()).addStudent(any(), any());
+
+    }
+
+    @Test
+    void removeGroup_shouldRemoveStudentFromCurrentGroupAndReturnToSameFilterAndPage_whenStudentIsInGroup()
+            throws Exception {
+
+        mockMvc.perform(post(REMOVE_URL).with(csrf())
+                        .param(GROUP_ID_FIELD, FIT_107.id().toString())
+                        .param(StudentController.GROUP_PARAMETER, StudentService.WITHOUT_GROUP)
+                        .param(StudentController.PAGE_PARAMETER, SENT_PAGE))
+                .andExpect(redirectedUrl(RETURN_URL))
+                .andExpect(flash().attribute(StudentController.SUCCESS_ATTRIBUTE,
+                        StudentMessage.GROUP_REMOVED.getKey()));
+
+        verify(groupService).removeStudent(FIT_107.id(), SHEVCHENKO.id());
+
+    }
+
+    @Test
+    void removeGroup_shouldReturnNotFound_whenStudentIsNotInThisGroup() throws Exception {
+
+        doThrow(new EntityNotFoundException("not in group"))
+                .when(groupService).removeStudent(FIT_107.id(), SHEVCHENKO.id());
+
+        mockMvc.perform(post(REMOVE_URL).with(csrf()).param(GROUP_ID_FIELD, FIT_107.id().toString()))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @Test
+    void removeGroup_shouldShowErrorAndNotCallService_whenGroupIsNotSent() throws Exception {
+
+        mockMvc.perform(post(REMOVE_URL).with(csrf()))
+                .andExpect(flash().attribute(StudentController.ERROR_ATTRIBUTE,
+                        StudentMessage.GROUP_NOT_CHOSEN.getKey()));
+
+        verify(groupService, never()).removeStudent(any(), any());
 
     }
 

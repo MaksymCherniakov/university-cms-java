@@ -74,11 +74,12 @@ public class StudentService {
         User  user  = student.getUser();
         Group group = student.getGroup();
 
+        Long   groupId          = group == null ? null : group.getId();
         String facultyShortName = group == null ? null : group.getFaculty().getShortName();
         String groupName        = group == null ? null : group.getName();
 
         return new StudentRow(student.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
-                facultyShortName, groupName, user.isActive());
+                groupId, facultyShortName, groupName, user.isActive());
 
     }
 

@@ -66,11 +66,9 @@ class GroupControllerTest {
     private static final String LOGIN_URL = "/login";
     private static final String LIST_URL  = "/groups";
 
-    /** The window with the form and its script, which only the roles that may create groups have in the page. */
     private static final String MODAL        = "id=\"groupModal\"";
     private static final String MODAL_SCRIPT = "group-modal.js";
 
-    /** The button that opens the window of deleting, and the window itself: only ADMIN and OWNER have them. */
     private static final String DELETE_BUTTON = "data-delete-group-id=";
     private static final String DELETE_MODAL  = "id=\"groupDeleteModal\"";
 
@@ -80,14 +78,13 @@ class GroupControllerTest {
             new GroupRow(2L, 20L, "ECO", "201", "Faculty of Economics", 0L);
 
     private static final StudentRow INACTIVE_STUDENT = new StudentRow(10L, "Andrii", "Bondar",
-            "andrii.bondar@test.example", FIT_107.facultyShortName(), FIT_107.name(), false);
+            "andrii.bondar@test.example", FIT_107.id(), FIT_107.facultyShortName(), FIT_107.name(), false);
     private static final StudentRow ACTIVE_STUDENT = new StudentRow(11L, "Olena", "Shevchenko",
-            "olena.shevchenko@test.example", FIT_107.facultyShortName(), FIT_107.name(), true);
+            "olena.shevchenko@test.example", FIT_107.id(), FIT_107.facultyShortName(), FIT_107.name(), true);
 
     private static final SubjectRow DATABASES =
             new SubjectRow(20L, "DB-101", "Databases", 30L, "Software Engineering");
 
-    /** FIT-107 with students and subjects; ECO-201 has neither. */
     private static final GroupDetails FIT_107_DETAILS =
             details(FIT_107, List.of(INACTIVE_STUDENT, ACTIVE_STUDENT), List.of(DATABASES));
     private static final GroupDetails ECO_201_DETAILS =
@@ -96,13 +93,11 @@ class GroupControllerTest {
     private static final FacultyRow FIT_FACULTY =
             new FacultyRow(FIT_107.facultyId(), FIT_107.facultyName(), FIT_107.facultyShortName());
 
-    /** The students that can be added to the group FIT-107: one is in another group (moved), one has no group. */
     private static final StudentRow STUDENT_OF_OTHER_GROUP = new StudentRow(12L, "Petro", "Kovalenko",
-            "petro.kovalenko@test.example", ECO_201.facultyShortName(), ECO_201.name(), true);
+            "petro.kovalenko@test.example", ECO_201.id(), ECO_201.facultyShortName(), ECO_201.name(), true);
     private static final StudentRow STUDENT_WITHOUT_GROUP = new StudentRow(13L, "Maria", "Melnyk",
-            "maria.melnyk@test.example", null, null, true);
+            "maria.melnyk@test.example", null, null, null, true);
 
-    /** A valid form of a new group of the faculty above. It is mutable, so every test gets a new one. */
     private final GroupForm newGroup = groupForm("208", FIT_FACULTY.id());
 
     @Autowired
@@ -129,7 +124,6 @@ class GroupControllerTest {
 
     }
 
-    /** A group is shown as "short faculty name-group name", a group without students with 0. */
     @Test
     void list_shouldShowGroupsWithFacultyShortName_whenGroupsExist() throws Exception {
 
@@ -372,7 +366,6 @@ class GroupControllerTest {
 
     }
 
-    /** After an error the window is the edit window again: it has the id of the group and posts to the group. */
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "abc", "10", "1234", "007", "707", "1a2"})
     void update_shouldShowListWithOpenEditWindowAndErrorNearName_whenNameIsNotThreeDigitsFrom1To6(String name)

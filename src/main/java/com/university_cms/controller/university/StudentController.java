@@ -1,23 +1,36 @@
 package com.university_cms.controller.university;
 
+import com.university_cms.config.security.CanManageGroupStudents;
+import com.university_cms.dto.form.university.StudentGroupForm;
+import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.StudentService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 
 /**
- * Students: STAFF, ADMIN and OWNER see the list (the rules of access are in SecurityConfig).
+ * Students: STAFF, ADMIN and OWNER see the list and assign students to groups (the rules of access are in
+ * SecurityConfig and in the annotations of the methods).
  * <p>
  * The list is shown by pages and can be filtered by group: "?group=all" (the default), "?group=none" (students without
  * a group) or "?group={id}". The filter goes back to the page ("groupFilter"), so the links to the other pages keep it.
+ * <p>
+ * Assigning and removing use the same service methods as the page of a group, so the rules are the same. The forms
+ * send the filter and the page too, and the user comes back to the same place of the list.
  */
 @Controller
 @RequestMapping("/students")
@@ -27,6 +40,13 @@ public class StudentController {
     public static final String STUDENT_PAGE_ATTRIBUTE = "studentPage";
     public static final String GROUPS_ATTRIBUTE       = "groups";
     public static final String GROUP_FILTER_ATTRIBUTE = "groupFilter";
+    public static final String SUCCESS_ATTRIBUTE      = "successMessageKey";
+    public static final String ERROR_ATTRIBUTE        = "errorMessageKey";
+
+    public static final String GROUP_PARAMETER = "group";
+    public static final String PAGE_PARAMETER  = "page";
+
+    private static final String REDIRECT_TO_LIST = "redirect:/students";
 
     private final StudentService studentService;
     private final GroupService   groupService;
@@ -37,8 +57,8 @@ public class StudentController {
     }
 
     @GetMapping
-    public String list(@RequestParam(defaultValue = StudentService.ALL_GROUPS) String group,
-                       @RequestParam(defaultValue = "0") int page, Model model) {
+    public String list(@RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS) String group,
+                       @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page, Model model) {
 
         model.addAttribute(STUDENT_PAGE_ATTRIBUTE, studentService.findPage(group, page));
         model.addAttribute(GROUPS_ATTRIBUTE, groupService.findAllOptions());
@@ -48,9 +68,65 @@ public class StudentController {
 
     }
 
+    @CanManageGroupStudents
+    @PostMapping("/{id}/group")
+    public String assignGroup(@PathVariable Long id, @Valid @ModelAttribute StudentGroupForm form,
+                              BindingResult bindingResult,
+                              @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
+                              String group,
+                              @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
+                              RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, StudentMessage.GROUP_NOT_CHOSEN.getKey());
+            return redirectToList(group, page, redirectAttributes);
+        }
+
+        try {
+            groupService.addStudent(form.getGroupId(), id);
+            redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, StudentMessage.GROUP_ASSIGNED.getKey());
+        } catch (StudentInactiveException _) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, StudentMessage.INACTIVE.getKey());
+        }
+
+        return redirectToList(group, page, redirectAttributes);
+
+    }
+
+    @CanManageGroupStudents
+    @PostMapping("/{id}/group/remove")
+    public String removeGroup(@PathVariable Long id, @Valid @ModelAttribute StudentGroupForm form,
+                              BindingResult bindingResult,
+                              @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
+                              String group,
+                              @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
+                              RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, StudentMessage.GROUP_NOT_CHOSEN.getKey());
+            return redirectToList(group, page, redirectAttributes);
+        }
+
+        groupService.removeStudent(form.getGroupId(), id);
+
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, StudentMessage.GROUP_REMOVED.getKey());
+
+        return redirectToList(group, page, redirectAttributes);
+
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
+    }
+
+    private static String redirectToList(String group, int page, RedirectAttributes redirectAttributes) {
+
+        redirectAttributes.addAttribute(GROUP_PARAMETER, group);
+        redirectAttributes.addAttribute(PAGE_PARAMETER, page);
+
+        return REDIRECT_TO_LIST;
+
     }
 
 }

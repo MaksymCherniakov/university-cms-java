@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{students.title}">Students</title>
@@ -7,6 +8,12 @@
 <body>
 <main th:with="students=${studentPage.content}">
     <h1 class="mb-4" th:text="#{students.heading}">Students</h1>
+
+    <!--/* The result of assigning or removing comes from the controller as a flash attribute (one request only). */-->
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}"
+         th:text="#{${errorMessageKey}}">The student cannot be assigned</div>
 
     <!--/* The filter is a GET form: the chosen group goes to the URL, and the list starts from the first page. */-->
     <form class="row g-2 align-items-end mb-4" method="get" th:action="@{/students}">
@@ -45,6 +52,8 @@
                 <th scope="col" th:text="#{students.column.email}">Email</th>
                 <th scope="col" th:text="#{students.column.group}">Group</th>
                 <th scope="col" th:text="#{table.column.status}">Status</th>
+                <th scope="col" th:text="#{students.column.actions}"
+                    sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -61,6 +70,22 @@
                           th:text="#{status.active}">Active</span>
                     <span th:unless="${student.active}" class="badge text-bg-secondary"
                           th:text="#{status.inactive}">Inactive</span>
+                </td>
+                <td sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">
+                    <!--/* A deactivated student is not assigned to a group, so the button is only for active ones.
+                            The data of the row is for student-group-modal.js. */-->
+                    <button class="btn btn-sm btn-outline-primary" type="button" th:if="${student.active}"
+                            data-bs-toggle="modal" data-bs-target="#studentGroupModal"
+                            th:attr="title=#{students.button.assign}, aria-label=#{students.button.assign},
+                                     data-student-id=${student.id},
+                                     data-student-name=${student.lastName + ' ' + student.firstName},
+                                     data-student-group-id=${student.groupId},
+                                     data-student-group-name=${student.groupDisplayName()}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
+                        </svg>
+                    </button>
                 </td>
             </tr>
             </tbody>
@@ -85,6 +110,66 @@
             </li>
         </ul>
     </nav>
+
+    <!--/* The window "group of the student" (only for the roles that assign students). student-group-modal.js sets the
+            name, the current group and the addresses of both forms from the button of the row. Both forms send the
+            filter and the page, so the user comes back to the same place of the list; th:action adds the CSRF token. */-->
+    <div class="modal fade" id="studentGroupModal" tabindex="-1" aria-labelledby="studentGroupModalTitle"
+         aria-hidden="true" sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
+         th:attr="data-students-url=@{/students}, data-no-group-text=#{students.noGroup}">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="studentGroupModalTitle">
+                        <span th:text="#{students.group.heading}">Group of the student</span>
+                        <strong id="studentGroupStudentName"></strong>
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        <span th:text="#{students.group.current}">Current group:</span>
+                        <strong id="studentGroupCurrent"></strong>
+                    </p>
+
+                    <form id="studentGroupAssignForm" class="mb-3" method="post" th:action="@{/students}">
+                        <input type="hidden" name="group" th:value="${groupFilter}">
+                        <input type="hidden" name="page" th:value="${studentPage.number}">
+                        <label class="form-label" for="studentGroupId" th:text="#{students.group.choose}">
+                            Choose a group
+                        </label>
+                        <div class="d-flex gap-2">
+                            <select class="form-select" id="studentGroupId" name="groupId" required>
+                                <option value="" th:text="#{students.group.choose}">Choose a group</option>
+                                <option th:each="group : ${groups}" th:value="${group.id}"
+                                        th:text="${group.displayName()}">FIT-107</option>
+                            </select>
+                            <button class="btn btn-primary" type="submit"
+                                    th:text="#{students.group.assign}">Assign</button>
+                        </div>
+                    </form>
+
+                    <!--/* Only for a student who has a group: the script hides it otherwise. */-->
+                    <form id="studentGroupRemoveForm" method="post" th:action="@{/students}">
+                        <input type="hidden" name="group" th:value="${groupFilter}">
+                        <input type="hidden" name="page" th:value="${studentPage.number}">
+                        <input type="hidden" name="groupId">
+                        <button class="btn btn-outline-danger" type="submit"
+                                th:text="#{students.group.remove}">Remove from group</button>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--/* "defer": the script runs after the page is read, when Bootstrap (at the end of the layout) is loaded too. */-->
+    <script defer th:src="@{/js/student-group-modal.js}"
+            sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
 </main>
 </body>
 </html>

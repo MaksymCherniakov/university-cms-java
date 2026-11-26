@@ -285,6 +285,8 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
 | Assign to the current group                          | nothing changes, no error                   |
 | Move from group A to group B                         | in B, not in A; lessons of A do not change  |
 | Assign a deactivated student                         | not assigned, error message                 |
+| Assign without a chosen group                        | not assigned, error message                 |
+| Remove from a group the student is not in            | 404                                         |
 | Delete a student with other roles                    | not deleted, message on the list page       |
 | Student or group id that does not exist              | 404                                         |
 | Student without a group on the home page             | "You are not in a group yet..."             |

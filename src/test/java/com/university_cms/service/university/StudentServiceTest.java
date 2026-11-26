@@ -58,7 +58,7 @@ class StudentServiceTest {
 
         assertThat(studentService.findPage(StudentService.ALL_GROUPS, 0).getContent()).containsExactly(
                 new StudentRow(shevchenkoOlena.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
-                        faculty.getShortName(), group107.getName(), true));
+                        group107.getId(), faculty.getShortName(), group107.getName(), true));
 
     }
 
@@ -72,7 +72,7 @@ class StudentServiceTest {
 
         assertThat(studentService.findPage(StudentService.WITHOUT_GROUP, 0).getContent()).containsExactly(
                 new StudentRow(tymoshenkoIhor.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
-                        null, null, false));
+                        null, null, null, false));
 
     }
 
