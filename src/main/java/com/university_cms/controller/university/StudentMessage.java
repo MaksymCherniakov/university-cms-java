@@ -6,6 +6,7 @@ package com.university_cms.controller.university;
 public enum StudentMessage {
 
     CREATED("students.created"),
+    UPDATED("students.updated"),
     GROUP_ASSIGNED("students.group.assigned"),
     GROUP_REMOVED("students.group.removed"),
     GROUP_NOT_CHOSEN("students.group.notChosen"),

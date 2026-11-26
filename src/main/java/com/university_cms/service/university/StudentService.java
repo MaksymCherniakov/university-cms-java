@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.StudentForm;
+import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.university.Group;
@@ -94,6 +95,26 @@ public class StudentService {
     private Group findGroup(Long groupId) {
         return groupRepository.findById(groupId)
                 .orElseThrow(() -> new EntityNotFoundException("Group %d not found".formatted(groupId)));
+    }
+
+    @Transactional
+    public void update(Long id, StudentForm form) {
+
+        Student student = findById(id);
+
+        userService.updateData(student.getUser().getId(), toUserDataForm(form));
+
+    }
+
+    private static UserDataForm toUserDataForm(StudentForm form) {
+
+        UserDataForm userDataForm = new UserDataForm();
+        userDataForm.setFirstName(form.getFirstName());
+        userDataForm.setLastName(form.getLastName());
+        userDataForm.setEmail(form.getEmail());
+
+        return userDataForm;
+
     }
 
     public Student findById(Long id) {

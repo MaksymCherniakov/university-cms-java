@@ -1,7 +1,10 @@
 /*
- * The window of the student form (#studentModal) of the list of students (templates/students/list.html).
+ * The window of the student form (#studentModal) of the list of students (templates/students/list.html): one window
+ * for creating and editing.
  *
- * - Opened by the "Create" button: the form is emptied, also after an earlier failed save.
+ * - Opened by the "Create" button: the form is emptied, also after an earlier failed save, and posts to /students.
+ * - Opened by the edit button of a row (ADMIN and OWNER): the form gets the data of the row (data-edit-student-*
+ *   attributes), posts to /students/{id} and hides the group: the group is changed by assigning.
  * - Opened by the server (data-open="true") after a failed save: the form already has the typed values and the
  *   errors, so the script does not touch it.
  *
@@ -18,16 +21,42 @@ function setUpFormModal(modalElement) {
     }
 
     const form = modalElement.querySelector('form');
+    const title = modalElement.querySelector('.modal-title');
+    const firstNameInput = form.querySelector('#firstName');
+    const lastNameInput = form.querySelector('#lastName');
+    const emailInput = form.querySelector('#email');
+    const groupSelect = form.querySelector('#groupId');
+    const groupField = form.querySelector('#studentGroupField');
 
     modalElement.addEventListener('show.bs.modal', event => {
 
+        const trigger = event.relatedTarget;
+
         // Opened by the server after a failed save: keep what the server rendered.
-        if (!event.relatedTarget) {
+        if (!trigger) {
             return;
         }
 
         form.querySelectorAll('.is-invalid').forEach(field => field.classList.remove('is-invalid'));
-        form.querySelectorAll('input:not([type="hidden"]), select').forEach(field => field.value = '');
+
+        const studentId = trigger.dataset.editStudentId;
+
+        if (studentId) {
+            title.textContent = modalElement.dataset.editTitle;
+            form.action = modalElement.dataset.studentsUrl + '/' + studentId;
+            firstNameInput.value = trigger.dataset.editStudentFirstName;
+            lastNameInput.value = trigger.dataset.editStudentLastName;
+            emailInput.value = trigger.dataset.editStudentEmail;
+            groupField.hidden = true;
+        } else {
+            title.textContent = modalElement.dataset.createTitle;
+            form.action = modalElement.dataset.studentsUrl;
+            firstNameInput.value = '';
+            lastNameInput.value = '';
+            emailInput.value = '';
+            groupSelect.value = '';
+            groupField.hidden = false;
+        }
 
     });
 

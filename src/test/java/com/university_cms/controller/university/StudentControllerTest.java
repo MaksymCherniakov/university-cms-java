@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -64,6 +65,7 @@ class StudentControllerTest {
 
     private static final String ASSIGN_URL = "/students/" + SHEVCHENKO.id() + "/group";
     private static final String REMOVE_URL = ASSIGN_URL + "/remove";
+    private static final String EDIT_URL   = "/students/" + SHEVCHENKO.id();
 
     private static final String SENT_PAGE   = String.valueOf(SECOND_PAGE.getPageNumber());
     private static final String RETURN_URL  = "/students?group=" + StudentService.WITHOUT_GROUP + "&page=" + SENT_PAGE;
@@ -79,6 +81,8 @@ class StudentControllerTest {
     private static final String EMAIL_FIELD      = "email";
 
     private static final String ASSIGN_BUTTON = "data-student-id=";
+
+    private static final String EDIT_BUTTON = "data-edit-student-id=";
 
     @Autowired
     private MockMvc mockMvc;
@@ -428,13 +432,133 @@ class StudentControllerTest {
 
     }
 
-    /** A POST of the form "New student" with the names and the email of NEW_STUDENT and the given group. */
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void list_shouldShowEditButtonWithDataOfStudent_whenUserIsAdmin() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(get("/students"))
+                .andExpect(content().string(containsString(EDIT_BUTTON + "\"" + SHEVCHENKO.id() + "\"")))
+                .andExpect(content().string(containsString("data-edit-student-email=\"" + SHEVCHENKO.email() + "\"")));
+
+    }
+
+    @Test
+    void list_shouldNotShowEditButton_whenUserIsStaff() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(get("/students"))
+                .andExpect(content().string(not(containsString(EDIT_BUTTON))));
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void update_shouldChangeDataOfStudentAndReturnToSameFilterAndPage_whenFormIsValid() throws Exception {
+
+        ArgumentCaptor<StudentForm> changedForm = ArgumentCaptor.forClass(StudentForm.class);
+
+        mockMvc.perform(editStudentRequest()
+                        .param(StudentController.GROUP_PARAMETER, StudentService.WITHOUT_GROUP)
+                        .param(StudentController.PAGE_PARAMETER, SENT_PAGE))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(RETURN_URL))
+                .andExpect(flash().attribute(StudentController.SUCCESS_ATTRIBUTE, StudentMessage.UPDATED.getKey()));
+
+        verify(studentService).update(eq(SHEVCHENKO.id()), changedForm.capture());
+        assertThat(changedForm.getValue().getFirstName()).isEqualTo(NEW_STUDENT.firstName());
+        assertThat(changedForm.getValue().getLastName()).isEqualTo(NEW_STUDENT.lastName());
+        assertThat(changedForm.getValue().getEmail()).isEqualTo(NEW_STUDENT.email());
+
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER")
+    void update_shouldChangeDataOfStudent_whenUserIsOwner() throws Exception {
+
+        mockMvc.perform(editStudentRequest())
+                .andExpect(redirectedUrl(DEFAULT_URL));
+
+        verify(studentService).update(eq(SHEVCHENKO.id()), any());
+
+    }
+
+    @Test
+    void update_shouldReturnForbiddenAndChangeNothing_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(editStudentRequest())
+                .andExpect(status().isForbidden());
+
+        verify(studentService, never()).update(any(), any());
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void update_shouldShowEditWindowWithErrorsAndTypedValues_whenFieldIsEmpty() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(post(EDIT_URL).with(csrf())
+                        .param(FIRST_NAME_FIELD, NEW_STUDENT.firstName())
+                        .param(LAST_NAME_FIELD, "")
+                        .param(EMAIL_FIELD, NEW_STUDENT.email()))
+                .andExpect(status().isOk())
+                .andExpect(view().name(StudentController.LIST_VIEW))
+                .andExpect(model().attribute(StudentController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attribute(StudentController.STUDENT_ID_ATTRIBUTE, SHEVCHENKO.id()))
+                .andExpect(model().attributeHasFieldErrors(StudentController.FORM_ATTRIBUTE, LAST_NAME_FIELD))
+                .andExpect(content().string(containsString("action=\"" + EDIT_URL + "\"")))
+                .andExpect(content().string(containsString("Edit student")))
+                .andExpect(content().string(containsString("value=\"" + NEW_STUDENT.firstName() + "\"")));
+
+        verify(studentService, never()).update(any(), any());
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void update_shouldShowErrorNearEmailInEditWindow_whenEmailIsTaken() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+        doThrow(new EmailTakenException(NEW_STUDENT.email(), null))
+                .when(studentService).update(eq(SHEVCHENKO.id()), any());
+
+        mockMvc.perform(editStudentRequest())
+                .andExpect(status().isOk())
+                .andExpect(model().attribute(StudentController.STUDENT_ID_ATTRIBUTE, SHEVCHENKO.id()))
+                .andExpect(model().attributeHasFieldErrorCode(StudentController.FORM_ATTRIBUTE, EMAIL_FIELD,
+                        StudentController.EMAIL_TAKEN_ERROR_CODE))
+                .andExpect(content().string(containsString("A user with this email already exists.")));
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void update_shouldReturnNotFound_whenStudentDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("not found")).when(studentService).update(eq(SHEVCHENKO.id()), any());
+
+        mockMvc.perform(editStudentRequest())
+                .andExpect(status().isNotFound());
+
+    }
+
     private static MockHttpServletRequestBuilder newStudentRequest(String groupId) {
         return post("/students").with(csrf())
                 .param(FIRST_NAME_FIELD, NEW_STUDENT.firstName())
                 .param(LAST_NAME_FIELD, NEW_STUDENT.lastName())
                 .param(EMAIL_FIELD, NEW_STUDENT.email())
                 .param(GROUP_ID_FIELD, groupId);
+    }
+
+    private static MockHttpServletRequestBuilder editStudentRequest() {
+        return post(EDIT_URL).with(csrf())
+                .param(FIRST_NAME_FIELD, NEW_STUDENT.firstName())
+                .param(LAST_NAME_FIELD, NEW_STUDENT.lastName())
+                .param(EMAIL_FIELD, NEW_STUDENT.email());
     }
 
 }

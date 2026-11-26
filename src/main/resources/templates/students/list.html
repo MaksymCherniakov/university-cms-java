@@ -91,6 +91,21 @@
                             <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
                         </svg>
                     </button>
+                    <!--/* Edit: only ADMIN and OWNER change the data of a user. The data of the row is for
+                            student-modal.js, which fills the form "Edit student" with it. */-->
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#studentModal"
+                            sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+                            th:attr="title=#{students.button.edit}, aria-label=#{students.button.edit},
+                                     data-edit-student-id=${student.id},
+                                     data-edit-student-first-name=${student.firstName},
+                                     data-edit-student-last-name=${student.lastName},
+                                     data-edit-student-email=${student.email}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                        </svg>
+                    </button>
                 </td>
             </tr>
             </tbody>
@@ -116,18 +131,28 @@
         </ul>
     </nav>
 
-    <!--/* The window "New student" (only for the roles that create students). The server fills it after a failed save:
-            "openModal" opens it again, so the errors are visible near the fields. The form sends the filter and the
-            page, so after saving the user comes back to the same place of the list. */-->
+    <!--/* One window for creating and editing (only for the roles that create students; ADMIN and OWNER also edit).
+            The server fills it after a failed save: "studentId" is set for editing, "openModal" opens the window
+            again, so the errors are visible near the fields. Otherwise student-modal.js sets the title, the address
+            and the values when the window is opened from a button. The group is chosen only when a student is
+            created; it is changed by assigning. The form sends the filter and the page, so after saving the user
+            comes back to the same place of the list. */-->
     <div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalTitle" aria-hidden="true"
-         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')" th:attr="data-open=${openModal}">
+         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
+         th:attr="data-open=${openModal},
+                  data-students-url=@{/students},
+                  data-create-title=#{students.create.heading},
+                  data-edit-title=#{students.edit.heading}">
         <div class="modal-dialog">
-            <form class="modal-content" method="post" novalidate th:object="${studentForm}" th:action="@{/students}">
+            <form class="modal-content" method="post" novalidate th:object="${studentForm}"
+                  th:action="${studentId == null} ? @{/students} : @{/students/{id}(id=${studentId})}">
                 <input type="hidden" name="group" th:value="${groupFilter}">
                 <input type="hidden" name="page" th:value="${studentPage.number}">
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="studentModalTitle"
-                        th:text="#{students.create.heading}">New student</h2>
+                        th:text="${studentId == null} ? #{students.create.heading} : #{students.edit.heading}">
+                        New student
+                    </h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"
                             th:attr="aria-label=#{form.cancel}"></button>
                 </div>
@@ -154,7 +179,7 @@
                         <div class="invalid-feedback" th:errors="*{email}">Email error</div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-3" id="studentGroupField" th:hidden="${studentId != null}">
                         <label class="form-label" for="groupId" th:text="#{students.form.group}">Group</label>
                         <select class="form-select" id="groupId" th:field="*{groupId}">
                             <option value="" th:text="#{students.noGroup}">No group</option>

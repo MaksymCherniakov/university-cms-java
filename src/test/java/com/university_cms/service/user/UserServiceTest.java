@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,6 +48,9 @@ class UserServiceTest {
     private final String otherConstraint = "ck_users_email_normalized";
 
     private final Role studentRole = role(RoleName.STUDENT.name());
+
+    private final User userToChange = new User("Olena", "Shevchenko", "olena.shevchenko@test.example", "hash",
+            new HashSet<>());
 
     @Mock
     private UserRepository userRepository;
@@ -149,6 +153,35 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.updateData(USER_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void updateData_shouldThrowEmailTakenException_whenDatabaseRejectsEmailOfAnotherUser() {
+
+        DataIntegrityViolationException duplicate = violationOf(emailConstraint);
+        UserDataForm form = userDataForm(NORMALIZED_EMAIL);
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        doThrow(duplicate).when(userRepository).flush();
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
+                .isInstanceOf(EmailTakenException.class)
+                .hasCause(duplicate);
+
+    }
+
+    @Test
+    void updateData_shouldThrowErrorOfDatabase_whenAnotherConstraintIsViolated() {
+
+        DataIntegrityViolationException otherViolation = violationOf(otherConstraint);
+        UserDataForm form = userDataForm(NORMALIZED_EMAIL);
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        doThrow(otherViolation).when(userRepository).flush();
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
+                .isSameAs(otherViolation);
 
     }
 

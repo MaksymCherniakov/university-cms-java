@@ -133,6 +133,12 @@ public class UserService {
         user.setLastName(form.getLastName());
         user.setEmail(form.getEmail());
 
+        try {
+            userRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw translate(exception, user.getEmail());
+        }
+
         return user;
 
     }

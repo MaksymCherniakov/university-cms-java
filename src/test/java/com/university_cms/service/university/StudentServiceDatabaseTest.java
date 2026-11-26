@@ -48,6 +48,10 @@ class StudentServiceDatabaseTest {
 
     private final User newAccount = new User("Maria", "Melnyk", "maria.melnyk@test.example", "hash", new HashSet<>());
 
+    private final User    accountToChange = new User("Petro", "Bondar", "petro.bondar@test.example", "hash",
+            new HashSet<>());
+    private final Student studentToChange = new Student(accountToChange);
+
     @Autowired
     private StudentService studentService;
 
@@ -63,6 +67,36 @@ class StudentServiceDatabaseTest {
         entityManager.persist(faculty);
         entityManager.persist(group107);
         entityManager.persist(existingUser);
+        entityManager.persist(accountToChange);
+        entityManager.persist(studentToChange);
+
+    }
+
+    @Test
+    void update_shouldSaveNewNames_whenStudentKeepsOwnEmailInOtherLetters() {
+
+        StudentForm form = studentForm(accountToChange.getEmail().toUpperCase(), null);
+
+        studentService.update(studentToChange.getId(), form);
+
+        entityManager.clear();
+
+        User savedUser = studentRepository.findWithUserAndGroupById(studentToChange.getId()).orElseThrow().getUser();
+
+        assertThat(savedUser.getFirstName()).isEqualTo(newAccount.getFirstName());
+        assertThat(savedUser.getLastName()).isEqualTo(newAccount.getLastName());
+        assertThat(savedUser.getEmail()).isEqualTo(accountToChange.getEmail());
+
+    }
+
+    @Test
+    void update_shouldThrowEmailTakenException_whenEmailBelongsToAnotherUser() {
+
+        StudentForm form = studentForm(existingUser.getEmail(), null);
+        Long id = studentToChange.getId();
+
+        assertThatThrownBy(() -> studentService.update(id, form))
+                .isInstanceOf(EmailTakenException.class);
 
     }
 

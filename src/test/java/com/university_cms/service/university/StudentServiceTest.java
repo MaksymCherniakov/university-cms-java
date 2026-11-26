@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.StudentForm;
+import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.model.enums.RoleName;
@@ -12,8 +13,10 @@ import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
 import com.university_cms.service.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +24,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.HashSet;
 import java.util.List;
@@ -29,6 +33,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,11 +55,13 @@ class StudentServiceTest {
     private final Student shevchenkoOlena   = student("Olena", "Shevchenko", true);
     private final Student tymoshenkoIhor    = student("Ihor", "Tymoshenko", false);
 
-    /** The account that the user service creates for a new student; the forms below have its data. */
     private final User newAccount = new User("Maria", "Melnyk", "maria.melnyk@example.com", "hash", new HashSet<>());
 
     private final StudentForm formWithoutGroup = studentForm(newAccount, null);
     private final StudentForm formWithGroup    = studentForm(newAccount, groupId);
+
+    private final Long studentId = 11L;
+    private final Long accountId = 21L;
 
     @Mock
     private StudentRepository studentRepository;
@@ -67,6 +74,54 @@ class StudentServiceTest {
 
     @InjectMocks
     private StudentService studentService;
+
+    @BeforeEach
+    void setIds() {
+        ReflectionTestUtils.setField(shevchenkoOlena, "id", studentId);
+        ReflectionTestUtils.setField(shevchenkoOlena.getUser(), "id", accountId);
+    }
+
+    @Test
+    void update_shouldChangeNamesAndEmailOfAccountOfStudent_whenStudentExists() {
+
+        ArgumentCaptor<UserDataForm> changedData = ArgumentCaptor.forClass(UserDataForm.class);
+
+        when(studentRepository.findById(studentId)).thenReturn(Optional.of(shevchenkoOlena));
+
+        studentService.update(studentId, formWithoutGroup);
+
+        verify(userService).updateData(eq(accountId), changedData.capture());
+        assertThat(changedData.getValue().getFirstName()).isEqualTo(formWithoutGroup.getFirstName());
+        assertThat(changedData.getValue().getLastName()).isEqualTo(formWithoutGroup.getLastName());
+        assertThat(changedData.getValue().getEmail()).isEqualTo(formWithoutGroup.getEmail());
+
+    }
+
+    @Test
+    void update_shouldNotChangeGroup_whenFormHasGroup() {
+
+        group107.addStudent(tymoshenkoIhor);
+
+        when(studentRepository.findById(studentId)).thenReturn(Optional.of(tymoshenkoIhor));
+
+        studentService.update(studentId, formWithGroup);
+
+        assertThat(tymoshenkoIhor.getGroup()).isSameAs(group107);
+        verify(groupRepository, never()).findById(any());
+
+    }
+
+    @Test
+    void update_shouldChangeNothing_whenStudentDoesNotExist() {
+
+        when(studentRepository.findById(studentId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> studentService.update(studentId, formWithoutGroup))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(userService, never()).updateData(any(), any());
+
+    }
 
     @Test
     void create_shouldCreateAccountWithRoleStudentAndSaveStudentWithoutGroup_whenGroupIsNotChosen() {

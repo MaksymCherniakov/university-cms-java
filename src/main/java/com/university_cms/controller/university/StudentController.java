@@ -2,6 +2,7 @@ package com.university_cms.controller.university;
 
 import com.university_cms.config.security.CanCreateStudent;
 import com.university_cms.config.security.CanManageGroupStudents;
+import com.university_cms.config.security.CanUpdateStudent;
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.university.StudentGroupForm;
 import com.university_cms.exception.university.StudentInactiveException;
@@ -26,11 +27,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 
 /**
- * Students: STAFF, ADMIN and OWNER see the list, create students and assign them to groups (the rules of access are
- * in SecurityConfig and in the annotations of the methods).
+ * Students: STAFF, ADMIN and OWNER see the list, create students and assign them to groups; only ADMIN and OWNER
+ * change the data of a student (the rules of access are in SecurityConfig and in the annotations of the methods).
  * <p>
- * Creating is done in a modal window on the list page. When the form has errors, the list page is shown again with
- * the window open ("openModal"), so the user sees the errors near the fields and keeps what they typed.
+ * Creating and editing are done in one modal window on the list page. When the form has errors, the list page is
+ * shown again with the window open ("openModal"), so the user sees the errors near the fields and keeps what they
+ * typed. The edit window has the id of the student in the model ("studentId").
  * <p>
  * The list is shown by pages and can be filtered by group: "?group=all" (the default), "?group=none" (students without
  * a group) or "?group={id}". The filter goes back to the page ("groupFilter"), so the links to the other pages keep it.
@@ -50,6 +52,7 @@ public class StudentController {
     public static final String ERROR_ATTRIBUTE        = "errorMessageKey";
     public static final String FORM_ATTRIBUTE         = "studentForm";
     public static final String OPEN_MODAL_ATTRIBUTE   = "openModal";
+    public static final String STUDENT_ID_ATTRIBUTE   = "studentId";
 
     public static final String GROUP_PARAMETER = "group";
     public static final String PAGE_PARAMETER  = "page";
@@ -97,6 +100,32 @@ public class StudentController {
         }
 
         redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, StudentMessage.CREATED.getKey());
+
+        return redirectToList(group, page, redirectAttributes);
+
+    }
+
+    @CanUpdateStudent
+    @PostMapping("/{id}")
+    public String update(@PathVariable Long id, @Valid @ModelAttribute(FORM_ATTRIBUTE) StudentForm form,
+                         BindingResult bindingResult,
+                         @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
+                         String group,
+                         @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
+                         Model model, RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            return editViewWithOpenModal(id, group, page, model);
+        }
+
+        try {
+            studentService.update(id, form);
+        } catch (EmailTakenException _) {
+            bindingResult.rejectValue(EMAIL_FIELD, EMAIL_TAKEN_ERROR_CODE);
+            return editViewWithOpenModal(id, group, page, model);
+        }
+
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, StudentMessage.UPDATED.getKey());
 
         return redirectToList(group, page, redirectAttributes);
 
@@ -152,6 +181,14 @@ public class StudentController {
     @ExceptionHandler(EntityNotFoundException.class)
     public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
+    }
+
+    private String editViewWithOpenModal(Long id, String group, int page, Model model) {
+
+        model.addAttribute(STUDENT_ID_ATTRIBUTE, id);
+
+        return listViewWithOpenModal(group, page, model);
+
     }
 
     private String listViewWithOpenModal(String group, int page, Model model) {
