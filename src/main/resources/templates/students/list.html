@@ -106,6 +106,20 @@
                             <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
                         </svg>
                     </button>
+                    <!--/* Delete: only ADMIN and OWNER, STAFF does not delete. The button opens the window that asks
+                            for the confirmation; the data is for student-modal.js. */-->
+                    <button class="btn btn-sm btn-outline-danger" type="button"
+                            data-bs-toggle="modal" data-bs-target="#studentDeleteModal"
+                            sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+                            th:attr="title=#{students.button.delete}, aria-label=#{students.button.delete},
+                                     data-delete-student-id=${student.id},
+                                     data-delete-student-name=${student.lastName + ' ' + student.firstName}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                        </svg>
+                    </button>
                 </td>
             </tr>
             </tbody>
@@ -192,6 +206,40 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
                             th:text="#{form.cancel}">Cancel</button>
                     <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--/* The window that asks for the confirmation of deleting (only ADMIN and OWNER). The form posts to
+            /students/{id}/delete (HTML has no DELETE) with the CSRF token and the filter and the page;
+            student-modal.js sets the address and the name of the student when the window is opened. */-->
+    <div class="modal fade" id="studentDeleteModal" tabindex="-1" aria-labelledby="studentDeleteModalTitle"
+         aria-hidden="true" sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+         th:attr="data-students-url=@{/students}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" th:action="@{/students}">
+                <input type="hidden" name="group" th:value="${groupFilter}">
+                <input type="hidden" name="page" th:value="${studentPage.number}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="studentDeleteModalTitle"
+                        th:text="#{students.delete.heading}">Delete student</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        <span th:text="#{students.delete.confirm}">Are you sure you want to delete the student</span>
+                        <strong id="studentDeleteName"></strong>?
+                    </p>
+                    <p class="text-muted mb-0" th:text="#{students.delete.account}">
+                        The account of the student is deleted too.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-danger" th:text="#{students.button.delete}">Delete</button>
                 </div>
             </form>
         </div>

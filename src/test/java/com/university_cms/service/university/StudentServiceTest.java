@@ -3,11 +3,13 @@ package com.university_cms.service.university;
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.StudentRow;
+import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
+import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
@@ -34,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -63,6 +67,10 @@ class StudentServiceTest {
     private final Long studentId = 11L;
     private final Long accountId = 21L;
 
+    /** The roles that the tests of deleting give to the account of the student. */
+    private final Role studentRole = role(RoleName.STUDENT);
+    private final Role staffRole   = role(RoleName.STAFF);
+
     @Mock
     private StudentRepository studentRepository;
 
@@ -79,6 +87,70 @@ class StudentServiceTest {
     void setIds() {
         ReflectionTestUtils.setField(shevchenkoOlena, "id", studentId);
         ReflectionTestUtils.setField(shevchenkoOlena.getUser(), "id", accountId);
+    }
+
+    @Test
+    void delete_shouldRemoveStudentFromGroupAndDeleteStudentAndThenAccount_whenAccountHasOnlyRoleStudent() {
+
+        User account = shevchenkoOlena.getUser();
+        account.getRoles().add(studentRole);
+        group107.addStudent(shevchenkoOlena);
+
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(shevchenkoOlena));
+
+        studentService.delete(studentId);
+
+        assertThat(group107.getStudents()).isEmpty();
+        assertThat(shevchenkoOlena.getGroup()).isNull();
+
+        InOrder deleteOrder = inOrder(studentRepository, userService);
+        deleteOrder.verify(studentRepository).delete(shevchenkoOlena);
+        deleteOrder.verify(userService).delete(account);
+
+    }
+
+    @Test
+    void delete_shouldDeleteStudentAndAccount_whenStudentHasNoGroup() {
+
+        shevchenkoOlena.getUser().getRoles().add(studentRole);
+
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(shevchenkoOlena));
+
+        studentService.delete(studentId);
+
+        verify(studentRepository).delete(shevchenkoOlena);
+        verify(userService).delete(shevchenkoOlena.getUser());
+
+    }
+
+    @Test
+    void delete_shouldThrowStudentHasOtherRolesExceptionAndDeleteNothing_whenAccountHasOtherRoles() {
+
+        shevchenkoOlena.getUser().getRoles().add(studentRole);
+        shevchenkoOlena.getUser().getRoles().add(staffRole);
+        group107.addStudent(shevchenkoOlena);
+
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.of(shevchenkoOlena));
+
+        assertThatThrownBy(() -> studentService.delete(studentId))
+                .isInstanceOf(StudentHasOtherRolesException.class);
+
+        assertThat(shevchenkoOlena.getGroup()).isSameAs(group107);
+        verify(studentRepository, never()).delete(any());
+        verify(userService, never()).delete(any());
+
+    }
+
+    @Test
+    void delete_shouldThrowEntityNotFoundException_whenStudentDoesNotExist() {
+
+        when(studentRepository.findWithUserAndGroupById(studentId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> studentService.delete(studentId))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(userService, never()).delete(any());
+
     }
 
     @Test
@@ -267,6 +339,15 @@ class StudentServiceTest {
         form.setGroupId(groupId);
 
         return form;
+
+    }
+
+    private static Role role(RoleName roleName) {
+
+        Role role = new Role();
+        role.setName(roleName.name());
+
+        return role;
 
     }
 

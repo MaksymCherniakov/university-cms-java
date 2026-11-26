@@ -12,7 +12,32 @@
  */
 document.addEventListener('DOMContentLoaded', () => {
     setUpFormModal(document.getElementById('studentModal'));
+    setUpDeleteModal(document.getElementById('studentDeleteModal'));
 });
+
+/*
+ * The window that asks for the confirmation of deleting (#studentDeleteModal), only for ADMIN and OWNER: it gets the
+ * name of the student and the address /students/{id}/delete from the delete button of the row.
+ */
+function setUpDeleteModal(modalElement) {
+
+    if (modalElement === null) {
+        return;
+    }
+
+    const form = modalElement.querySelector('form');
+    const studentName = modalElement.querySelector('#studentDeleteName');
+
+    modalElement.addEventListener('show.bs.modal', event => {
+
+        const trigger = event.relatedTarget;
+
+        studentName.textContent = trigger.dataset.deleteStudentName;
+        form.action = modalElement.dataset.studentsUrl + '/' + trigger.dataset.deleteStudentId + '/delete';
+
+    });
+
+}
 
 function setUpFormModal(modalElement) {
 

@@ -4,6 +4,7 @@ import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.StudentRow;
+import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.GroupService;
@@ -66,6 +67,7 @@ class StudentControllerTest {
     private static final String ASSIGN_URL = "/students/" + SHEVCHENKO.id() + "/group";
     private static final String REMOVE_URL = ASSIGN_URL + "/remove";
     private static final String EDIT_URL   = "/students/" + SHEVCHENKO.id();
+    private static final String DELETE_URL = EDIT_URL + "/delete";
 
     private static final String SENT_PAGE   = String.valueOf(SECOND_PAGE.getPageNumber());
     private static final String RETURN_URL  = "/students?group=" + StudentService.WITHOUT_GROUP + "&page=" + SENT_PAGE;
@@ -80,9 +82,10 @@ class StudentControllerTest {
     private static final String LAST_NAME_FIELD  = "lastName";
     private static final String EMAIL_FIELD      = "email";
 
-    private static final String ASSIGN_BUTTON = "data-student-id=";
-
-    private static final String EDIT_BUTTON = "data-edit-student-id=";
+    private static final String ASSIGN_BUTTON   = "data-student-id=";
+    private static final String EDIT_BUTTON     = "data-edit-student-id=";
+    private static final String DELETE_BUTTON   = "data-delete-student-id=";
+    private static final String DELETE_MODAL    = "id=\"studentDeleteModal\"";
 
     @Autowired
     private MockMvc mockMvc;
@@ -542,6 +545,90 @@ class StudentControllerTest {
         doThrow(new EntityNotFoundException("not found")).when(studentService).update(eq(SHEVCHENKO.id()), any());
 
         mockMvc.perform(editStudentRequest())
+                .andExpect(status().isNotFound());
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void list_shouldShowDeleteButtonAndWindow_whenUserIsAdmin() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(get("/students"))
+                .andExpect(content().string(containsString(DELETE_BUTTON + "\"" + SHEVCHENKO.id() + "\"")))
+                .andExpect(content().string(containsString(DELETE_MODAL)));
+
+    }
+
+    @Test
+    void list_shouldNotShowDeleteButtonAndWindow_whenUserIsStaff() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(get("/students"))
+                .andExpect(content().string(not(containsString(DELETE_BUTTON))))
+                .andExpect(content().string(not(containsString(DELETE_MODAL))));
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void delete_shouldDeleteStudentAndReturnToSameFilterAndPage_whenUserIsAdmin() throws Exception {
+
+        mockMvc.perform(post(DELETE_URL).with(csrf())
+                        .param(StudentController.GROUP_PARAMETER, StudentService.WITHOUT_GROUP)
+                        .param(StudentController.PAGE_PARAMETER, SENT_PAGE))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(RETURN_URL))
+                .andExpect(flash().attribute(StudentController.SUCCESS_ATTRIBUTE, StudentMessage.DELETED.getKey()));
+
+        verify(studentService).delete(SHEVCHENKO.id());
+
+    }
+
+    @Test
+    @WithMockUser(roles = "OWNER")
+    void delete_shouldDeleteStudent_whenUserIsOwner() throws Exception {
+
+        mockMvc.perform(post(DELETE_URL).with(csrf()))
+                .andExpect(redirectedUrl(DEFAULT_URL));
+
+        verify(studentService).delete(SHEVCHENKO.id());
+
+    }
+
+    @Test
+    void delete_shouldReturnForbiddenAndDeleteNothing_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post(DELETE_URL).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        verify(studentService, never()).delete(any());
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void delete_shouldShowMessage_whenAccountOfStudentHasOtherRoles() throws Exception {
+
+        doThrow(new StudentHasOtherRolesException(SHEVCHENKO.id())).when(studentService).delete(SHEVCHENKO.id());
+
+        mockMvc.perform(post(DELETE_URL).with(csrf()))
+                .andExpect(redirectedUrl(DEFAULT_URL))
+                .andExpect(flash().attribute(StudentController.ERROR_ATTRIBUTE,
+                        StudentMessage.HAS_OTHER_ROLES.getKey()))
+                .andExpect(flash().attributeCount(1));
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void delete_shouldReturnNotFound_whenStudentDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("not found")).when(studentService).delete(SHEVCHENKO.id());
+
+        mockMvc.perform(post(DELETE_URL).with(csrf()))
                 .andExpect(status().isNotFound());
 
     }

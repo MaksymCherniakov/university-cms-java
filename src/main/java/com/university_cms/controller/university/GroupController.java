@@ -94,7 +94,9 @@ public class GroupController {
     }
 
     @GetMapping("/{id}")
-    public String details(@PathVariable Long id, Model model, Authentication authentication) {
+    public String details(@PathVariable Long id,
+                          Model model,
+                          Authentication authentication) {
 
         model.addAttribute(STUDENT_FORM_ATTRIBUTE, new GroupStudentForm());
 
@@ -104,7 +106,8 @@ public class GroupController {
 
     @CanDeleteGroup
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String delete(@PathVariable Long id,
+                         RedirectAttributes redirectAttributes) {
 
         try {
             groupService.deleteById(id);
@@ -121,8 +124,11 @@ public class GroupController {
 
     @CanManageGroupStudents
     @PostMapping("/{id}/students")
-    public String addStudent(@PathVariable Long id, @Valid @ModelAttribute(STUDENT_FORM_ATTRIBUTE) GroupStudentForm form,
-                             BindingResult bindingResult, Model model, Authentication authentication,
+    public String addStudent(@PathVariable Long id,
+                             @Valid @ModelAttribute(STUDENT_FORM_ATTRIBUTE) GroupStudentForm form,
+                             BindingResult bindingResult,
+                             Model model,
+                             Authentication authentication,
                              RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
@@ -144,7 +150,8 @@ public class GroupController {
 
     @CanManageGroupStudents
     @PostMapping("/{id}/students/{studentId}/remove")
-    public String removeStudent(@PathVariable Long id, @PathVariable Long studentId,
+    public String removeStudent(@PathVariable Long id,
+                                @PathVariable Long studentId,
                                 RedirectAttributes redirectAttributes) {
 
         groupService.removeStudent(id, studentId);
@@ -157,8 +164,10 @@ public class GroupController {
 
     @CanCreateGroup
     @PostMapping
-    public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form, BindingResult bindingResult,
-                         Model model, RedirectAttributes redirectAttributes) {
+    public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form,
+                         BindingResult bindingResult,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
             return listViewWithOpenModal(model);
@@ -179,8 +188,11 @@ public class GroupController {
 
     @CanUpdateGroup
     @PostMapping("/{id}")
-    public String update(@PathVariable Long id, @Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form,
-                         BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes) {
+    public String update(@PathVariable Long id,
+                         @Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form,
+                         BindingResult bindingResult,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
             return editViewWithOpenModal(id, model);
@@ -200,7 +212,8 @@ public class GroupController {
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
+    public void handleNotFound(EntityNotFoundException exception,
+                               HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
     }
 

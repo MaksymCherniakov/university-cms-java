@@ -85,6 +85,27 @@ class UserServiceSecurityTest {
 
     @Test
     @WithMockUser(roles = "STAFF")
+    void delete_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
+
+        User user = new User("Ivan", "Petrenko", "ivan@test.example", "hash", new HashSet<>());
+
+        assertThatThrownBy(() -> userService.delete(user))
+                .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void delete_shouldPassSecurityCheck_whenUserIsAdmin() {
+
+        User user = new User("Ivan", "Petrenko", "ivan@test.example", "hash", new HashSet<>());
+
+        assertThatCode(() -> userService.delete(user)).doesNotThrowAnyException();
+
+    }
+
+    @Test
+    @WithMockUser(roles = "STAFF")
     void updateData_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
 
         UserDataForm form = new UserDataForm();

@@ -143,6 +143,12 @@ public class UserService {
 
     }
 
+    @CanEditUser
+    @Transactional
+    public void delete(User user) {
+        userRepository.delete(user);
+    }
+
     @CanAddRole
     @Transactional
     public void addRole(Long id, RoleName roleName) {

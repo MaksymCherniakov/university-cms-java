@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.StudentForm;
+import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.university.Faculty;
@@ -59,6 +60,9 @@ class StudentServiceDatabaseTest {
     private StudentRepository studentRepository;
 
     @Autowired
+    private RoleService roleService;
+
+    @Autowired
     private EntityManager entityManager;
 
     @BeforeEach
@@ -98,6 +102,57 @@ class StudentServiceDatabaseTest {
         assertThatThrownBy(() -> studentService.update(id, form))
                 .isInstanceOf(EmailTakenException.class);
 
+    }
+
+    @Test
+    void delete_shouldDeleteStudentAccountAndRolesButKeepGroup_whenAccountHasOnlyRoleStudent() {
+
+        accountToChange.getRoles().add(roleService.findByName(RoleName.STUDENT.name()));
+        group107.addStudent(studentToChange);
+        entityManager.flush();
+
+        Long studentId = studentToChange.getId();
+        Long accountId = accountToChange.getId();
+
+        studentService.delete(studentId);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(entityManager.find(Student.class, studentId)).isNull();
+        assertThat(entityManager.find(User.class, accountId)).isNull();
+        assertThat(countRolesOfUser(accountId)).isZero();
+        assertThat(entityManager.find(Group.class, group107.getId())).isNotNull();
+
+    }
+
+    @Test
+    void delete_shouldKeepStudentAndAccount_whenAccountHasOtherRoles() {
+
+        accountToChange.getRoles().add(roleService.findByName(RoleName.STUDENT.name()));
+        accountToChange.getRoles().add(roleService.findByName(RoleName.STAFF.name()));
+        entityManager.flush();
+
+        Long studentId = studentToChange.getId();
+
+        assertThatThrownBy(() -> studentService.delete(studentId))
+                .isInstanceOf(StudentHasOtherRolesException.class);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(entityManager.find(Student.class, studentId)).isNotNull();
+
+    }
+
+    private long countRolesOfUser(Long userId) {
+        return (Long) entityManager.createNativeQuery("""
+                        SELECT COUNT(*)
+                        FROM user_roles
+                        WHERE user_id = :userId
+                        """, Long.class)
+                .setParameter("userId", userId)
+                .getSingleResult();
     }
 
     @Test

@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -168,6 +169,15 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.updateData(USER_ID, form))
                 .isInstanceOf(EmailTakenException.class)
                 .hasCause(duplicate);
+
+    }
+
+    @Test
+    void delete_shouldDeleteAccount_whenAccountIsGiven() {
+
+        userService.delete(userToChange);
+
+        verify(userRepository).delete(userToChange);
 
     }
 

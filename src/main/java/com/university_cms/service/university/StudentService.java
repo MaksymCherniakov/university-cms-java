@@ -3,9 +3,11 @@ package com.university_cms.service.university;
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.StudentRow;
+import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
+import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
 import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
@@ -103,6 +105,29 @@ public class StudentService {
         Student student = findById(id);
 
         userService.updateData(student.getUser().getId(), toUserDataForm(form));
+
+    }
+
+    @Transactional
+    public void delete(Long id) {
+
+        Student student = studentRepository.findWithUserAndGroupById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Student %d not found".formatted(id)));
+        User user = student.getUser();
+
+        for (Role role : user.getRoles()) {
+            if (!RoleName.STUDENT.name().equals(role.getName())) {
+                throw new StudentHasOtherRolesException(id);
+            }
+        }
+
+        Group group = student.getGroup();
+        if (group != null) {
+            group.removeStudent(student);
+        }
+
+        studentRepository.delete(student);
+        userService.delete(user);
 
     }
 

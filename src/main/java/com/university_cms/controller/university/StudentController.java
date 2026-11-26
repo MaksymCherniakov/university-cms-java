@@ -1,10 +1,12 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.security.CanCreateStudent;
+import com.university_cms.config.security.CanDeleteStudent;
 import com.university_cms.config.security.CanManageGroupStudents;
 import com.university_cms.config.security.CanUpdateStudent;
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.university.StudentGroupForm;
+import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.GroupService;
@@ -25,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+
+import static com.university_cms.service.university.StudentService.ALL_GROUPS;
 
 /**
  * Students: STAFF, ADMIN and OWNER see the list, create students and assign them to groups; only ADMIN and OWNER
@@ -71,8 +75,9 @@ public class StudentController {
     }
 
     @GetMapping
-    public String list(@RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS) String group,
-                       @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page, Model model) {
+    public String list(@RequestParam(name = GROUP_PARAMETER, defaultValue = ALL_GROUPS) String group,
+                       @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
+                       Model model) {
 
         model.addAttribute(FORM_ATTRIBUTE, new StudentForm());
 
@@ -82,11 +87,12 @@ public class StudentController {
 
     @CanCreateStudent
     @PostMapping
-    public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) StudentForm form, BindingResult bindingResult,
-                         @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
-                         String group,
+    public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) StudentForm form,
+                         BindingResult bindingResult,
+                         @RequestParam(name = GROUP_PARAMETER, defaultValue = ALL_GROUPS) String group,
                          @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
-                         Model model, RedirectAttributes redirectAttributes) {
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
             return listViewWithOpenModal(group, page, model);
@@ -107,12 +113,13 @@ public class StudentController {
 
     @CanUpdateStudent
     @PostMapping("/{id}")
-    public String update(@PathVariable Long id, @Valid @ModelAttribute(FORM_ATTRIBUTE) StudentForm form,
+    public String update(@PathVariable Long id,
+                         @Valid @ModelAttribute(FORM_ATTRIBUTE) StudentForm form,
                          BindingResult bindingResult,
-                         @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
-                         String group,
+                         @RequestParam(name = GROUP_PARAMETER, defaultValue = ALL_GROUPS) String group,
                          @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
-                         Model model, RedirectAttributes redirectAttributes) {
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
             return editViewWithOpenModal(id, group, page, model);
@@ -131,12 +138,30 @@ public class StudentController {
 
     }
 
+    @CanDeleteStudent
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id,
+                         @RequestParam(name = GROUP_PARAMETER, defaultValue = ALL_GROUPS) String group,
+                         @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
+                         RedirectAttributes redirectAttributes) {
+
+        try {
+            studentService.delete(id);
+            redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, StudentMessage.DELETED.getKey());
+        } catch (StudentHasOtherRolesException _) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, StudentMessage.HAS_OTHER_ROLES.getKey());
+        }
+
+        return redirectToList(group, page, redirectAttributes);
+
+    }
+
     @CanManageGroupStudents
     @PostMapping("/{id}/group")
-    public String assignGroup(@PathVariable Long id, @Valid @ModelAttribute StudentGroupForm form,
+    public String assignGroup(@PathVariable Long id,
+                              @Valid @ModelAttribute StudentGroupForm form,
                               BindingResult bindingResult,
-                              @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
-                              String group,
+                              @RequestParam(name = GROUP_PARAMETER, defaultValue = ALL_GROUPS) String group,
                               @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
                               RedirectAttributes redirectAttributes) {
 
@@ -158,10 +183,10 @@ public class StudentController {
 
     @CanManageGroupStudents
     @PostMapping("/{id}/group/remove")
-    public String removeGroup(@PathVariable Long id, @Valid @ModelAttribute StudentGroupForm form,
+    public String removeGroup(@PathVariable Long id,
+                              @Valid @ModelAttribute StudentGroupForm form,
                               BindingResult bindingResult,
-                              @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
-                              String group,
+                              @RequestParam(name = GROUP_PARAMETER, defaultValue = ALL_GROUPS) String group,
                               @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
                               RedirectAttributes redirectAttributes) {
 
@@ -179,7 +204,8 @@ public class StudentController {
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
+    public void handleNotFound(EntityNotFoundException exception,
+                               HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
     }
 

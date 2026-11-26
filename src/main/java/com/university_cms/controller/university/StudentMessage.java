@@ -7,6 +7,8 @@ public enum StudentMessage {
 
     CREATED("students.created"),
     UPDATED("students.updated"),
+    DELETED("students.deleted"),
+    HAS_OTHER_ROLES("students.delete.hasOtherRoles"),
     GROUP_ASSIGNED("students.group.assigned"),
     GROUP_REMOVED("students.group.removed"),
     GROUP_NOT_CHOSEN("students.group.notChosen"),
