@@ -659,6 +659,21 @@ class GroupControllerTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void details_shouldShowEveryStudentOfGroupReadOnly_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        when(groupService.findDetails(FIT_107.id())).thenReturn(FIT_107_DETAILS);
+
+        mockMvc.perform(get(detailsUrl(FIT_107)).with(loggedIn(role)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        ACTIVE_STUDENT.lastName() + " " + ACTIVE_STUDENT.firstName())))
+                .andExpect(content().string(containsString(
+                        INACTIVE_STUDENT.lastName() + " " + INACTIVE_STUDENT.firstName())));
+
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
     void addStudent_shouldPassIdsToServiceAndRedirectToGroupPage_whenStudentIsChosen(String role) throws Exception {
 
