@@ -1,7 +1,8 @@
 package com.university_cms.repository.university;
 
 import com.university_cms.model.university.Student;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -15,13 +16,25 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     Optional<Student> findByUserId(Long userId);
 
-    /**
-     * All students in the given order, with their user account, group and faculty.
-     * The entity graph loads these links in the same query, so there is no extra query per student.
-     */
     @Override
     @EntityGraph(attributePaths = {"user", "group", "group.faculty"})
-    List<Student> findAll(Sort sort);
+    Page<Student> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user"})
+    @Query("""
+            SELECT student
+            FROM Student student
+            WHERE student.group IS NULL
+            """)
+    Page<Student> findPageWithoutGroup(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "group", "group.faculty"})
+    @Query("""
+            SELECT student
+            FROM Student student
+            WHERE student.group.id = :groupId
+            """)
+    Page<Student> findPageByGroupId(Long groupId, Pageable pageable);
 
     @Query("""
             SELECT student

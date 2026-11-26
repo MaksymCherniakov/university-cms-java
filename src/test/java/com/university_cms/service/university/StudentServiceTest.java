@@ -6,22 +6,40 @@ import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
 import com.university_cms.model.user.User;
 import com.university_cms.repository.university.StudentRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
+/**
+ * The test data are the fields below. JUnit creates a new instance of the class for every test, so a test can put a
+ * student into the group without touching the other tests.
+ */
 @ExtendWith(MockitoExtension.class)
 class StudentServiceTest {
+
+    private final Pageable firstPage = PageRequest.of(0, 20, Sort.by("user.lastName", "user.firstName", "id"));
+
+    private final Faculty faculty  = new Faculty("Faculty of IT", "FIT");
+    private final Group   group107 = new Group("107", faculty);
+
+    private final Long groupId = 5L;
+
+    private final Student shevchenkoOlena   = student("Olena", "Shevchenko", true);
+    private final Student tymoshenkoIhor    = student("Ihor", "Tymoshenko", false);
 
     @Mock
     private StudentRepository studentRepository;
@@ -30,33 +48,82 @@ class StudentServiceTest {
     private StudentService studentService;
 
     @Test
-    void findAllRows_shouldTakeNameEmailStatusAndGroupFromLinkedRecords_whenStudentIsInGroup() {
+    void findPage_shouldReadFirstPageOfAllStudentsAndTakeDataFromLinkedRecords_whenFilterIsAll() {
 
-        Group group = new Group("107", new Faculty("Faculty of IT", "FIT"));
+        group107.addStudent(shevchenkoOlena);
 
-        Student student = student("Olena", "Shevchenko", "olena.shevchenko@example.com", true);
-        group.addStudent(student);
+        User user = shevchenkoOlena.getUser();
 
-        when(studentRepository.findAll(any(Sort.class))).thenReturn(List.of(student));
+        when(studentRepository.findAll(firstPage)).thenReturn(new PageImpl<>(List.of(shevchenkoOlena), firstPage, 1));
 
-        assertThat(studentService.findAllRows()).containsExactly(
-                new StudentRow(null, "Olena", "Shevchenko", "olena.shevchenko@example.com", "FIT", "107", true));
+        assertThat(studentService.findPage(StudentService.ALL_GROUPS, 0).getContent()).containsExactly(
+                new StudentRow(shevchenkoOlena.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
+                        faculty.getShortName(), group107.getName(), true));
 
     }
 
     @Test
-    void findAllRows_shouldLeaveGroupEmpty_whenStudentHasNoGroup() {
+    void findPage_shouldReadStudentsWithoutGroupAndLeaveGroupEmpty_whenFilterIsNone() {
 
-        Student student = student("Ihor", "Tymoshenko", "ihor.tymoshenko@example.com", false);
+        User user = tymoshenkoIhor.getUser();
 
-        when(studentRepository.findAll(any(Sort.class))).thenReturn(List.of(student));
+        when(studentRepository.findPageWithoutGroup(firstPage))
+                .thenReturn(new PageImpl<>(List.of(tymoshenkoIhor), firstPage, 1));
 
-        assertThat(studentService.findAllRows()).containsExactly(
-                new StudentRow(null, "Ihor", "Tymoshenko", "ihor.tymoshenko@example.com", null, null, false));
+        assertThat(studentService.findPage(StudentService.WITHOUT_GROUP, 0).getContent()).containsExactly(
+                new StudentRow(tymoshenkoIhor.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
+                        null, null, false));
 
     }
 
-    private static Student student(String firstName, String lastName, String email, boolean active) {
+    @Test
+    void findPage_shouldReadStudentsOfGroup_whenFilterIsGroupId() {
+
+        group107.addStudent(shevchenkoOlena);
+
+        when(studentRepository.findPageByGroupId(groupId, firstPage))
+                .thenReturn(new PageImpl<>(List.of(shevchenkoOlena), firstPage, 1));
+
+        assertThat(studentService.findPage(groupId.toString(), 0).getContent())
+                .extracting(StudentRow::groupName)
+                .containsExactly(group107.getName());
+
+    }
+
+    @Test
+    void findPage_shouldKeepPageNumberAndTotalOfRepository_whenLaterPageIsRequested() {
+
+        Pageable thirdPage = firstPage.next().next();
+
+        when(studentRepository.findAll(thirdPage)).thenReturn(new PageImpl<>(List.of(tymoshenkoIhor), thirdPage, 41));
+
+        var page = studentService.findPage(StudentService.ALL_GROUPS, thirdPage.getPageNumber());
+
+        assertThat(page.getNumber()).isEqualTo(thirdPage.getPageNumber());
+        assertThat(page.getTotalPages()).isEqualTo(3);
+
+    }
+
+    @Test
+    void findPage_shouldReadFirstPage_whenPageNumberIsNegative() {
+
+        when(studentRepository.findAll(firstPage)).thenReturn(new PageImpl<>(List.of(), firstPage, 0));
+
+        assertThat(studentService.findPage(StudentService.ALL_GROUPS, -1).getNumber()).isZero();
+
+    }
+
+    @Test
+    void findPage_shouldThrowEntityNotFoundException_whenFilterIsNotNumber() {
+
+        assertThatThrownBy(() -> studentService.findPage("abc", 0))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    private static Student student(String firstName, String lastName, boolean active) {
+
+        String email = (firstName + "." + lastName + "@example.com").toLowerCase();
 
         User user = new User(firstName, lastName, email, "hash", new HashSet<>());
         user.setActive(active);

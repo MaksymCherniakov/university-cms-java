@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -36,6 +37,8 @@ class GroupRepositoryTest {
 
     private final Group group107 = new Group("107", faculty);
     private final Group group207 = new Group("207", faculty);
+
+    private final Sort byFacultyAndName = Sort.by("faculty.shortName", "name");
 
     @Autowired
     private GroupRepository groupRepository;
@@ -90,6 +93,31 @@ class GroupRepositoryTest {
         group107.setName(group107.getName());
 
         assertThatCode(() -> groupRepository.flush()).doesNotThrowAnyException();
+
+    }
+
+    @Test
+    void findAllWithFacultyBy_shouldReturnGroupsInGivenOrder_whenGroupsExist() {
+
+        assertThat(groupRepository.findAllWithFacultyBy(byFacultyAndName))
+                .containsSubsequence(group107, group207);
+
+    }
+
+    @Test
+    void findAllWithFacultyBy_shouldLoadFacultyButNotStudents_whenGroupsExist() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Group foundGroup = groupRepository.findAllWithFacultyBy(byFacultyAndName).stream()
+                .filter(group107::equals)
+                .findFirst()
+                .orElseThrow();
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+
+        assertThat(persistenceUnitUtil.isLoaded(foundGroup, "faculty")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundGroup, "students")).isFalse();
 
     }
 

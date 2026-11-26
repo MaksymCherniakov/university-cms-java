@@ -5,12 +5,36 @@
     <title th:text="#{students.title}">Students</title>
 </head>
 <body>
-<main>
+<main th:with="students=${studentPage.content}">
     <h1 class="mb-4" th:text="#{students.heading}">Students</h1>
 
-    <p class="text-muted" th:if="${#lists.isEmpty(students)}" th:text="#{students.empty}">
-        There are no students yet.
-    </p>
+    <!--/* The filter is a GET form: the chosen group goes to the URL, and the list starts from the first page. */-->
+    <form class="row g-2 align-items-end mb-4" method="get" th:action="@{/students}">
+        <div class="col-auto">
+            <label class="form-label" for="groupFilter" th:text="#{students.filter.group}">Group</label>
+            <select class="form-select" id="groupFilter" name="group">
+                <option value="all" th:selected="${groupFilter == 'all'}"
+                        th:text="#{students.filter.all}">All students</option>
+                <option value="none" th:selected="${groupFilter == 'none'}"
+                        th:text="#{students.noGroup}">No group</option>
+                <option th:each="group : ${groups}" th:value="${group.id}"
+                        th:selected="${groupFilter == group.id.toString()}"
+                        th:text="${group.displayName()}">FIT-107</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-primary" type="submit" th:text="#{students.filter.show}">Show</button>
+        </div>
+    </form>
+
+    <!--/* "No students yet" only when the database has none; otherwise the filter or the page number is the reason. */-->
+    <th:block th:if="${#lists.isEmpty(students)}"
+              th:with="noStudentsAtAll=${groupFilter == 'all' and studentPage.totalElements == 0}">
+        <p class="text-muted" th:if="${noStudentsAtAll}" th:text="#{students.empty}">There are no students yet.</p>
+        <p class="text-muted" th:unless="${noStudentsAtAll}" th:text="#{students.filter.empty}">
+            No students found for this filter.
+        </p>
+    </th:block>
 
     <div class="table-responsive" th:unless="${#lists.isEmpty(students)}">
         <table class="table table-striped table-hover align-middle">
@@ -24,8 +48,9 @@
             </tr>
             </thead>
             <tbody>
+            <!--/* The numbers go on from page to page: the first row of page 2 is 21. */-->
             <tr th:each="student, studentStat : ${students}">
-                <td th:text="${studentStat.count}">1</td>
+                <td th:text="${studentPage.number * studentPage.size + studentStat.count}">1</td>
                 <td th:text="${student.lastName + ' ' + student.firstName}">Shevchenko Olena</td>
                 <td th:text="${student.email}">olena.shevchenko@example.com</td>
                 <td th:if="${student.groupName != null}" th:text="${student.groupDisplayName()}">FIT-107</td>
@@ -41,6 +66,25 @@
             </tbody>
         </table>
     </div>
+
+    <!--/* The links to the pages keep the filter; they are shown when there is more than one page. */-->
+    <nav th:if="${studentPage.totalPages > 1}" th:attr="aria-label=#{pagination.label}">
+        <ul class="pagination flex-wrap">
+            <li class="page-item" th:classappend="${studentPage.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/students(group=${groupFilter}, page=${studentPage.number - 1})}"
+                   th:text="#{pagination.previous}">Previous</a>
+            </li>
+            <li class="page-item" th:each="pageIndex : ${#numbers.sequence(0, studentPage.totalPages - 1)}"
+                th:classappend="${pageIndex == studentPage.number} ? 'active'">
+                <a class="page-link" th:href="@{/students(group=${groupFilter}, page=${pageIndex})}"
+                   th:text="${pageIndex + 1}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${studentPage.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/students(group=${groupFilter}, page=${studentPage.number + 1})}"
+                   th:text="#{pagination.next}">Next</a>
+            </li>
+        </ul>
+    </nav>
 </main>
 </body>
 </html>

@@ -12,13 +12,12 @@ import java.util.Optional;
 @Repository
 public interface GroupRepository extends JpaRepository<Group, Long> {
 
-    /**
-     * All groups in the given order, with their faculty and students.
-     * The students are loaded only to count them in the group table; the entity graph loads them in the same query.
-     */
     @Override
     @EntityGraph(attributePaths = {"faculty", "students"})
     List<Group> findAll(Sort sort);
+
+    @EntityGraph(attributePaths = {"faculty"})
+    List<Group> findAllWithFacultyBy(Sort sort);
 
     @EntityGraph(attributePaths = {"faculty"})
     Optional<Group> findWithFacultyById(Long id);

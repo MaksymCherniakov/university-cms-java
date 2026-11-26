@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.GroupForm;
+import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
@@ -117,6 +118,18 @@ class GroupServiceTest {
                         faculty.getName(), 2L),
                 new GroupRow(group207.getId(), faculty.getId(), faculty.getShortName(), group207.getName(),
                         faculty.getName(), 0L));
+
+    }
+
+    @Test
+    void findAllOptions_shouldShowGroupsWithShortNameOfFacultySortedByFacultyAndName_whenGroupsExist() {
+
+        when(groupRepository.findAllWithFacultyBy(Sort.by("faculty.shortName", "name")))
+                .thenReturn(List.of(group107, group207));
+
+        assertThat(groupService.findAllOptions()).containsExactly(
+                new GroupOption(group107.getId(), faculty.getShortName() + "-" + group107.getName()),
+                new GroupOption(group207.getId(), faculty.getShortName() + "-" + group207.getName()));
 
     }
 

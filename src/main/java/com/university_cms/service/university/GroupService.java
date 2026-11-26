@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.GroupForm;
+import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.dto.row.university.SubjectRow;
@@ -60,6 +61,16 @@ public class GroupService {
         return groupRepository.findAll(Sort.by("faculty.shortName", "name")).stream()
                 .map(GroupService::toRow)
                 .toList();
+    }
+
+    public List<GroupOption> findAllOptions() {
+        return groupRepository.findAllWithFacultyBy(Sort.by("faculty.shortName", "name")).stream()
+                .map(GroupService::toOption)
+                .toList();
+    }
+
+    private static GroupOption toOption(Group group) {
+        return new GroupOption(group.getId(), GroupRow.displayName(group.getFaculty().getShortName(), group.getName()));
     }
 
     private static GroupRow toRow(Group group) {

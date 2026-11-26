@@ -14,12 +14,14 @@ import com.university_cms.service.university.StudentService;
 import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
 import com.university_cms.service.user.UserService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -108,6 +110,11 @@ class SecurityConfigTest {
 
     @MockitoBean
     private UserService userService;
+
+    @BeforeEach
+    void stubEmptyStudentPage() {
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(Page.empty());
+    }
 
     @Test
     void login_shouldShowLoginPage_whenUserIsAnonymous() throws Exception {
