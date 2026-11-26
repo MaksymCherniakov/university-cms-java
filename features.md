@@ -281,6 +281,7 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
 | More than 20 students                                | 20 on the page, links to the other pages    |
 | Create with a taken email (other case of letters)    | error near the email                        |
 | Create without a group                               | saved, "No group"                           |
+| Create with a group that does not exist              | 404, neither account nor student is saved   |
 | Edit keeps its own email                             | saved, not a duplicate                      |
 | Assign to the current group                          | nothing changes, no error                   |
 | Move from group A to group B                         | in B, not in A; lessons of A do not change  |

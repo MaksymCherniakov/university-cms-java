@@ -1,11 +1,16 @@
 package com.university_cms.service.university;
 
+import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.row.university.StudentRow;
+import com.university_cms.exception.user.EmailTakenException;
+import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.StudentRepository;
+import com.university_cms.service.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,9 +24,13 @@ import org.springframework.data.domain.Sort;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -41,11 +50,79 @@ class StudentServiceTest {
     private final Student shevchenkoOlena   = student("Olena", "Shevchenko", true);
     private final Student tymoshenkoIhor    = student("Ihor", "Tymoshenko", false);
 
+    /** The account that the user service creates for a new student; the forms below have its data. */
+    private final User newAccount = new User("Maria", "Melnyk", "maria.melnyk@example.com", "hash", new HashSet<>());
+
+    private final StudentForm formWithoutGroup = studentForm(newAccount, null);
+    private final StudentForm formWithGroup    = studentForm(newAccount, groupId);
+
     @Mock
     private StudentRepository studentRepository;
 
+    @Mock
+    private GroupRepository groupRepository;
+
+    @Mock
+    private UserService userService;
+
     @InjectMocks
     private StudentService studentService;
+
+    @Test
+    void create_shouldCreateAccountWithRoleStudentAndSaveStudentWithoutGroup_whenGroupIsNotChosen() {
+
+        stubAccountCreation();
+        when(studentRepository.save(any(Student.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Student createdStudent = studentService.create(formWithoutGroup);
+
+        assertThat(createdStudent.getUser()).isSameAs(newAccount);
+        assertThat(createdStudent.getGroup()).isNull();
+        verify(groupRepository, never()).findById(any());
+
+    }
+
+    @Test
+    void create_shouldPutNewStudentIntoGroup_whenGroupIsChosen() {
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
+        stubAccountCreation();
+        when(studentRepository.save(any(Student.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Student createdStudent = studentService.create(formWithGroup);
+
+        assertThat(createdStudent.getGroup()).isSameAs(group107);
+        assertThat(group107.getStudents()).containsExactly(createdStudent);
+
+    }
+
+    @Test
+    void create_shouldCreateNeitherAccountNorStudent_whenGroupDoesNotExist() {
+
+        when(groupRepository.findById(groupId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> studentService.create(formWithGroup))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(userService, never()).createWithOneTimePassword(any(), any(), any(), any());
+        verify(studentRepository, never()).save(any());
+
+    }
+
+    @Test
+    void create_shouldSaveNoStudent_whenEmailIsTaken() {
+
+        EmailTakenException emailTaken = new EmailTakenException(newAccount.getEmail(), null);
+
+        when(userService.createWithOneTimePassword(newAccount.getFirstName(), newAccount.getLastName(),
+                newAccount.getEmail(), RoleName.STUDENT)).thenThrow(emailTaken);
+
+        assertThatThrownBy(() -> studentService.create(formWithoutGroup))
+                .isSameAs(emailTaken);
+
+        verify(studentRepository, never()).save(any());
+
+    }
 
     @Test
     void findPage_shouldReadFirstPageOfAllStudentsAndTakeDataFromLinkedRecords_whenFilterIsAll() {
@@ -118,6 +195,23 @@ class StudentServiceTest {
 
         assertThatThrownBy(() -> studentService.findPage("abc", 0))
                 .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    private void stubAccountCreation() {
+        when(userService.createWithOneTimePassword(newAccount.getFirstName(), newAccount.getLastName(),
+                newAccount.getEmail(), RoleName.STUDENT)).thenReturn(newAccount);
+    }
+
+    private static StudentForm studentForm(User account, Long groupId) {
+
+        StudentForm form = new StudentForm();
+        form.setFirstName(account.getFirstName());
+        form.setLastName(account.getLastName());
+        form.setEmail(account.getEmail());
+        form.setGroupId(groupId);
+
+        return form;
 
     }
 

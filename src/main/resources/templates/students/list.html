@@ -7,7 +7,12 @@
 </head>
 <body>
 <main th:with="students=${studentPage.content}">
-    <h1 class="mb-4" th:text="#{students.heading}">Students</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{students.heading}">Students</h1>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#studentModal"
+                th:text="#{students.button.create}"
+                sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Create</button>
+    </div>
 
     <!--/* The result of assigning or removing comes from the controller as a flash attribute (one request only). */-->
     <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
@@ -111,6 +116,62 @@
         </ul>
     </nav>
 
+    <!--/* The window "New student" (only for the roles that create students). The server fills it after a failed save:
+            "openModal" opens it again, so the errors are visible near the fields. The form sends the filter and the
+            page, so after saving the user comes back to the same place of the list. */-->
+    <div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalTitle" aria-hidden="true"
+         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')" th:attr="data-open=${openModal}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" novalidate th:object="${studentForm}" th:action="@{/students}">
+                <input type="hidden" name="group" th:value="${groupFilter}">
+                <input type="hidden" name="page" th:value="${studentPage.number}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="studentModalTitle"
+                        th:text="#{students.create.heading}">New student</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="firstName"
+                               th:text="#{students.form.firstName}">First name</label>
+                        <input class="form-control" type="text" id="firstName" th:field="*{firstName}" maxlength="100"
+                               th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{firstName}">First name error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="lastName" th:text="#{students.form.lastName}">Last name</label>
+                        <input class="form-control" type="text" id="lastName" th:field="*{lastName}" maxlength="100"
+                               th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{lastName}">Last name error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="email" th:text="#{students.form.email}">Email</label>
+                        <input class="form-control" type="email" id="email" th:field="*{email}" maxlength="255"
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{email}">Email error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="groupId" th:text="#{students.form.group}">Group</label>
+                        <select class="form-select" id="groupId" th:field="*{groupId}">
+                            <option value="" th:text="#{students.noGroup}">No group</option>
+                            <option th:each="group : ${groups}" th:value="${group.id}"
+                                    th:text="${group.displayName()}">FIT-107</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!--/* The window "group of the student" (only for the roles that assign students). student-group-modal.js sets the
             name, the current group and the addresses of both forms from the button of the row. Both forms send the
             filter and the page, so the user comes back to the same place of the list; th:action adds the CSRF token. */-->
@@ -168,6 +229,8 @@
     </div>
 
     <!--/* "defer": the script runs after the page is read, when Bootstrap (at the end of the layout) is loaded too. */-->
+    <script defer th:src="@{/js/student-modal.js}"
+            sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
     <script defer th:src="@{/js/student-group-modal.js}"
             sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
 </main>

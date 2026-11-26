@@ -1,8 +1,11 @@
 package com.university_cms.controller.university;
 
+import com.university_cms.config.security.CanCreateStudent;
 import com.university_cms.config.security.CanManageGroupStudents;
+import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.university.StudentGroupForm;
 import com.university_cms.exception.university.StudentInactiveException;
+import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.StudentService;
 import jakarta.persistence.EntityNotFoundException;
@@ -23,8 +26,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 
 /**
- * Students: STAFF, ADMIN and OWNER see the list and assign students to groups (the rules of access are in
- * SecurityConfig and in the annotations of the methods).
+ * Students: STAFF, ADMIN and OWNER see the list, create students and assign them to groups (the rules of access are
+ * in SecurityConfig and in the annotations of the methods).
+ * <p>
+ * Creating is done in a modal window on the list page. When the form has errors, the list page is shown again with
+ * the window open ("openModal"), so the user sees the errors near the fields and keeps what they typed.
  * <p>
  * The list is shown by pages and can be filtered by group: "?group=all" (the default), "?group=none" (students without
  * a group) or "?group={id}". The filter goes back to the page ("groupFilter"), so the links to the other pages keep it.
@@ -42,10 +48,15 @@ public class StudentController {
     public static final String GROUP_FILTER_ATTRIBUTE = "groupFilter";
     public static final String SUCCESS_ATTRIBUTE      = "successMessageKey";
     public static final String ERROR_ATTRIBUTE        = "errorMessageKey";
+    public static final String FORM_ATTRIBUTE         = "studentForm";
+    public static final String OPEN_MODAL_ATTRIBUTE   = "openModal";
 
     public static final String GROUP_PARAMETER = "group";
     public static final String PAGE_PARAMETER  = "page";
 
+    public static final String EMAIL_TAKEN_ERROR_CODE = "students.form.email.taken";
+
+    private static final String EMAIL_FIELD      = "email";
     private static final String REDIRECT_TO_LIST = "redirect:/students";
 
     private final StudentService studentService;
@@ -60,11 +71,34 @@ public class StudentController {
     public String list(@RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS) String group,
                        @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page, Model model) {
 
-        model.addAttribute(STUDENT_PAGE_ATTRIBUTE, studentService.findPage(group, page));
-        model.addAttribute(GROUPS_ATTRIBUTE, groupService.findAllOptions());
-        model.addAttribute(GROUP_FILTER_ATTRIBUTE, group);
+        model.addAttribute(FORM_ATTRIBUTE, new StudentForm());
 
-        return LIST_VIEW;
+        return listView(group, page, model);
+
+    }
+
+    @CanCreateStudent
+    @PostMapping
+    public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) StudentForm form, BindingResult bindingResult,
+                         @RequestParam(name = GROUP_PARAMETER, defaultValue = StudentService.ALL_GROUPS)
+                         String group,
+                         @RequestParam(name = PAGE_PARAMETER, defaultValue = "0") int page,
+                         Model model, RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            return listViewWithOpenModal(group, page, model);
+        }
+
+        try {
+            studentService.create(form);
+        } catch (EmailTakenException _) {
+            bindingResult.rejectValue(EMAIL_FIELD, EMAIL_TAKEN_ERROR_CODE);
+            return listViewWithOpenModal(group, page, model);
+        }
+
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, StudentMessage.CREATED.getKey());
+
+        return redirectToList(group, page, redirectAttributes);
 
     }
 
@@ -118,6 +152,24 @@ public class StudentController {
     @ExceptionHandler(EntityNotFoundException.class)
     public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
+    }
+
+    private String listViewWithOpenModal(String group, int page, Model model) {
+
+        model.addAttribute(OPEN_MODAL_ATTRIBUTE, true);
+
+        return listView(group, page, model);
+
+    }
+
+    private String listView(String group, int page, Model model) {
+
+        model.addAttribute(STUDENT_PAGE_ATTRIBUTE, studentService.findPage(group, page));
+        model.addAttribute(GROUPS_ATTRIBUTE, groupService.findAllOptions());
+        model.addAttribute(GROUP_FILTER_ATTRIBUTE, group);
+
+        return LIST_VIEW;
+
     }
 
     private static String redirectToList(String group, int page, RedirectAttributes redirectAttributes) {

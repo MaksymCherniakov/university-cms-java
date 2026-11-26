@@ -1,13 +1,16 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.SecurityConfig;
+import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.exception.university.StudentInactiveException;
+import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.StudentService;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -18,9 +21,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
@@ -65,6 +70,13 @@ class StudentControllerTest {
     private static final String DEFAULT_URL = "/students?group=" + StudentService.ALL_GROUPS + "&page=0";
 
     private static final String GROUP_ID_FIELD = "groupId";
+
+    private static final StudentRow NEW_STUDENT =
+            new StudentRow(null, "Maria", "Melnyk", "maria.melnyk@example.com", FIT_107.id(), null, null, true);
+
+    private static final String FIRST_NAME_FIELD = "firstName";
+    private static final String LAST_NAME_FIELD  = "lastName";
+    private static final String EMAIL_FIELD      = "email";
 
     private static final String ASSIGN_BUTTON = "data-student-id=";
 
@@ -319,6 +331,110 @@ class StudentControllerTest {
 
         verify(groupService, never()).removeStudent(any(), any());
 
+    }
+
+    @Test
+    void list_shouldGiveEmptyFormAndShowCreateButtonAndWindow_whenUserMayCreateStudents() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(get("/students"))
+                .andExpect(model().attributeExists(StudentController.FORM_ATTRIBUTE))
+                .andExpect(model().attributeDoesNotExist(StudentController.OPEN_MODAL_ATTRIBUTE))
+                .andExpect(content().string(containsString("data-bs-target=\"#studentModal\"")))
+                .andExpect(content().string(containsString("id=\"studentModal\"")));
+
+    }
+
+    @Test
+    void create_shouldCreateStudentWithTypedDataAndReturnToSameFilterAndPage_whenFormIsValid() throws Exception {
+
+        ArgumentCaptor<StudentForm> savedForm = ArgumentCaptor.forClass(StudentForm.class);
+
+        mockMvc.perform(newStudentRequest(NEW_STUDENT.groupId().toString())
+                        .param(StudentController.GROUP_PARAMETER, StudentService.WITHOUT_GROUP)
+                        .param(StudentController.PAGE_PARAMETER, SENT_PAGE))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(RETURN_URL))
+                .andExpect(flash().attribute(StudentController.SUCCESS_ATTRIBUTE, StudentMessage.CREATED.getKey()));
+
+        verify(studentService).create(savedForm.capture());
+        assertThat(savedForm.getValue().getFirstName()).isEqualTo(NEW_STUDENT.firstName());
+        assertThat(savedForm.getValue().getLastName()).isEqualTo(NEW_STUDENT.lastName());
+        assertThat(savedForm.getValue().getEmail()).isEqualTo(NEW_STUDENT.email());
+        assertThat(savedForm.getValue().getGroupId()).isEqualTo(NEW_STUDENT.groupId());
+
+    }
+
+    @Test
+    void create_shouldCreateStudentWithoutGroup_whenNoGroupIsChosen() throws Exception {
+
+        ArgumentCaptor<StudentForm> savedForm = ArgumentCaptor.forClass(StudentForm.class);
+
+        mockMvc.perform(newStudentRequest(""))
+                .andExpect(redirectedUrl(DEFAULT_URL));
+
+        verify(studentService).create(savedForm.capture());
+        assertThat(savedForm.getValue().getGroupId()).isNull();
+
+    }
+
+    @Test
+    void create_shouldShowListWithOpenWindowErrorsAndTypedValues_whenFieldsAreEmptyOrWrong() throws Exception {
+
+        String wrongEmail = "not-an-email";
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+
+        mockMvc.perform(post("/students").with(csrf())
+                        .param(FIRST_NAME_FIELD, "")
+                        .param(LAST_NAME_FIELD, NEW_STUDENT.lastName())
+                        .param(EMAIL_FIELD, wrongEmail))
+                .andExpect(status().isOk())
+                .andExpect(view().name(StudentController.LIST_VIEW))
+                .andExpect(model().attribute(StudentController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attributeHasFieldErrors(StudentController.FORM_ATTRIBUTE, FIRST_NAME_FIELD,
+                        EMAIL_FIELD))
+                .andExpect(content().string(containsString("value=\"" + NEW_STUDENT.lastName() + "\"")))
+                .andExpect(content().string(containsString("value=\"" + wrongEmail + "\"")))
+                .andExpect(content().string(containsString("data-open=\"true\"")));
+
+        verify(studentService, never()).create(any());
+
+    }
+
+    @Test
+    void create_shouldShowErrorNearEmailAndKeepWindowOpen_whenEmailIsTaken() throws Exception {
+
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
+        doThrow(new EmailTakenException(NEW_STUDENT.email(), null)).when(studentService).create(any());
+
+        mockMvc.perform(newStudentRequest(NEW_STUDENT.groupId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute(StudentController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attributeHasFieldErrorCode(StudentController.FORM_ATTRIBUTE, EMAIL_FIELD,
+                        StudentController.EMAIL_TAKEN_ERROR_CODE))
+                .andExpect(content().string(containsString("A user with this email already exists.")));
+
+    }
+
+    @Test
+    void create_shouldReturnNotFound_whenGroupDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("not found")).when(studentService).create(any());
+
+        mockMvc.perform(newStudentRequest(NEW_STUDENT.groupId().toString()))
+                .andExpect(status().isNotFound());
+
+    }
+
+    /** A POST of the form "New student" with the names and the email of NEW_STUDENT and the given group. */
+    private static MockHttpServletRequestBuilder newStudentRequest(String groupId) {
+        return post("/students").with(csrf())
+                .param(FIRST_NAME_FIELD, NEW_STUDENT.firstName())
+                .param(LAST_NAME_FIELD, NEW_STUDENT.lastName())
+                .param(EMAIL_FIELD, NEW_STUDENT.email())
+                .param(GROUP_ID_FIELD, groupId);
     }
 
 }

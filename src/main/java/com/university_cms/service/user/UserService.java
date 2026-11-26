@@ -6,39 +6,51 @@ import com.university_cms.config.security.CanRemoveRole;
 import com.university_cms.config.security.CanViewUsers;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.user.UserRow;
+import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.exception.user.RoleChangeNotAllowedException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
 import com.university_cms.repository.user.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Reading users and changing their data and roles. Creating accounts, passwords and deactivation are added later.
+ * Reading users, creating accounts with a one-time password and changing their data and roles. Resetting passwords
+ * and deactivation are added later.
  */
 @Service
 @Transactional(readOnly = true)
 public class UserService {
 
-    /**
-     * The roles that the admin panel adds and removes (US-40). STUDENT and TEACHER need a profile (a group, a
-     * department), so they are not changed here; OWNER is never assigned or removed in the application.
-     */
     public static final Set<RoleName> ASSIGNABLE_ROLES = EnumSet.of(RoleName.STAFF, RoleName.ADMIN);
 
-    private final UserRepository userRepository;
-    private final RoleService    roleService;
+    private static final String EMAIL_CONSTRAINT = "uq_users_email_lower";
 
-    public UserService(UserRepository userRepository, RoleService roleService) {
-        this.userRepository = userRepository;
-        this.roleService    = roleService;
+    private static final int ONE_TIME_PASSWORD_BYTES = 18;
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final UserRepository  userRepository;
+    private final RoleService     roleService;
+    private final PasswordEncoder passwordEncoder;
+
+    public UserService(UserRepository userRepository, RoleService roleService, PasswordEncoder passwordEncoder) {
+        this.userRepository  = userRepository;
+        this.roleService     = roleService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public List<User> findAll() {
@@ -74,6 +86,44 @@ public class UserService {
                 .orElseThrow(() -> new EntityNotFoundException("User %d not found".formatted(id)));
     }
 
+    @Transactional
+    public User createWithOneTimePassword(String firstName, String lastName, String email, RoleName roleName) {
+
+        Role role = roleService.findByName(roleName.name());
+
+        User user = new User(firstName, lastName, email, passwordEncoder.encode(generateOneTimePassword()),
+                new HashSet<>(Set.of(role)));
+        user.setPasswordChangeRequired(true);
+
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw translate(exception, user.getEmail());
+        }
+
+    }
+
+    private static String generateOneTimePassword() {
+
+        byte[] bytes = new byte[ONE_TIME_PASSWORD_BYTES];
+
+        RANDOM.nextBytes(bytes);
+
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
+    }
+
+    private static RuntimeException translate(DataIntegrityViolationException exception, String email) {
+
+        if (exception.getCause() instanceof ConstraintViolationException violation
+                && EMAIL_CONSTRAINT.equals(violation.getConstraintName())) {
+            return new EmailTakenException(email, exception);
+        }
+
+        return exception;
+
+    }
+
     @CanEditUser
     @Transactional
     public User updateData(Long id, UserDataForm form) {
@@ -87,7 +137,6 @@ public class UserService {
 
     }
 
-    /** Adding a role the user already has changes nothing. */
     @CanAddRole
     @Transactional
     public void addRole(Long id, RoleName roleName) {
@@ -98,7 +147,6 @@ public class UserService {
 
     }
 
-    /** Removing a role the user does not have changes nothing. */
     @CanRemoveRole
     @Transactional
     public void removeRole(Long id, RoleName roleName) {
@@ -109,7 +157,6 @@ public class UserService {
 
     }
 
-    /** Checks the rules for a change of roles and returns the user, whose roles are then changed by the caller. */
     private User findChangeableUser(Long id, RoleName roleName) {
 
         if (!ASSIGNABLE_ROLES.contains(roleName)) {

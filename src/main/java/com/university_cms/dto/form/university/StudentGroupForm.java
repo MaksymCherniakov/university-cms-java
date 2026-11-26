@@ -18,4 +18,5 @@ public class StudentGroupForm {
     public void setGroupId(Long groupId) {
         this.groupId = groupId;
     }
+
 }

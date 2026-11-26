@@ -6,6 +6,7 @@ import com.university_cms.dto.form.schedule.TimeSlotForm;
 import com.university_cms.dto.form.university.DepartmentForm;
 import com.university_cms.dto.form.university.FacultyForm;
 import com.university_cms.dto.form.university.GroupForm;
+import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.model.enums.LessonType;
@@ -16,33 +17,50 @@ import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /**
  * Every required field of every form must be rejected when it is null, and the error must point to that field.
+ * A test of a form sets all its required fields to null and expects exactly one error for each of them.
+ * <p>
+ * The forms below are valid. They are mutable, so they are instance fields: JUnit creates a new instance of the class
+ * for every test, and a test that sets a field to null does not change the forms of the other tests.
  */
 class FormNullValidationTest {
 
+    /** The names of the fields that several forms have, as the validator reports them. */
+    private static final String NAME       = "name";
+    private static final String FACULTY_ID = "facultyId";
+    private static final String FIRST_NAME = "firstName";
+    private static final String LAST_NAME  = "lastName";
+    private static final String EMAIL      = "email";
+
     private static ValidatorFactory validatorFactory;
-    private static Validator validator;
+    private static Validator        validator;
+
+    private final FacultyForm    facultyForm    = facultyForm("Faculty of Information Technologies", "FIT");
+    private final DepartmentForm departmentForm = departmentForm("Software Engineering", 1L);
+    private final SubjectForm    subjectForm    = subjectForm("Databases", "DB-101", 2L);
+    private final GroupForm      groupForm      = groupForm("107", 3L);
+    private final RoomForm       roomForm       = roomForm("301", "Main", 40);
+    private final TimeSlotForm   timeSlotForm   = timeSlotForm(1, LocalTime.of(8, 30), LocalTime.of(10, 0), 15);
+    private final LessonForm     lessonForm     =
+            lessonForm(4L, 5L, 6L, 7L, LocalDate.of(2026, 12, 1), LessonType.LECTURE, Set.of(8L));
+    private final UserDataForm   userDataForm   = userDataForm("Ivan", "Petrenko", "ivan.petrenko@example.com");
+
+    /** The group of a student is not required, so it is not set. */
+    private final StudentForm    studentForm    = studentForm("Maria", "Melnyk", "maria.melnyk@example.com");
 
     @BeforeAll
     static void createValidator() {
         validatorFactory = Validation.buildDefaultValidatorFactory();
-        validator = validatorFactory.getValidator();
+        validator        = validatorFactory.getValidator();
     }
 
     @AfterAll
@@ -52,167 +70,213 @@ class FormNullValidationTest {
 
     @Test
     void validate_shouldReturnNoViolations_whenAllFieldsAreValid() {
-        List<Object> forms = List.of(validFacultyForm(), validDepartmentForm(), validSubjectForm(), validGroupForm(),
-                validRoomForm(), validTimeSlotForm(), validLessonForm(), validUserDataForm());
 
-        forms.forEach(form -> assertThat(validator.validate(form)).as(form.getClass().getSimpleName()).isEmpty());
-    }
+        List<Object> forms = List.of(facultyForm, departmentForm, subjectForm, groupForm, roomForm, timeSlotForm,
+                lessonForm, userDataForm, studentForm);
 
-    @ParameterizedTest(name = "{0}.{1} = null is rejected")
-    @MethodSource("requiredFields")
-    <T> void validate_shouldRejectRequiredField_whenFieldIsNull(String formName, String fieldName, Supplier<T> validForm,
-                                               Consumer<T> setFieldToNull) {
-        T form = validForm.get();
-        setFieldToNull.accept(form);
+        for (Object form : forms) {
+            assertThat(validator.validate(form)).as(form.getClass().getSimpleName()).isEmpty();
+        }
 
-        Set<ConstraintViolation<T>> violations = validator.validate(form);
-
-        assertThat(violations)
-                .extracting(violation -> violation.getPropertyPath().toString())
-                .containsExactly(fieldName);
     }
 
     @Test
-    void validate_shouldRejectLessonForm_whenGroupIdsIsEmpty() {
-        LessonForm form = validLessonForm();
-        form.setGroupIds(Set.of());
+    void validate_shouldRejectEveryRequiredFieldOfFacultyForm_whenFieldsAreNull() {
 
-        assertThat(validator.validate(form))
-                .extracting(violation -> violation.getPropertyPath().toString())
-                .containsExactly("groupIds");
+        facultyForm.setName(null);
+        facultyForm.setShortName(null);
+
+        assertThat(invalidFields(facultyForm)).containsExactlyInAnyOrder(NAME, "shortName");
+
     }
 
-    static Stream<Arguments> requiredFields() {
-        return Stream.of(
-                field("FacultyForm", "name", FormNullValidationTest::validFacultyForm,
-                        (FacultyForm form) -> form.setName(null)),
-                field("FacultyForm", "shortName", FormNullValidationTest::validFacultyForm,
-                        (FacultyForm form) -> form.setShortName(null)),
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfDepartmentForm_whenFieldsAreNull() {
 
-                field("DepartmentForm", "name", FormNullValidationTest::validDepartmentForm,
-                        (DepartmentForm form) -> form.setName(null)),
-                field("DepartmentForm", "facultyId", FormNullValidationTest::validDepartmentForm,
-                        (DepartmentForm form) -> form.setFacultyId(null)),
+        departmentForm.setName(null);
+        departmentForm.setFacultyId(null);
 
-                field("SubjectForm", "name", FormNullValidationTest::validSubjectForm,
-                        (SubjectForm form) -> form.setName(null)),
-                field("SubjectForm", "code", FormNullValidationTest::validSubjectForm,
-                        (SubjectForm form) -> form.setCode(null)),
-                field("SubjectForm", "departmentId", FormNullValidationTest::validSubjectForm,
-                        (SubjectForm form) -> form.setDepartmentId(null)),
+        assertThat(invalidFields(departmentForm)).containsExactlyInAnyOrder(NAME, FACULTY_ID);
 
-                field("GroupForm", "name", FormNullValidationTest::validGroupForm,
-                        (GroupForm form) -> form.setName(null)),
-                field("GroupForm", "facultyId", FormNullValidationTest::validGroupForm,
-                        (GroupForm form) -> form.setFacultyId(null)),
-
-                field("RoomForm", "name", FormNullValidationTest::validRoomForm,
-                        (RoomForm form) -> form.setName(null)),
-                field("RoomForm", "building", FormNullValidationTest::validRoomForm,
-                        (RoomForm form) -> form.setBuilding(null)),
-                field("RoomForm", "capacity", FormNullValidationTest::validRoomForm,
-                        (RoomForm form) -> form.setCapacity(null)),
-
-                field("TimeSlotForm", "pairNumber", FormNullValidationTest::validTimeSlotForm,
-                        (TimeSlotForm form) -> form.setPairNumber(null)),
-                field("TimeSlotForm", "startTime", FormNullValidationTest::validTimeSlotForm,
-                        (TimeSlotForm form) -> form.setStartTime(null)),
-                field("TimeSlotForm", "endTime", FormNullValidationTest::validTimeSlotForm,
-                        (TimeSlotForm form) -> form.setEndTime(null)),
-                field("TimeSlotForm", "breakMinutes", FormNullValidationTest::validTimeSlotForm,
-                        (TimeSlotForm form) -> form.setBreakMinutes(null)),
-
-                field("LessonForm", "subjectId", FormNullValidationTest::validLessonForm,
-                        (LessonForm form) -> form.setSubjectId(null)),
-                field("LessonForm", "teacherId", FormNullValidationTest::validLessonForm,
-                        (LessonForm form) -> form.setTeacherId(null)),
-                field("LessonForm", "roomId", FormNullValidationTest::validLessonForm,
-                        (LessonForm form) -> form.setRoomId(null)),
-                field("LessonForm", "timeSlotId", FormNullValidationTest::validLessonForm,
-                        (LessonForm form) -> form.setTimeSlotId(null)),
-                field("LessonForm", "date", FormNullValidationTest::validLessonForm,
-                        (LessonForm form) -> form.setDate(null)),
-                field("LessonForm", "type", FormNullValidationTest::validLessonForm,
-                        (LessonForm form) -> form.setType(null)),
-                field("LessonForm", "groupIds", FormNullValidationTest::validLessonForm,
-                        (LessonForm form) -> form.setGroupIds(null)),
-
-                field("UserDataForm", "firstName", FormNullValidationTest::validUserDataForm,
-                        (UserDataForm form) -> form.setFirstName(null)),
-                field("UserDataForm", "lastName", FormNullValidationTest::validUserDataForm,
-                        (UserDataForm form) -> form.setLastName(null)),
-                field("UserDataForm", "email", FormNullValidationTest::validUserDataForm,
-                        (UserDataForm form) -> form.setEmail(null)));
     }
 
-    private static <T> Arguments field(String formName, String fieldName, Supplier<T> validForm,
-                                       Consumer<T> setFieldToNull) {
-        return arguments(formName, fieldName, validForm, setFieldToNull);
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfSubjectForm_whenFieldsAreNull() {
+
+        subjectForm.setName(null);
+        subjectForm.setCode(null);
+        subjectForm.setDepartmentId(null);
+
+        assertThat(invalidFields(subjectForm)).containsExactlyInAnyOrder(NAME, "code", "departmentId");
+
     }
 
-    private static FacultyForm validFacultyForm() {
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfGroupForm_whenFieldsAreNull() {
+
+        groupForm.setName(null);
+        groupForm.setFacultyId(null);
+
+        assertThat(invalidFields(groupForm)).containsExactlyInAnyOrder(NAME, FACULTY_ID);
+
+    }
+
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfRoomForm_whenFieldsAreNull() {
+
+        roomForm.setName(null);
+        roomForm.setBuilding(null);
+        roomForm.setCapacity(null);
+
+        assertThat(invalidFields(roomForm)).containsExactlyInAnyOrder(NAME, "building", "capacity");
+
+    }
+
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfTimeSlotForm_whenFieldsAreNull() {
+
+        timeSlotForm.setPairNumber(null);
+        timeSlotForm.setStartTime(null);
+        timeSlotForm.setEndTime(null);
+        timeSlotForm.setBreakMinutes(null);
+
+        assertThat(invalidFields(timeSlotForm))
+                .containsExactlyInAnyOrder("pairNumber", "startTime", "endTime", "breakMinutes");
+
+    }
+
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfLessonForm_whenFieldsAreNull() {
+
+        lessonForm.setSubjectId(null);
+        lessonForm.setTeacherId(null);
+        lessonForm.setRoomId(null);
+        lessonForm.setTimeSlotId(null);
+        lessonForm.setDate(null);
+        lessonForm.setType(null);
+        lessonForm.setGroupIds(null);
+
+        assertThat(invalidFields(lessonForm)).containsExactlyInAnyOrder(
+                "subjectId", "teacherId", "roomId", "timeSlotId", "date", "type", "groupIds");
+
+    }
+
+    @Test
+    void validate_shouldRejectGroupIdsOfLessonForm_whenNoGroupIsChosen() {
+
+        lessonForm.setGroupIds(Set.of());
+
+        assertThat(invalidFields(lessonForm)).containsExactly("groupIds");
+
+    }
+
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfUserDataForm_whenFieldsAreNull() {
+
+        userDataForm.setFirstName(null);
+        userDataForm.setLastName(null);
+        userDataForm.setEmail(null);
+
+        assertThat(invalidFields(userDataForm)).containsExactlyInAnyOrder(FIRST_NAME, LAST_NAME, EMAIL);
+
+    }
+
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfStudentForm_whenFieldsAreNull() {
+
+        studentForm.setFirstName(null);
+        studentForm.setLastName(null);
+        studentForm.setEmail(null);
+
+        assertThat(invalidFields(studentForm)).containsExactlyInAnyOrder(FIRST_NAME, LAST_NAME, EMAIL);
+
+    }
+
+    /** The names of the fields that have an error, one entry for every error. */
+    private static List<String> invalidFields(Object form) {
+
+        Set<ConstraintViolation<Object>> violations = validator.validate(form);
+
+        return violations.stream()
+                .map(violation -> violation.getPropertyPath().toString())
+                .toList();
+
+    }
+
+    private static FacultyForm facultyForm(String name, String shortName) {
         FacultyForm form = new FacultyForm();
-        form.setName("Faculty of Information Technologies");
-        form.setShortName("FIT");
+        form.setName(name);
+        form.setShortName(shortName);
         return form;
     }
 
-    private static DepartmentForm validDepartmentForm() {
+    private static DepartmentForm departmentForm(String name, Long facultyId) {
         DepartmentForm form = new DepartmentForm();
-        form.setName("Software Engineering");
-        form.setFacultyId(1L);
+        form.setName(name);
+        form.setFacultyId(facultyId);
         return form;
     }
 
-    private static SubjectForm validSubjectForm() {
+    private static SubjectForm subjectForm(String name, String code, Long departmentId) {
         SubjectForm form = new SubjectForm();
-        form.setName("Databases");
-        form.setCode("DB-101");
-        form.setDepartmentId(1L);
+        form.setName(name);
+        form.setCode(code);
+        form.setDepartmentId(departmentId);
         return form;
     }
 
-    private static GroupForm validGroupForm() {
+    private static GroupForm groupForm(String name, Long facultyId) {
         GroupForm form = new GroupForm();
-        form.setName("107");
-        form.setFacultyId(1L);
+        form.setName(name);
+        form.setFacultyId(facultyId);
         return form;
     }
 
-    private static RoomForm validRoomForm() {
+    private static RoomForm roomForm(String name, String building, Integer capacity) {
         RoomForm form = new RoomForm();
-        form.setName("301");
-        form.setBuilding("Main");
-        form.setCapacity(40);
+        form.setName(name);
+        form.setBuilding(building);
+        form.setCapacity(capacity);
         return form;
     }
 
-    private static TimeSlotForm validTimeSlotForm() {
+    private static TimeSlotForm timeSlotForm(Integer pairNumber, LocalTime startTime, LocalTime endTime,
+                                             Integer breakMinutes) {
         TimeSlotForm form = new TimeSlotForm();
-        form.setPairNumber(1);
-        form.setStartTime(LocalTime.of(8, 30));
-        form.setEndTime(LocalTime.of(10, 0));
-        form.setBreakMinutes(15);
+        form.setPairNumber(pairNumber);
+        form.setStartTime(startTime);
+        form.setEndTime(endTime);
+        form.setBreakMinutes(breakMinutes);
         return form;
     }
 
-    private static LessonForm validLessonForm() {
+    private static LessonForm lessonForm(Long subjectId, Long teacherId, Long roomId, Long timeSlotId, LocalDate date,
+                                         LessonType type, Set<Long> groupIds) {
         LessonForm form = new LessonForm();
-        form.setSubjectId(1L);
-        form.setTeacherId(1L);
-        form.setRoomId(1L);
-        form.setTimeSlotId(1L);
-        form.setDate(LocalDate.of(2026, 12, 1));
-        form.setType(LessonType.LECTURE);
-        form.setGroupIds(Set.of(1L));
+        form.setSubjectId(subjectId);
+        form.setTeacherId(teacherId);
+        form.setRoomId(roomId);
+        form.setTimeSlotId(timeSlotId);
+        form.setDate(date);
+        form.setType(type);
+        form.setGroupIds(groupIds);
         return form;
     }
 
-    private static UserDataForm validUserDataForm() {
+    private static UserDataForm userDataForm(String firstName, String lastName, String email) {
         UserDataForm form = new UserDataForm();
-        form.setFirstName("Ivan");
-        form.setLastName("Petrenko");
-        form.setEmail("ivan.petrenko@example.com");
+        form.setFirstName(firstName);
+        form.setLastName(lastName);
+        form.setEmail(email);
         return form;
     }
+
+    private static StudentForm studentForm(String firstName, String lastName, String email) {
+        StudentForm form = new StudentForm();
+        form.setFirstName(firstName);
+        form.setLastName(lastName);
+        form.setEmail(email);
+        return form;
+    }
+
 }

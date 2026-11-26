@@ -28,4 +28,5 @@ public class DepartmentForm {
     public void setFacultyId(Long facultyId) {
         this.facultyId = facultyId;
     }
+
 }

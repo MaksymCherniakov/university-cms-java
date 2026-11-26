@@ -27,4 +27,5 @@ public class GroupForm {
     public void setFacultyId(Long facultyId) {
         this.facultyId = facultyId;
     }
+
 }
