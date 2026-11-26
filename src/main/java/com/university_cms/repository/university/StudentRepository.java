@@ -16,6 +16,16 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     Optional<Student> findByUserId(Long userId);
 
+    @Query("""
+            SELECT student
+            FROM Student student
+                JOIN FETCH student.user user
+                LEFT JOIN FETCH student.group studentGroup
+                LEFT JOIN FETCH studentGroup.faculty faculty
+            WHERE user.email = :email
+            """)
+    Optional<Student> findWithGroupByUserEmail(String email);
+
     @Override
     @EntityGraph(attributePaths = {"user", "group", "group.faculty"})
     Page<Student> findAll(Pageable pageable);

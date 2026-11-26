@@ -2,6 +2,7 @@ package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.user.UserDataForm;
+import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.exception.user.EmailTakenException;
@@ -150,6 +151,41 @@ class StudentServiceTest {
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(userService, never()).delete(any());
+
+    }
+
+    @Test
+    void findOwnGroup_shouldReturnGroupWithShortNameOfFaculty_whenStudentIsInGroup() {
+
+        String email = shevchenkoOlena.getUser().getEmail();
+        group107.addStudent(shevchenkoOlena);
+
+        when(studentRepository.findWithGroupByUserEmail(email)).thenReturn(Optional.of(shevchenkoOlena));
+
+        assertThat(studentService.findOwnGroup(email))
+                .contains(new GroupOption(group107.getId(), faculty.getShortName() + "-" + group107.getName()));
+
+    }
+
+    @Test
+    void findOwnGroup_shouldReturnEmpty_whenStudentHasNoGroup() {
+
+        String email = shevchenkoOlena.getUser().getEmail();
+
+        when(studentRepository.findWithGroupByUserEmail(email)).thenReturn(Optional.of(shevchenkoOlena));
+
+        assertThat(studentService.findOwnGroup(email)).isEmpty();
+
+    }
+
+    @Test
+    void findOwnGroup_shouldReturnEmpty_whenAccountHasNoStudentProfile() {
+
+        String email = newAccount.getEmail();
+
+        when(studentRepository.findWithGroupByUserEmail(email)).thenReturn(Optional.empty());
+
+        assertThat(studentService.findOwnGroup(email)).isEmpty();
 
     }
 

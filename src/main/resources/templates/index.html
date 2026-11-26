@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{home.title}">University Schedule</title>
@@ -8,6 +9,19 @@
 <main>
     <h1 class="mb-3" th:text="#{home.heading}">Welcome</h1>
     <p class="lead mb-4" th:text="#{home.lead}">Choose a section.</p>
+
+    <!--/* Only for a student: their own group with a link to its page, or a message when there is no group yet. */-->
+    <div class="alert mb-4" role="status" sec:authorize="hasRole('STUDENT')"
+         th:classappend="${ownGroup != null} ? 'alert-info' : 'alert-warning'">
+        <th:block th:if="${ownGroup != null}">
+            <span th:text="#{home.ownGroup}">Your group:</span>
+            <a class="alert-link" th:href="@{/groups/{id}(id=${ownGroup.id})}"
+               th:text="${ownGroup.displayName()}">FIT-107</a>
+        </th:block>
+        <span th:unless="${ownGroup != null}" th:text="#{home.noGroup}">
+            You are not in a group yet. Contact the dean's office.
+        </span>
+    </div>
 
     <!--/*
       Every group can be collapsed (Bootstrap accordion). All groups are collapsed when the page opens:

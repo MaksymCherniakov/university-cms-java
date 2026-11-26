@@ -287,6 +287,47 @@ class StudentRepositoryTest {
     }
 
     @Test
+    void findWithGroupByUserEmail_shouldLoadGroupAndFacultyTogetherWithStudent_whenStudentIsInGroup() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Student foundStudent = studentRepository.findWithGroupByUserEmail(kovalenkoPetro.getUser().getEmail())
+                .orElseThrow();
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+
+        assertThat(foundStudent).isEqualTo(kovalenkoPetro);
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "group")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent.getGroup(), "faculty")).isTrue();
+        assertThat(foundStudent.getGroup()).isEqualTo(group207);
+
+    }
+
+    @Test
+    void findWithGroupByUserEmail_shouldFindStudent_whenEmailIsGivenInOtherLetters() {
+
+        String emailInCapitals = kovalenkoPetro.getUser().getEmail().toUpperCase();
+
+        assertThat(studentRepository.findWithGroupByUserEmail(emailInCapitals)).contains(kovalenkoPetro);
+
+    }
+
+    @Test
+    void findWithGroupByUserEmail_shouldReturnStudentWithoutGroup_whenStudentHasNoGroup() {
+
+        assertThat(studentRepository.findWithGroupByUserEmail(melnykMaria.getUser().getEmail()))
+                .hasValueSatisfying(student -> assertThat(student.getGroup()).isNull());
+
+    }
+
+    @Test
+    void findWithGroupByUserEmail_shouldReturnEmpty_whenNoStudentHasThisEmail() {
+
+        assertThat(studentRepository.findWithGroupByUserEmail("nobody@test.example")).isEmpty();
+
+    }
+
+    @Test
     void existsByGroupId_shouldReturnTrue_whenGroupHasStudents() {
         assertThat(studentRepository.existsByGroupId(group107.getId())).isTrue();
     }

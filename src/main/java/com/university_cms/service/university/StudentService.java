@@ -2,6 +2,8 @@ package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.user.UserDataForm;
+import com.university_cms.dto.row.university.GroupOption;
+import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.model.enums.RoleName;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A student profile is always created together with its account.
@@ -139,6 +142,21 @@ public class StudentService {
         userDataForm.setEmail(form.getEmail());
 
         return userDataForm;
+
+    }
+
+    public Optional<GroupOption> findOwnGroup(String email) {
+
+        Optional<Student> student = studentRepository.findWithGroupByUserEmail(email);
+
+        if (student.isEmpty() || student.get().getGroup() == null) {
+            return Optional.empty();
+        }
+
+        Group group = student.get().getGroup();
+
+        return Optional.of(new GroupOption(group.getId(),
+                GroupRow.displayName(group.getFaculty().getShortName(), group.getName())));
 
     }
 
