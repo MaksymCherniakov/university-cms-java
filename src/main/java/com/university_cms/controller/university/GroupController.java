@@ -1,5 +1,9 @@
 package com.university_cms.controller.university;
 
+import com.university_cms.config.security.CanCreateGroup;
+import com.university_cms.config.security.CanDeleteGroup;
+import com.university_cms.config.security.CanManageGroupStudents;
+import com.university_cms.config.security.CanUpdateGroup;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.form.university.GroupStudentForm;
 import com.university_cms.exception.university.GroupHasLessonsException;
@@ -30,7 +34,7 @@ import java.util.Set;
 
 /**
  * Groups: every logged-in user reads the list and the page of a group; STAFF, ADMIN and OWNER create and change
- * groups. The rules of access are in SecurityConfig and in the methods of GroupService.
+ * groups. The rules of access are in SecurityConfig and in the annotations of the methods of this controller.
  * <p>
  * Creating and editing are done in one modal window on the list page. When the form has errors, the list page is
  * shown again with the window open ("openModal"), so the user sees the errors near the fields and keeps what they
@@ -98,6 +102,7 @@ public class GroupController {
 
     }
 
+    @CanDeleteGroup
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
 
@@ -114,6 +119,7 @@ public class GroupController {
 
     }
 
+    @CanManageGroupStudents
     @PostMapping("/{id}/students")
     public String addStudent(@PathVariable Long id, @Valid @ModelAttribute(STUDENT_FORM_ATTRIBUTE) GroupStudentForm form,
                              BindingResult bindingResult, Model model, Authentication authentication,
@@ -136,6 +142,7 @@ public class GroupController {
 
     }
 
+    @CanManageGroupStudents
     @PostMapping("/{id}/students/{studentId}/remove")
     public String removeStudent(@PathVariable Long id, @PathVariable Long studentId,
                                 RedirectAttributes redirectAttributes) {
@@ -148,6 +155,7 @@ public class GroupController {
 
     }
 
+    @CanCreateGroup
     @PostMapping
     public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form, BindingResult bindingResult,
                          Model model, RedirectAttributes redirectAttributes) {
@@ -169,6 +177,7 @@ public class GroupController {
 
     }
 
+    @CanUpdateGroup
     @PostMapping("/{id}")
     public String update(@PathVariable Long id, @Valid @ModelAttribute(FORM_ATTRIBUTE) GroupForm form,
                          BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes) {

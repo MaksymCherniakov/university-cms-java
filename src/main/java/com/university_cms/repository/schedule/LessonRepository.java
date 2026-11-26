@@ -20,10 +20,12 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     boolean existsBySubjectId(Long subjectId);
 
     @Query("""
-            SELECT COUNT(lesson) > 0
-            FROM Lesson lesson
-                JOIN lesson.groups lessonGroup
-            WHERE lessonGroup.id = :groupId
+            SELECT EXISTS (
+                SELECT 1
+                FROM Lesson lesson
+                    JOIN lesson.groups lessonGroup
+                WHERE lessonGroup.id = :groupId
+            )
             """)
     boolean existsByGroupId(Long groupId);
 

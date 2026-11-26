@@ -1,5 +1,8 @@
 package com.university_cms.controller.university;
 
+import com.university_cms.config.security.CanCreateSubject;
+import com.university_cms.config.security.CanDeleteSubject;
+import com.university_cms.config.security.CanUpdateSubject;
 import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.service.university.DepartmentService;
@@ -23,7 +26,7 @@ import java.io.IOException;
 /**
  * Subjects ("courses"): everyone reads the list (US-57); STAFF, ADMIN and OWNER create and change subjects (US-39);
  * only ADMIN and OWNER delete them (US-53).
- * The rules of access are in SecurityConfig and in the methods of SubjectService.
+ * The rules of access are in SecurityConfig and in the annotations of the methods of this controller.
  * <p>
  * Creating and editing are done in one modal window on the list page. When the form has errors, the list page is
  * shown again with the window open ("openModal"), so the user sees the errors near the fields and keeps what they
@@ -64,6 +67,7 @@ public class SubjectController {
     /**
      * BindingResult must be right after the form: it holds the validation errors of this form.
      */
+    @CanCreateSubject
     @PostMapping
     public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) SubjectForm form, BindingResult bindingResult,
                          Model model, RedirectAttributes redirectAttributes) {
@@ -80,6 +84,7 @@ public class SubjectController {
 
     }
 
+    @CanUpdateSubject
     @PostMapping("/{id}")
     public String update(@PathVariable Long id, @Valid @ModelAttribute(FORM_ATTRIBUTE) SubjectForm form,
                          BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes) {
@@ -97,6 +102,7 @@ public class SubjectController {
 
     }
 
+    @CanDeleteSubject
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
 

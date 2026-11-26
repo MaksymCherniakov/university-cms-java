@@ -1,9 +1,5 @@
 package com.university_cms.service.university;
 
-import com.university_cms.config.security.CanCreateGroup;
-import com.university_cms.config.security.CanDeleteGroup;
-import com.university_cms.config.security.CanManageGroupStudents;
-import com.university_cms.config.security.CanUpdateGroup;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.row.university.StudentRow;
@@ -98,7 +94,6 @@ public class GroupService {
                 .orElseThrow(() -> new EntityNotFoundException("Group %d not found".formatted(id)));
     }
 
-    @CanCreateGroup
     @Transactional
     public Group create(GroupForm form) {
 
@@ -114,7 +109,6 @@ public class GroupService {
 
     }
 
-    @CanUpdateGroup
     @Transactional
     public Group update(Long id, GroupForm form) {
 
@@ -131,14 +125,12 @@ public class GroupService {
 
     }
 
-    @CanManageGroupStudents
     public List<StudentRow> findStudentCandidates(Long groupId) {
         return studentRepository.findAllActiveNotInGroup(groupId).stream()
                 .map(StudentService::toRow)
                 .toList();
     }
 
-    @CanManageGroupStudents
     @Transactional
     public void addStudent(Long groupId, Long studentId) {
 
@@ -153,7 +145,6 @@ public class GroupService {
 
     }
 
-    @CanManageGroupStudents
     @Transactional
     public void removeStudent(Long groupId, Long studentId) {
 
@@ -178,7 +169,6 @@ public class GroupService {
                 .orElseThrow(() -> new EntityNotFoundException("Faculty %d not found".formatted(facultyId)));
     }
 
-    @CanDeleteGroup
     @Transactional
     public void deleteById(Long id) {
 

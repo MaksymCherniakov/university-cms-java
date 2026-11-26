@@ -27,11 +27,13 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
     boolean existsByFacultyIdAndName(Long facultyId, String name);
 
     @Query("""
-            SELECT COUNT(studentGroup) > 0
-            FROM Group studentGroup
-            WHERE studentGroup.faculty.id = :facultyId
-                AND studentGroup.name = :name
-                AND studentGroup.id <> :excludedGroupId
+            SELECT EXISTS (
+                SELECT 1
+                FROM Group studentGroup
+                WHERE studentGroup.faculty.id = :facultyId
+                    AND studentGroup.name = :name
+                    AND studentGroup.id <> :excludedGroupId
+            )
             """)
     boolean existsByFacultyIdAndNameAndIdNot(Long facultyId, String name, Long excludedGroupId);
 

@@ -1,8 +1,5 @@
 package com.university_cms.service.university;
 
-import com.university_cms.config.security.CanCreateSubject;
-import com.university_cms.config.security.CanDeleteSubject;
-import com.university_cms.config.security.CanUpdateSubject;
 import com.university_cms.dto.form.university.SubjectForm;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.exception.university.SubjectInUseException;
@@ -56,7 +53,6 @@ public class SubjectService {
                 .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(id)));
     }
 
-    @CanCreateSubject
     @Transactional
     public Subject create(SubjectForm form) {
 
@@ -66,7 +62,6 @@ public class SubjectService {
 
     }
 
-    @CanUpdateSubject
     @Transactional
     public Subject update(Long id, SubjectForm form) {
 
@@ -78,7 +73,6 @@ public class SubjectService {
 
     }
 
-    @CanDeleteSubject
     @Transactional
     public void deleteById(Long id) {
 

@@ -43,7 +43,7 @@ Given a user is logged in with the role TEACHER or STUDENT
 Given a user is not logged in
 * every `/subjects` request redirects to the login page.
 
-Access is checked in three places: URL rules in `SecurityConfig`, `@PreAuthorize` on the methods of `SubjectService`,
+Access is checked in three places: URL rules in `SecurityConfig`, `@PreAuthorize` on the methods of `SubjectController`,
 and hiding the buttons and the windows in the template (`sec:authorize`).
 
 ## Access by role
@@ -139,7 +139,7 @@ Given a user is logged in with the role TEACHER or STUDENT
 Given a user is not logged in
 * every `/groups` request redirects to the login page.
 
-Access is checked in three places: URL rules in `SecurityConfig`, `@PreAuthorize` on the methods of `GroupService`,
+Access is checked in three places: URL rules in `SecurityConfig`, `@PreAuthorize` on the methods of `GroupController`,
 and hiding the buttons, forms and windows in the templates (`sec:authorize`).
 
 ## Access by role
