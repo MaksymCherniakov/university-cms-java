@@ -1,12 +1,27 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{groups.title}">Groups</title>
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{groups.heading}">Groups</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{groups.heading}">Groups</h1>
+        <!--/* The button is only hidden for the other roles: the server still checks the rights (SecurityConfig). */-->
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#groupModal"
+                th:text="#{groups.button.create}"
+                sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Create</button>
+    </div>
+
+    <!--/* The message after a successful action comes from the controller as a flash attribute (one request only). */-->
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
+    <!--/* The reason why a group was not deleted (students or lessons), also a flash attribute. */-->
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}"
+         th:text="#{${errorMessageKey}}">The group cannot be deleted</div>
 
     <p class="text-muted" th:if="${#lists.isEmpty(groups)}" th:text="#{groups.empty}">
         There are no groups yet.
@@ -20,18 +35,125 @@
                 <th scope="col" th:text="#{groups.column.name}">Group</th>
                 <th scope="col" th:text="#{groups.column.faculty}">Faculty</th>
                 <th scope="col" th:text="#{groups.column.students}">Students</th>
+                <th scope="col" th:text="#{groups.column.actions}"
+                    sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="group, groupStat : ${groups}">
                 <td th:text="${groupStat.count}">1</td>
-                <td th:text="${group.displayName()}">FIT-107</td>
+                <td><a th:href="@{/groups/{id}(id=${group.id})}" th:text="${group.displayName()}">FIT-107</a></td>
                 <td th:text="${group.facultyName}">Faculty of Information Technology</td>
                 <td th:text="${group.studentCount}">25</td>
+                <td sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">
+                    <!--/* Only an icon: the text for screen readers and the tooltip are in aria-label and title.
+                            The data of the group is for the window: group-modal.js puts it into the form. */-->
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#groupModal"
+                            th:attr="title=#{groups.button.edit}, aria-label=#{groups.button.edit},
+                                     data-group-id=${group.id}, data-group-name=${group.name},
+                                     data-group-faculty-id=${group.facultyId}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                        </svg>
+                    </button>
+                    <!--/* Delete: only ADMIN and OWNER, STAFF does not delete. The button opens the window that asks
+                            for the confirmation; the data is for group-modal.js. */-->
+                    <button class="btn btn-sm btn-outline-danger" type="button"
+                            data-bs-toggle="modal" data-bs-target="#groupDeleteModal"
+                            sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+                            th:attr="title=#{groups.button.delete}, aria-label=#{groups.button.delete},
+                                     data-delete-group-id=${group.id}, data-delete-group-name=${group.displayName()}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                        </svg>
+                    </button>
+                </td>
             </tr>
             </tbody>
         </table>
     </div>
+
+    <!--/* One window for creating and editing (only for the roles that may change groups). The server fills it after
+            a failed save: "groupId" is set for editing, "openModal" opens the window again, so the errors are visible
+            near the fields. Otherwise group-modal.js sets the title, the address and the values when the window is
+            opened from a button. The form is posted with the CSRF token (th:action adds it). */-->
+    <div class="modal fade" id="groupModal" tabindex="-1" aria-labelledby="groupModalTitle" aria-hidden="true"
+         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
+         th:attr="data-open=${openModal},
+                  data-groups-url=@{/groups},
+                  data-create-title=#{groups.create.heading},
+                  data-edit-title=#{groups.edit.heading}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" novalidate th:object="${groupForm}"
+                  th:action="${groupId == null} ? @{/groups} : @{/groups/{id}(id=${groupId})}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="groupModalTitle"
+                        th:text="${groupId == null} ? #{groups.create.heading} : #{groups.edit.heading}">New group</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="name" th:text="#{groups.form.name}">Name</label>
+                        <input class="form-control" type="text" id="name" th:field="*{name}" maxlength="3"
+                               th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{name}">Name error</div>
+                        <div class="form-text" th:text="#{groups.form.name.hint}">Three digits</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="facultyId" th:text="#{groups.form.faculty}">Faculty</label>
+                        <select class="form-select" id="facultyId" th:field="*{facultyId}"
+                                th:classappend="${#fields.hasErrors('facultyId')} ? 'is-invalid'">
+                            <option value="" th:text="#{groups.form.faculty.choose}">Choose a faculty</option>
+                            <option th:each="faculty : ${faculties}" th:value="${faculty.id}"
+                                    th:text="${faculty.name + ' (' + faculty.shortName + ')'}">Faculty (FIT)</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{facultyId}">Faculty error</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--/* The window that asks for the confirmation of deleting (only ADMIN and OWNER). The form posts to
+            /groups/{id}/delete (HTML has no DELETE) with the CSRF token; group-modal.js sets the address and the name
+            of the group when the window is opened. */-->
+    <div class="modal fade" id="groupDeleteModal" tabindex="-1" aria-labelledby="groupDeleteModalTitle"
+         aria-hidden="true" sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+         th:attr="data-groups-url=@{/groups}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" th:action="@{/groups}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="groupDeleteModalTitle"
+                        th:text="#{groups.delete.heading}">Delete group</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <span th:text="#{groups.delete.confirm}">Are you sure you want to delete the group</span>
+                    <strong id="groupDeleteName"></strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-danger" th:text="#{groups.button.delete}">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--/* "defer": the script runs after the page is read, when Bootstrap (at the end of the layout) is loaded too. */-->
+    <script defer th:src="@{/js/group-modal.js}" sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
 </main>
 </body>
 </html>

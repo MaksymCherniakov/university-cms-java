@@ -42,8 +42,9 @@ public class StudentService {
 
     /**
      * Turns a student entity into a row of the student table. A student may have no group yet.
+     * Package-private: GroupService uses it for the students of the group page.
      */
-    private static StudentRow toRow(Student student) {
+    static StudentRow toRow(Student student) {
 
         User  user  = student.getUser();
         Group group = student.getGroup();

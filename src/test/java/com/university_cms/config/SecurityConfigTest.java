@@ -2,6 +2,7 @@ package com.university_cms.config;
 
 import com.university_cms.controller.enums.MenuSection;
 import com.university_cms.controller.user.LoginController;
+import com.university_cms.dto.view.university.GroupDetails;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.RoomService;
@@ -21,11 +22,14 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.EnumSet;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,14 +47,34 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(SecurityConfig.class)
 class SecurityConfigTest {
 
-    /**
-     * Pages of reference data, groups, teachers and students: STAFF, ADMIN and OWNER. The list of subjects is not here:
-     * every logged-in user can read it (US-57).
-     */
-    private static final String STAFF_PAGES = "/faculties,/departments,/groups,/rooms,/time-slots,"
-            + "/teachers,/students";
+    private static final String FACULTIES_URL = "/faculties";
 
-    private static final String LOGIN_URL = "/login";
+    /**
+     * Pages of reference data, teachers and students: STAFF, ADMIN and OWNER. The lists of subjects and groups are not
+     * here: every logged-in user can read them.
+     */
+    private static final String[] STAFF_PAGES =
+            {FACULTIES_URL, "/departments", "/rooms", "/time-slots", "/teachers", "/students"};
+
+    private static final String USERNAME = "test";
+
+    private static final String HOME_URL           = "/";
+    private static final String LOGIN_URL          = "/login";
+    private static final String LOGOUT_URL         = "/logout";
+    private static final String LOGOUT_SUCCESS_URL = LOGIN_URL + "?logout";
+    private static final String LESSONS_URL        = "/lessons";
+    private static final String ADMIN_USERS_URL    = "/admin/users";
+
+    private static final String SUBJECTS_URL       = "/subjects";
+    private static final String SUBJECT_URL        = SUBJECTS_URL + "/1";
+    private static final String SUBJECT_DELETE_URL = SUBJECT_URL + "/delete";
+
+    private static final GroupDetails FIT_107 =
+            new GroupDetails(1L, "FIT", "107", "Faculty of IT", List.of(), List.of());
+
+    private static final String GROUPS_URL = "/groups";
+    private static final String GROUP_URL  = GROUPS_URL + "/" + FIT_107.id();
+    private static final String GROUP_DELETE_URL = GROUP_URL + "/delete";
 
     @Autowired
     private MockMvc mockMvc;
@@ -85,12 +109,10 @@ class SecurityConfigTest {
     @MockitoBean
     private UserService userService;
 
-    // Public resources
-
     @Test
     void login_shouldShowLoginPage_whenUserIsAnonymous() throws Exception {
 
-        mockMvc.perform(get("/login"))
+        mockMvc.perform(get(LOGIN_URL))
                 .andExpect(status().isOk())
                 .andExpect(view().name(LoginController.LOGIN_VIEW));
 
@@ -105,8 +127,6 @@ class SecurityConfigTest {
 
     }
 
-    // Anonymous user sees only the login page (US-5)
-
     @ParameterizedTest
     @ValueSource(strings = {"/", "/lessons", "/faculties", "/departments", "/subjects", "/groups", "/rooms",
             "/time-slots", "/teachers", "/students", "/admin/users"})
@@ -118,27 +138,23 @@ class SecurityConfigTest {
 
     }
 
-    // Home page and schedule: any logged-in user
-
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
     void homeAndLessons_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
 
-        mockMvc.perform(get("/").with(user("test").roles(role)))
+        mockMvc.perform(get(HOME_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/lessons").with(user("test").roles(role)))
+        mockMvc.perform(get(LESSONS_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
 
     }
-
-    // Reference data, groups, teachers and students: STAFF, ADMIN, OWNER
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
     void staffPages_shouldBeAvailable_whenUserIsStaffAdminOrOwner(String role) throws Exception {
 
-        for (String path : STAFF_PAGES.split(",")) {
-            mockMvc.perform(get(path).with(user("test").roles(role)))
+        for (String path : STAFF_PAGES) {
+            mockMvc.perform(get(path).with(loggedIn(role)))
                     .andExpect(status().isOk());
         }
 
@@ -148,20 +164,18 @@ class SecurityConfigTest {
     @ValueSource(strings = {"TEACHER", "STUDENT"})
     void staffPages_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
 
-        for (String path : STAFF_PAGES.split(",")) {
-            mockMvc.perform(get(path).with(user("test").roles(role)))
+        for (String path : STAFF_PAGES) {
+            mockMvc.perform(get(path).with(loggedIn(role)))
                     .andExpect(status().isForbidden());
         }
 
     }
 
-    // Subjects: everyone reads the list, only STAFF, ADMIN and OWNER open the other pages (US-57)
-
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
     void subjectsList_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
 
-        mockMvc.perform(get("/subjects").with(user("test").roles(role)))
+        mockMvc.perform(get(SUBJECTS_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
 
     }
@@ -170,20 +184,19 @@ class SecurityConfigTest {
     @ValueSource(strings = {"TEACHER", "STUDENT"})
     void subjectsChanges_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
 
-        mockMvc.perform(post("/subjects").with(user("test").roles(role)).with(csrf()))
+        mockMvc.perform(post(SUBJECTS_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/subjects/1").with(user("test").roles(role)).with(csrf()))
+        mockMvc.perform(post(SUBJECT_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles(role)).with(csrf()))
+        mockMvc.perform(post(SUBJECT_DELETE_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isForbidden());
 
     }
 
-    /** Only ADMIN and OWNER delete subjects (US-53); STAFF creates and changes them, but does not delete. */
     @Test
     void subjectsDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
 
-        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles("STAFF")).with(csrf()))
+        mockMvc.perform(post(SUBJECT_DELETE_URL).with(loggedIn(RoleName.STAFF.name())).with(csrf()))
                 .andExpect(status().isForbidden());
 
     }
@@ -192,9 +205,73 @@ class SecurityConfigTest {
     @ValueSource(strings = {"ADMIN", "OWNER"})
     void subjectsDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
 
-        mockMvc.perform(post("/subjects/1/delete").with(user("test").roles(role)).with(csrf()))
+        mockMvc.perform(post(SUBJECT_DELETE_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/subjects"));
+                .andExpect(redirectedUrl(SUBJECTS_URL));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void groupsList_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        mockMvc.perform(get(GROUPS_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void groupPage_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        when(groupService.findDetails(FIT_107.id())).thenReturn(FIT_107);
+
+        mockMvc.perform(get(GROUP_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @Test
+    void groupPage_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(GROUP_URL))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void groupsChanges_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(post(GROUPS_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_URL + "/students").with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_URL + "/students/1/remove").with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @Test
+    void groupsDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(RoleName.STAFF.name())).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void groupsDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(GROUPS_URL));
 
     }
 
@@ -204,7 +281,7 @@ class SecurityConfigTest {
     @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
     void adminPages_shouldReturnForbidden_whenUserIsNotAdminOrOwner(String role) throws Exception {
 
-        mockMvc.perform(get("/admin/users").with(user("test").roles(role)))
+        mockMvc.perform(get(ADMIN_USERS_URL).with(loggedIn(role)))
                 .andExpect(status().isForbidden());
 
     }
@@ -213,22 +290,18 @@ class SecurityConfigTest {
     @ValueSource(strings = {"ADMIN", "OWNER"})
     void adminPages_shouldBeAvailable_whenUserIsAdminOrOwner(String role) throws Exception {
 
-        mockMvc.perform(get("/admin/users").with(user("test").roles(role)))
+        mockMvc.perform(get(ADMIN_USERS_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
 
     }
-
-    // Several roles: the rights are added together (SPEC section 2)
 
     @Test
     void staffPages_shouldBeAvailable_whenUserIsTeacherAndStaff() throws Exception {
 
-        mockMvc.perform(get("/faculties").with(user("test").roles("TEACHER", "STAFF")))
+        mockMvc.perform(get(FACULTIES_URL).with(loggedIn(RoleName.TEACHER.name(), RoleName.STAFF.name())))
                 .andExpect(status().isOk());
 
     }
-
-    // The menu and the rules are the same: a link is shown exactly when the page is open for the role
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
@@ -238,7 +311,7 @@ class SecurityConfigTest {
             boolean shownInMenu = section.isAllowedFor(EnumSet.of(RoleName.valueOf(role)));
             int expectedStatus = shownInMenu ? 200 : 403;
 
-            mockMvc.perform(get(section.getPath()).with(user("test").roles(role)))
+            mockMvc.perform(get(section.getPath()).with(loggedIn(role)))
                     .andExpect(status().is(expectedStatus));
         }
 
@@ -247,10 +320,10 @@ class SecurityConfigTest {
     @Test
     void login_shouldShowNoMenuAndNoLogoutButton_whenUserIsAnonymous() throws Exception {
 
-        mockMvc.perform(get("/login"))
+        mockMvc.perform(get(LOGIN_URL))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("nav-item dropdown"))))
-                .andExpect(content().string(not(containsString("action=\"/logout\""))));
+                .andExpect(content().string(not(containsString("action=\"" + LOGOUT_URL + "\""))));
 
     }
 
@@ -259,18 +332,22 @@ class SecurityConfigTest {
     @Test
     void logout_shouldRedirectToLoginPage_whenUserIsLoggedIn() throws Exception {
 
-        mockMvc.perform(post("/logout").with(user("test").roles("STUDENT")).with(csrf()))
+        mockMvc.perform(post(LOGOUT_URL).with(loggedIn(RoleName.STUDENT.name())).with(csrf()))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?logout"));
+                .andExpect(redirectedUrl(LOGOUT_SUCCESS_URL));
 
     }
 
     @Test
     void logout_shouldReturnForbidden_whenCsrfTokenIsMissing() throws Exception {
 
-        mockMvc.perform(post("/logout").with(user("test").roles("STUDENT")))
+        mockMvc.perform(post(LOGOUT_URL).with(loggedIn(RoleName.STUDENT.name())))
                 .andExpect(status().isForbidden());
 
+    }
+
+    private static RequestPostProcessor loggedIn(String... roles) {
+        return user(USERNAME).roles(roles);
     }
 
 }

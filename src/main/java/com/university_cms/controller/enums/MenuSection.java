@@ -20,17 +20,16 @@ import java.util.stream.Collectors;
  */
 public enum MenuSection {
 
-    FACULTIES("/faculties", "menu.faculties", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
-    DEPARTMENTS("/departments", "menu.departments", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
-    SUBJECTS("/subjects", "menu.subjects", MenuGroup.REFERENCE_DATA, RoleName.STAFF, RoleName.TEACHER,
-            RoleName.STUDENT),
-    GROUPS("/groups", "menu.groups", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
-    ROOMS("/rooms", "menu.rooms", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
-    TIME_SLOTS("/time-slots", "menu.timeSlots", MenuGroup.REFERENCE_DATA, RoleName.STAFF),
-    TEACHERS("/teachers", "menu.teachers", MenuGroup.PEOPLE, RoleName.STAFF),
-    STUDENTS("/students", "menu.students", MenuGroup.PEOPLE, RoleName.STAFF),
-    LESSONS("/lessons", "menu.lessons", MenuGroup.SCHEDULE, RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
-    USERS("/admin/users", "menu.users", MenuGroup.ADMINISTRATION, RoleName.ADMIN);
+    FACULTIES("/faculties"      , "menu.faculties"  , MenuGroup.REFERENCE_DATA  , RoleName.STAFF),
+    DEPARTMENTS("/departments"  , "menu.departments", MenuGroup.REFERENCE_DATA  , RoleName.STAFF),
+    SUBJECTS("/subjects"        , "menu.subjects"   , MenuGroup.REFERENCE_DATA  , RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
+    GROUPS("/groups"            , "menu.groups"     , MenuGroup.REFERENCE_DATA  , RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
+    ROOMS("/rooms"              , "menu.rooms"      , MenuGroup.REFERENCE_DATA  , RoleName.STAFF),
+    TIME_SLOTS("/time-slots"    , "menu.timeSlots"  , MenuGroup.REFERENCE_DATA  , RoleName.STAFF),
+    TEACHERS("/teachers"        , "menu.teachers"   , MenuGroup.PEOPLE          , RoleName.STAFF),
+    STUDENTS("/students"        , "menu.students"   , MenuGroup.PEOPLE          , RoleName.STAFF),
+    LESSONS("/lessons"          , "menu.lessons"    , MenuGroup.SCHEDULE        , RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
+    USERS("/admin/users"        , "menu.users"      , MenuGroup.ADMINISTRATION  , RoleName.ADMIN);
 
     private final String path;
     private final String messageKey;

@@ -85,12 +85,14 @@ STAFF is a dean's office employee who makes the schedule:
 TEACHER is a teacher:
 - sees their own schedule and the schedule of any group, teacher or room;
 - sees the list of subjects (read-only: no create, edit or delete);
+- sees the list of groups and the page of any group (read-only: no create, edit or delete);
 - cancels only their own lessons: one by one or all repeated lessons at once;
 - does not create or change lessons.
 
 STUDENT is a student:
 - sees the schedule of their group (it is set in the filter by default) and the schedule of any group;
 - sees the list of subjects (read-only: no create, edit or delete);
+- sees the list of groups and the page of any group (read-only: no create, edit or delete);
 - does not choose pairs: the schedule is linked to the group;
 - does not create or change lessons.
 
@@ -151,6 +153,8 @@ Lesson      // one lesson
 - Students and lessons. A student does not choose which pairs to attend: all lessons are assigned to groups, and every
   student of a group attends all lessons of their group. There is no direct link "student - subject" or "student -
   lesson".
+- Subjects of a group. The subjects ("courses") of a group are not stored: they are the different subjects of the
+  lessons of this group (US-60).
 - Student's group. A student belongs to at most one group.
 - Groups and faculties. A group belongs to a faculty, not to a department. Group names are unique only inside a faculty,
   so "107" can exist in many faculties. They are told apart by the short name of the faculty ("FIT-107").
@@ -310,8 +314,9 @@ classDiagram
 13. A group name has three digits: the first digit is the year of study (1-6), the other two digits are the group number
     in that year (for example, 107 is year 1, 207 is year 2).
     The name is unique only inside a faculty (different faculties can have groups with the same name).
-    The year of study of a student is the first digit of the name of their group. A group name does not change after
-    creation: to move students to the next year, they are moved to another group (US-38).
+    The year of study of a student is the first digit of the name of their group. STAFF, ADMIN and OWNER can change the
+    name and the faculty of a group to fix a mistake (US-62); the lessons of the group then show the new name. A group
+    is not renamed to move its students to the next year: they are moved to another group (US-38).
 14. Everywhere in the application a group is shown in the format "short faculty name-group name", for example "FIT-107".
 15. Passwords that are created or reset for other people are not typed by a person: the system generates a one-time
     password and sends it to the email of the user.
@@ -433,6 +438,21 @@ US-58. Wrong subject data ⚠️
 - **Given** STAFF or ADMIN fills in the form of a subject,
 - **When** the name, the code or the department is empty (or the name or the code is too long),
 - **Then** the system shows an error near the field and does not save the subject.
+
+US-59. View the list of groups ✅
+- **Given** a logged-in user with any role,
+- **When** the user opens the page "Groups",
+- **Then** the user sees all groups ("FIT-107"), sorted by faculty and name, with the faculty and the number of
+  students. The buttons "Create" and "Edit" are shown only to STAFF, ADMIN and OWNER, "Delete" only to ADMIN and
+  OWNER. TEACHER and STUDENT see the list only; a direct request to change a group without the right gets 403 (US-9).
+
+US-60. View a group ✅
+- **Given** a logged-in user with any role,
+- **When** the user opens the page of a group,
+- **Then** the user sees the name, the faculty, the number of students, the list of students (first name, last name,
+  deactivated students are marked) and the subjects of the group (the different subjects of its lessons). A group
+  without students shows "There are no students in this group yet"; a group without lessons shows "No subjects yet".
+  A group that does not exist gives 404.
 
 ### 4.3 STUDENT
 
@@ -576,6 +596,23 @@ US-38. Move the students of a group to the next year ✅
 - **Then** all active students of group A move to group B, the names of both groups do not change, and the past lessons
   of group A stay with it in the history; if group B is not from the next year or is from another faculty, the system
   refuses.
+
+US-61. Wrong group data ⚠️
+- **Given** STAFF or ADMIN fills in the form of a group (create or edit),
+- **When** the name is empty or is not three digits with the first digit 1-6, the faculty is not chosen, or the faculty
+  already has a group with this name,
+- **Then** the system shows an error near the field and does not save the group.
+
+US-62. Edit a group ✅
+- **Given** STAFF or ADMIN, and there is a group with a mistake in its name or faculty,
+- **When** the user changes the name or the faculty of the group,
+- **Then** the changes are saved after the checks of US-61; the students and the lessons stay with the group.
+
+US-63. Remove a student from a group ✅
+- **Given** a student belongs to a group,
+- **When** STAFF or ADMIN removes the student from the group,
+- **Then** the student has no group and sees "You are not in a group yet" (US-16); the lesson history of the group does
+  not change. Only active students without this group are offered for adding to a group (US-36, US-37).
 
 US-39. Create and change reference data ✅
 - **Given** STAFF or ADMIN,

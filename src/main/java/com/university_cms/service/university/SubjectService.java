@@ -11,15 +11,10 @@ import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.service.mapper.university.SubjectMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-
-import static com.university_cms.config.SecurityConfig.HAS_ROLE_ADMIN;
-import static com.university_cms.config.SecurityConfig.HAS_ROLE_OWNER;
-import static com.university_cms.config.SecurityConfig.HAS_ROLE_STAFF;
 
 @Service
 @Transactional(readOnly = true)
@@ -48,7 +43,7 @@ public class SubjectService {
                 .toList();
     }
 
-    private static SubjectRow toRow(Subject subject) {
+    static SubjectRow toRow(Subject subject) {
         return new SubjectRow(subject.getId(), subject.getCode(), subject.getName(),
                 subject.getDepartment().getId(), subject.getDepartment().getName());
     }
@@ -58,7 +53,6 @@ public class SubjectService {
                 .orElseThrow(() -> new EntityNotFoundException("Subject %d not found".formatted(id)));
     }
 
-    @PreAuthorize(HAS_ROLE_STAFF + " or " + HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public Subject create(SubjectForm form) {
 
@@ -68,7 +62,6 @@ public class SubjectService {
 
     }
 
-    @PreAuthorize(HAS_ROLE_STAFF + " or " + HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public Subject update(Long id, SubjectForm form) {
 
@@ -80,7 +73,6 @@ public class SubjectService {
 
     }
 
-    @PreAuthorize(HAS_ROLE_ADMIN + " or " + HAS_ROLE_OWNER)
     @Transactional
     public void deleteById(Long id) {
 
