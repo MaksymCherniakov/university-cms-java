@@ -310,6 +310,15 @@ class SecurityConfigTest {
 
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void teachersCreate_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(post(TEACHERS_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
     @Test
     void teacherPage_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
 

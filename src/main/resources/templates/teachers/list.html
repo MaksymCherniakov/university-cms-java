@@ -1,12 +1,21 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{teachers.title}">Teachers</title>
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{teachers.heading}">Teachers</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{teachers.heading}">Teachers</h1>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#teacherModal"
+                th:text="#{teachers.button.create}"
+                sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Create</button>
+    </div>
+
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
 
     <p class="text-muted" th:if="${#lists.isEmpty(teachers)}" th:text="#{teachers.empty}">
         There are no teachers yet.
@@ -42,6 +51,66 @@
             </tbody>
         </table>
     </div>
+
+    <!--/* After a failed save the server renders the window with the typed values and the errors and opens it
+            again ("openModal"). */-->
+    <div class="modal fade" id="teacherModal" tabindex="-1" aria-labelledby="teacherModalTitle" aria-hidden="true"
+         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
+         th:attr="data-open=${openModal}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" novalidate th:object="${teacherForm}"
+                  th:action="@{/teachers}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="teacherModalTitle"
+                        th:text="#{teachers.create.heading}">New teacher</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="firstName"
+                               th:text="#{teachers.form.firstName}">First name</label>
+                        <input class="form-control" type="text" id="firstName" th:field="*{firstName}" maxlength="100"
+                               th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{firstName}">First name error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="lastName" th:text="#{teachers.form.lastName}">Last name</label>
+                        <input class="form-control" type="text" id="lastName" th:field="*{lastName}" maxlength="100"
+                               th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{lastName}">Last name error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="email" th:text="#{teachers.form.email}">Email</label>
+                        <input class="form-control" type="email" id="email" th:field="*{email}" maxlength="255"
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{email}">Email error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="departmentId"
+                               th:text="#{teachers.form.department}">Department</label>
+                        <select class="form-select" id="departmentId" th:field="*{departmentId}"
+                                th:classappend="${#fields.hasErrors('departmentId')} ? 'is-invalid'">
+                            <option value="" th:text="#{teachers.form.department.choose}">Choose a department</option>
+                            <option th:each="department : ${departments}" th:value="${department.id}"
+                                    th:text="${department.facultyName + ' - ' + department.name}">Faculty - Department</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{departmentId}">Department error</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script defer th:src="@{/js/teacher-modal.js}" sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
 </main>
 </body>
 </html>

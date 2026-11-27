@@ -8,6 +8,7 @@ import com.university_cms.dto.form.university.FacultyForm;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.form.university.SubjectForm;
+import com.university_cms.dto.form.university.TeacherForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.model.enums.LessonType;
 import jakarta.validation.ConstraintViolation;
@@ -54,8 +55,8 @@ class FormNullValidationTest {
             lessonForm(4L, 5L, 6L, 7L, LocalDate.of(2026, 12, 1), LessonType.LECTURE, Set.of(8L));
     private final UserDataForm   userDataForm   = userDataForm("Ivan", "Petrenko", "ivan.petrenko@example.com");
 
-    /** The group of a student is not required, so it is not set. */
     private final StudentForm    studentForm    = studentForm("Maria", "Melnyk", "maria.melnyk@example.com");
+    private final TeacherForm    teacherForm    = teacherForm("Ivan", "Petrenko", "ivan.petrenko@example.com", 9L);
 
     @BeforeAll
     static void createValidator() {
@@ -72,7 +73,7 @@ class FormNullValidationTest {
     void validate_shouldReturnNoViolations_whenAllFieldsAreValid() {
 
         List<Object> forms = List.of(facultyForm, departmentForm, subjectForm, groupForm, roomForm, timeSlotForm,
-                lessonForm, userDataForm, studentForm);
+                lessonForm, userDataForm, studentForm, teacherForm);
 
         for (Object form : forms) {
             assertThat(validator.validate(form)).as(form.getClass().getSimpleName()).isEmpty();
@@ -192,7 +193,19 @@ class FormNullValidationTest {
 
     }
 
-    /** The names of the fields that have an error, one entry for every error. */
+    @Test
+    void validate_shouldRejectEveryRequiredFieldOfTeacherForm_whenFieldsAreNull() {
+
+        teacherForm.setFirstName(null);
+        teacherForm.setLastName(null);
+        teacherForm.setEmail(null);
+        teacherForm.setDepartmentId(null);
+
+        assertThat(invalidFields(teacherForm))
+                .containsExactlyInAnyOrder(FIRST_NAME, LAST_NAME, EMAIL, "departmentId");
+
+    }
+
     private static List<String> invalidFields(Object form) {
 
         Set<ConstraintViolation<Object>> violations = validator.validate(form);
@@ -276,6 +289,15 @@ class FormNullValidationTest {
         form.setFirstName(firstName);
         form.setLastName(lastName);
         form.setEmail(email);
+        return form;
+    }
+
+    private static TeacherForm teacherForm(String firstName, String lastName, String email, Long departmentId) {
+        TeacherForm form = new TeacherForm();
+        form.setFirstName(firstName);
+        form.setLastName(lastName);
+        form.setEmail(email);
+        form.setDepartmentId(departmentId);
         return form;
     }
 
