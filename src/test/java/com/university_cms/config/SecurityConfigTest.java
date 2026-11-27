@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.util.EnumSet;
 import java.util.List;
 
+import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
@@ -400,7 +401,7 @@ class SecurityConfigTest {
     }
 
     private static RequestPostProcessor loggedIn(String... roles) {
-        return user(USERNAME).roles(roles);
+        return user(currentUser(USERNAME, roles));
     }
 
 }

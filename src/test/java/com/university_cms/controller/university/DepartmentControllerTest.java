@@ -2,12 +2,12 @@ package com.university_cms.controller.university;
 
 import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.row.university.DepartmentRow;
+import com.university_cms.security.WithCurrentUser;
 import com.university_cms.service.university.DepartmentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(DepartmentController.class)
 @Import(SecurityConfig.class)
-@WithMockUser(roles = "STAFF")
+@WithCurrentUser(roles = "STAFF")
 class DepartmentControllerTest {
 
     private static final DepartmentRow SOFTWARE_ENGINEERING =

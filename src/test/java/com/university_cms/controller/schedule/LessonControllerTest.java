@@ -3,12 +3,12 @@ package com.university_cms.controller.schedule;
 import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.row.schedule.LessonRow;
 import com.university_cms.model.enums.LessonType;
+import com.university_cms.security.WithCurrentUser;
 import com.university_cms.service.schedule.LessonService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(LessonController.class)
 @Import(SecurityConfig.class)
-@WithMockUser(roles = "STUDENT")
+@WithCurrentUser(roles = "STUDENT")
 class LessonControllerTest {
 
     private static final LessonRow DATABASES_LECTURE = new LessonRow(1L, LocalDate.of(2026, 12, 1), 1,

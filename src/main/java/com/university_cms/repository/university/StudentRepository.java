@@ -22,9 +22,9 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
                 JOIN FETCH student.user user
                 LEFT JOIN FETCH student.group studentGroup
                 LEFT JOIN FETCH studentGroup.faculty faculty
-            WHERE user.email = :email
+            WHERE user.id = :userId
             """)
-    Optional<Student> findWithGroupByUserEmail(String email);
+    Optional<Student> findWithGroupByUserId(Long userId);
 
     @Override
     @EntityGraph(attributePaths = {"user", "group", "group.faculty"})

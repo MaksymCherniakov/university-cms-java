@@ -13,11 +13,11 @@ import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.university.FacultyService;
 import com.university_cms.service.university.GroupService;
+import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -73,8 +73,7 @@ public class GroupController {
     private static final String REDIRECT_TO_GROUP = "redirect:/groups/";
 
     /** The roles that manage the students of a group; the page of a group gives the list of students only to them. */
-    private static final Set<String> STUDENT_MANAGER_AUTHORITIES =
-            Set.of("ROLE_" + RoleName.STAFF, "ROLE_" + RoleName.ADMIN, "ROLE_" + RoleName.OWNER);
+    private static final Set<RoleName> STUDENT_MANAGER_ROLES = Set.of(RoleName.STAFF, RoleName.ADMIN, RoleName.OWNER);
 
     private final GroupService   groupService;
     private final FacultyService facultyService;
@@ -96,11 +95,11 @@ public class GroupController {
     @GetMapping("/{id}")
     public String details(@PathVariable Long id,
                           Model model,
-                          Authentication authentication) {
+                          @AuthenticationPrincipal CurrentUser currentUser) {
 
         model.addAttribute(STUDENT_FORM_ATTRIBUTE, new GroupStudentForm());
 
-        return detailsView(id, model, authentication);
+        return detailsView(id, model, currentUser);
 
     }
 
@@ -128,18 +127,18 @@ public class GroupController {
                              @Valid @ModelAttribute(STUDENT_FORM_ATTRIBUTE) GroupStudentForm form,
                              BindingResult bindingResult,
                              Model model,
-                             Authentication authentication,
+                             @AuthenticationPrincipal CurrentUser currentUser,
                              RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
-            return detailsView(id, model, authentication);
+            return detailsView(id, model, currentUser);
         }
 
         try {
             groupService.addStudent(id, form.getStudentId());
         } catch (StudentInactiveException _) {
             bindingResult.rejectValue(STUDENT_FIELD, STUDENT_INACTIVE_ERROR_CODE);
-            return detailsView(id, model, authentication);
+            return detailsView(id, model, currentUser);
         }
 
         redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, GroupMessage.STUDENT_ADDED.getKey());
@@ -225,27 +224,15 @@ public class GroupController {
 
     }
 
-    private String detailsView(Long id, Model model, Authentication authentication) {
+    private String detailsView(Long id, Model model, CurrentUser currentUser) {
 
         model.addAttribute(GROUP_ATTRIBUTE, groupService.findDetails(id));
 
-        if (canManageStudents(authentication)) {
+        if (currentUser.hasAnyRole(STUDENT_MANAGER_ROLES)) {
             model.addAttribute(STUDENT_CANDIDATES_ATTRIBUTE, groupService.findStudentCandidates(id));
         }
 
         return DETAILS_VIEW;
-
-    }
-
-    private static boolean canManageStudents(Authentication authentication) {
-
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (STUDENT_MANAGER_AUTHORITIES.contains(authority.getAuthority())) {
-                return true;
-            }
-        }
-
-        return false;
 
     }
 

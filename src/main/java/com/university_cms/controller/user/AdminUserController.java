@@ -20,10 +20,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/admin/users")
 public class AdminUserController {
 
-    public static final String LIST_VIEW = "admin/users";
-    public static final String USERS_ATTRIBUTE = "users";
-    public static final String ASSIGNABLE_ROLES_ATTRIBUTE = "assignableRoles";
-    public static final String ERROR_ATTRIBUTE = "errorMessage";
+    public static final String LIST_VIEW                    = "admin/users";
+    public static final String USERS_ATTRIBUTE              = "users";
+    public static final String ASSIGNABLE_ROLES_ATTRIBUTE   = "assignableRoles";
+    public static final String ERROR_ATTRIBUTE              = "errorMessage";
 
     private static final String REDIRECT_TO_LIST = "redirect:/admin/users";
 

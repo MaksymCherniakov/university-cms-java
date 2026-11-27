@@ -8,8 +8,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -24,6 +24,7 @@ class DatabaseUserDetailsServiceTest {
 
     private static final String STORED_EMAIL  = "olha.romanenko@university.example";
     private static final String PASSWORD_HASH = "hash";
+    private static final Long   ACCOUNT_ID    = 7L;
 
     @Mock
     private UserRepository userRepository;
@@ -32,19 +33,21 @@ class DatabaseUserDetailsServiceTest {
     private DatabaseUserDetailsService databaseUserDetailsService;
 
     @Test
-    void loadUserByUsername_shouldFindUserAndGiveRoleAuthorities_whenUserExists() {
+    void loadUserByUsername_shouldReturnCurrentUserWithIdAndRoleAuthorities_whenUserExists() {
 
         Role admin = new Role();
         admin.setName("ADMIN");
         User user = new User("Olha", "Romanenko", STORED_EMAIL, PASSWORD_HASH, new HashSet<>(Set.of(admin)));
+        ReflectionTestUtils.setField(user, "id", ACCOUNT_ID);
         when(userRepository.findByEmailWithRoles(STORED_EMAIL)).thenReturn(Optional.of(user));
 
-        UserDetails userDetails = databaseUserDetailsService.loadUserByUsername(STORED_EMAIL);
+        CurrentUser currentUser = databaseUserDetailsService.loadUserByUsername(STORED_EMAIL);
 
-        assertThat(userDetails.getUsername()).isEqualTo(STORED_EMAIL);
-        assertThat(userDetails.getPassword()).isEqualTo(PASSWORD_HASH);
-        assertThat(userDetails.getAuthorities()).extracting("authority").containsExactly("ROLE_ADMIN");
-        assertThat(userDetails.isEnabled()).isTrue();
+        assertThat(currentUser.getId()).isEqualTo(ACCOUNT_ID);
+        assertThat(currentUser.getUsername()).isEqualTo(STORED_EMAIL);
+        assertThat(currentUser.getPassword()).isEqualTo(PASSWORD_HASH);
+        assertThat(currentUser.getAuthorities()).extracting("authority").containsExactly("ROLE_ADMIN");
+        assertThat(currentUser.isEnabled()).isTrue();
 
     }
 
@@ -55,9 +58,9 @@ class DatabaseUserDetailsServiceTest {
         user.setActive(false);
         when(userRepository.findByEmailWithRoles(STORED_EMAIL)).thenReturn(Optional.of(user));
 
-        UserDetails userDetails = databaseUserDetailsService.loadUserByUsername(STORED_EMAIL);
+        CurrentUser currentUser = databaseUserDetailsService.loadUserByUsername(STORED_EMAIL);
 
-        assertThat(userDetails.isEnabled()).isFalse();
+        assertThat(currentUser.isEnabled()).isFalse();
 
     }
 

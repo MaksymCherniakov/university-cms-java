@@ -145,9 +145,9 @@ public class StudentService {
 
     }
 
-    public Optional<GroupOption> findOwnGroup(String email) {
+    public Optional<GroupOption> findOwnGroup(Long userId) {
 
-        Optional<Student> student = studentRepository.findWithGroupByUserEmail(email);
+        Optional<Student> student = studentRepository.findWithGroupByUserId(userId);
 
         if (student.isEmpty() || student.get().getGroup() == null) {
             return Optional.empty();
