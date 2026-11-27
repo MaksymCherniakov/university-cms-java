@@ -52,12 +52,8 @@ class SecurityConfigTest {
 
     private static final String FACULTIES_URL = "/faculties";
 
-    /**
-     * Pages of reference data, teachers and students: STAFF, ADMIN and OWNER. The lists of subjects and groups are not
-     * here: every logged-in user can read them.
-     */
     private static final String[] STAFF_PAGES =
-            {FACULTIES_URL, "/departments", "/rooms", "/time-slots", "/teachers", "/students"};
+            {FACULTIES_URL, "/departments", "/rooms", "/time-slots", "/students"};
 
     private static final String USERNAME = "test";
 
@@ -78,6 +74,8 @@ class SecurityConfigTest {
     private static final String GROUPS_URL = "/groups";
     private static final String GROUP_URL  = GROUPS_URL + "/" + FIT_107.id();
     private static final String GROUP_DELETE_URL = GROUP_URL + "/delete";
+
+    private static final String TEACHERS_URL = "/teachers";
 
     private static final String STUDENTS_URL       = "/students";
     private static final String STUDENT_URL        = STUDENTS_URL + "/1";
@@ -284,6 +282,15 @@ class SecurityConfigTest {
         mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(GROUPS_URL));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void teachersList_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        mockMvc.perform(get(TEACHERS_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
 
     }
 

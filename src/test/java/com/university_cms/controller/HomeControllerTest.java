@@ -154,14 +154,15 @@ class HomeControllerTest {
     }
 
     @Test
-    void home_shouldShowOnlyLessonsAndSubjects_whenUserIsStudent() throws Exception {
+    void home_shouldShowOnlyLessonsSubjectsAndTeachers_whenUserIsStudent() throws Exception {
 
         mockMvc.perform(get("/").with(user(STUDENT)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/lessons\"")))
                 .andExpect(content().string(containsString("href=\"/subjects\"")))
+                .andExpect(content().string(containsString("href=\"/teachers\"")))
                 .andExpect(content().string(not(containsString("href=\"/faculties\""))))
-                .andExpect(content().string(not(containsString("href=\"/teachers\""))));
+                .andExpect(content().string(not(containsString("href=\"/students\""))));
 
     }
 
