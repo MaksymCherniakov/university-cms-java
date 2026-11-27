@@ -172,3 +172,131 @@ and hiding the buttons, forms and windows in the templates (`sec:authorize`).
 * Moving all students of a group to the next year (US-38): a separate feature.
 * The schedule of a group (US-17, US-19): it belongs to the schedule feature.
 * Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+
+---
+
+# Feature: student management (Students)
+
+Source stories: US-1, US-16, US-36, US-37, US-48, US-50, US-60, US-63, US-64, US-65, US-66, US-67, US-68, US-69;
+rules 5, 11, 14, 15. A group is shown as "FIT-107" (rule 14).
+
+## Features to implement
+
+### F1. List of students (US-66)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user can open `/students` and see the students with the name, the email, the group ("FIT-107" or "No group") and
+  the status (deactivated students are marked), sorted by last name and first name;
+* the list is shown by pages of 20 students (`?page=N`) with the links "Previous", the page numbers and "Next";
+* the filter "Group" shows all students (`?group=all`, the default), only the students without a group (`?group=none`)
+  or the students of one group (`?group={id}`); the filter stays when the user goes to another page;
+* the page shows a message when there are no students (or no students for the filter).
+
+The forms of creating, editing, assigning and deleting are modal windows on the list page, as for subjects and groups.
+
+### F2. Create a student (US-64, US-65)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees the button "Create", and it opens a modal window with the first name, the last name, the email and the
+  group (not required, "No group" by default);
+* an account with the role STUDENT and a student profile are created; the system generates a one-time password, and
+  `passwordChangeRequired` is `true` (rule 15);
+* if a field is empty or too long, the email has a wrong format or is already taken (rule 5: compared without case), the
+  list page is shown again with the window open and the error near the field; nothing is saved and the typed values
+  stay.
+
+### F3. Edit the data of a student (US-50, US-65)
+Given a user is logged in with the role ADMIN or OWNER
+* the user sees an icon button (a pencil, tooltip "Edit") in every row, and it opens the same window filled with the
+  first name, the last name and the email (the group is changed in F4, not here);
+* the same validation as in F2 is used; the student's own email is not counted as taken; a student that does not exist
+  gives 404.
+
+Given a user is logged in with the role STAFF
+* the user does not see the pencil and its window, and a direct POST request gets 403.
+
+### F4. Assign a student to a group (US-36, US-37, US-63, US-67)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees an icon button "Assign to a group" in every row; it opens a modal window with the current group of the
+  student and the list of groups;
+* choosing a group adds the student to it, or moves the student from the current group (US-37);
+* the user can remove the student from the group ("Remove from group"), then the student has no group;
+* a deactivated student is not assigned: the button is not shown, and a direct request gives an error message;
+* after the action the list page is shown again with the same filter and page and a message about the result.
+
+The same service methods are used as on the page of a group, so the rules are the same in both places.
+
+### F5. Delete a student (US-68)
+Given a user is logged in with the role ADMIN or OWNER
+* the user sees an icon button (a trash can, tooltip "Delete") in every row; it opens a confirmation window with the
+  name of the student, and the student is deleted with a POST request;
+* the profile, the account and its roles are deleted; the student leaves the group, the lessons of the group stay;
+* a student whose account has other roles too (for example, STAFF) is not deleted, and the list page shows a message
+  about it.
+
+Given a user is logged in with the role STAFF
+* the user does not see the trash can and its window, and a direct POST request gets 403.
+
+### F6. Student sees their group (US-16, US-69)
+Given a user is logged in with the role STUDENT
+* on the home page the user sees "Your group: FIT-107" with a link to the page of the group;
+* a student without a group sees "You are not in a group yet. Contact the dean's office".
+
+Given a user is logged in with the role ADMIN, OWNER, STAFF, TEACHER or STUDENT
+* the user can open the page of any group and see all its students, read-only (US-60, done in the groups feature;
+  here only the tests by role are added).
+
+### F7. Access by role (US-8, US-9, US-35)
+Given a user is logged in with the role TEACHER or STUDENT
+* the user does not see the menu item "Students", and every `/students` request gets 403 and the page
+  "Access denied".
+
+Given a user is not logged in
+* every `/students` request redirects to the login page.
+
+Access is checked in three places: URL rules in `SecurityConfig`, annotations with `@PreAuthorize` on the methods of
+`StudentController`, and hiding the buttons and the windows in the template (`sec:authorize`).
+
+## Access by role
+
+| Action                                  | OWNER | ADMIN | STAFF    | TEACHER  | STUDENT  |
+|-----------------------------------------|-------|-------|----------|----------|----------|
+| List of students (filter, pages)        | Yes   | Yes   | Yes      | No (403) | No (403) |
+| Create a student                        | Yes   | Yes   | Yes      | No (403) | No (403) |
+| Edit the data of a student              | Yes   | Yes   | No (403) | No (403) | No (403) |
+| Assign, move, remove from a group       | Yes   | Yes   | Yes      | No (403) | No (403) |
+| Delete a student                        | Yes   | Yes   | No (403) | No (403) | No (403) |
+| Students of a group (page of the group) | Yes   | Yes   | Yes      | Yes      | Yes      |
+| Own group on the home page              | -     | -     | -        | -        | Yes      |
+
+## Edge cases and their tests
+
+| Case                                                 | Expected                                    |
+|------------------------------------------------------|---------------------------------------------|
+| No students / no students for the filter             | message on the list page                    |
+| Filter "No group"                                    | only students without a group               |
+| Page number after the last page                      | message "No students found for this filter" |
+| Page number below zero                               | the first page                              |
+| Page number that is not a number                     | 400                                         |
+| Filter that is not "all", "none" or a number         | 404                                         |
+| Filter with an id of a group that does not exist     | message "No students found for this filter" |
+| More than 20 students                                | 20 on the page, links to the other pages    |
+| Create with a taken email (other case of letters)    | error near the email                        |
+| Create without a group                               | saved, "No group"                           |
+| Create with a group that does not exist              | 404, neither account nor student is saved   |
+| Edit keeps its own email                             | saved, not a duplicate                      |
+| Assign to the current group                          | nothing changes, no error                   |
+| Move from group A to group B                         | in B, not in A; lessons of A do not change  |
+| Assign a deactivated student                         | not assigned, error message                 |
+| Assign without a chosen group                        | not assigned, error message                 |
+| Remove from a group the student is not in            | 404                                         |
+| Delete a student with other roles                    | not deleted, message on the list page       |
+| Student or group id that does not exist              | 404                                         |
+| Student without a group on the home page             | "You are not in a group yet..."             |
+
+## Not part of this feature
+
+* Sending the one-time password by email (rule 15, US-51): there is no mail in the project yet, it is a separate
+  feature. Until then a created student cannot log in.
+* Self-registration of a student (US-1, US-2): a separate feature.
+* Deactivating and activating students (US-46, US-47, US-48): it belongs to user management.
+* Moving all students of a group to the next year (US-38): a separate feature.
+* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.

@@ -64,13 +64,12 @@ public class SubjectController {
 
     }
 
-    /**
-     * BindingResult must be right after the form: it holds the validation errors of this form.
-     */
     @CanCreateSubject
     @PostMapping
-    public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) SubjectForm form, BindingResult bindingResult,
-                         Model model, RedirectAttributes redirectAttributes) {
+    public String create(@Valid @ModelAttribute(FORM_ATTRIBUTE) SubjectForm form,
+                         BindingResult bindingResult,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
             return listViewWithOpenModal(model);
@@ -86,8 +85,11 @@ public class SubjectController {
 
     @CanUpdateSubject
     @PostMapping("/{id}")
-    public String update(@PathVariable Long id, @Valid @ModelAttribute(FORM_ATTRIBUTE) SubjectForm form,
-                         BindingResult bindingResult, Model model, RedirectAttributes redirectAttributes) {
+    public String update(@PathVariable Long id,
+                         @Valid @ModelAttribute(FORM_ATTRIBUTE) SubjectForm form,
+                         BindingResult bindingResult,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
             model.addAttribute(SUBJECT_ID_ATTRIBUTE, id);
@@ -104,13 +106,13 @@ public class SubjectController {
 
     @CanDeleteSubject
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String delete(@PathVariable Long id,
+                         RedirectAttributes redirectAttributes) {
 
         try {
             subjectService.deleteById(id);
             redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, SubjectMessage.DELETED.getKey());
         } catch (SubjectInUseException _) {
-            // Lessons use the subject (US-52): it stays, and the list page explains why.
             redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, SubjectMessage.IN_USE.getKey());
         }
 
@@ -119,7 +121,8 @@ public class SubjectController {
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public void handleNotFound(EntityNotFoundException exception, HttpServletResponse response) throws IOException {
+    public void handleNotFound(EntityNotFoundException exception,
+                               HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
     }
 

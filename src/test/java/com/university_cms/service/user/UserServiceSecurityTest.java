@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -28,7 +29,8 @@ import static org.mockito.Mockito.when;
 /**
  * Checks @PreAuthorize of UserService (method security, the second line of defence after the URL rules). The Mockito
  * tests of UserServiceTest create the service with "new", so the annotations do not work there. Here the service is a
- * Spring bean with a security proxy; the repository and RoleService are mocks, so there is no database.
+ * Spring bean with a security proxy; the repository, RoleService and the password encoder are mocks, so there is no
+ * database.
  * <p>
  * Every test logs in a fake user with @WithMockUser (or @WithAnonymousUser) and calls a method of the service.
  */
@@ -47,6 +49,9 @@ class UserServiceSecurityTest {
 
     @MockitoBean
     private RoleService roleService;
+
+    @MockitoBean
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private UserService userService;
@@ -75,6 +80,27 @@ class UserServiceSecurityTest {
 
         assertThatThrownBy(userService::findAllRows)
                 .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "STAFF")
+    void delete_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
+
+        User user = new User("Ivan", "Petrenko", "ivan@test.example", "hash", new HashSet<>());
+
+        assertThatThrownBy(() -> userService.delete(user))
+                .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void delete_shouldPassSecurityCheck_whenUserIsAdmin() {
+
+        User user = new User("Ivan", "Petrenko", "ivan@test.example", "hash", new HashSet<>());
+
+        assertThatCode(() -> userService.delete(user)).doesNotThrowAnyException();
 
     }
 
@@ -119,7 +145,6 @@ class UserServiceSecurityTest {
 
     }
 
-    /** The login page calls it for an anonymous user, so it must stay open. */
     @Test
     @WithAnonymousUser
     void findAllEmails_shouldReturnEmails_whenUserIsAnonymous() {

@@ -14,12 +14,14 @@ import com.university_cms.service.university.StudentService;
 import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
 import com.university_cms.service.user.UserService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -76,6 +78,10 @@ class SecurityConfigTest {
     private static final String GROUP_URL  = GROUPS_URL + "/" + FIT_107.id();
     private static final String GROUP_DELETE_URL = GROUP_URL + "/delete";
 
+    private static final String STUDENTS_URL       = "/students";
+    private static final String STUDENT_URL        = STUDENTS_URL + "/1";
+    private static final String STUDENT_DELETE_URL = STUDENT_URL + "/delete";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -108,6 +114,11 @@ class SecurityConfigTest {
 
     @MockitoBean
     private UserService userService;
+
+    @BeforeEach
+    void stubEmptyStudentPage() {
+        when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(Page.empty());
+    }
 
     @Test
     void login_shouldShowLoginPage_whenUserIsAnonymous() throws Exception {
@@ -272,6 +283,48 @@ class SecurityConfigTest {
         mockMvc.perform(post(GROUP_DELETE_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(GROUPS_URL));
+
+    }
+
+    // Students: STAFF, ADMIN and OWNER; TEACHER and STUDENT see the students of a group on its page only
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void studentsChanges_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        for (String path : List.of(STUDENTS_URL, STUDENT_URL, STUDENT_DELETE_URL, STUDENT_URL + "/group",
+                STUDENT_URL + "/group/remove")) {
+            mockMvc.perform(post(path).with(loggedIn(role)).with(csrf()))
+                    .andExpect(status().isForbidden());
+        }
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {STUDENTS_URL, STUDENT_DELETE_URL, STUDENT_URL + "/group"})
+    void studentsChanges_shouldRedirectToLogin_whenUserIsAnonymous(String path) throws Exception {
+
+        mockMvc.perform(post(path).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+    }
+
+    @Test
+    void studentsDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post(STUDENT_DELETE_URL).with(loggedIn(RoleName.STAFF.name())).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void studentsDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(STUDENT_DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(STUDENTS_URL + "?group=" + StudentService.ALL_GROUPS + "&page=0"));
 
     }
 

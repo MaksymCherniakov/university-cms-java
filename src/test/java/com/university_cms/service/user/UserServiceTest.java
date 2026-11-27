@@ -1,26 +1,36 @@
 package com.university_cms.service.user;
 
 import com.university_cms.dto.form.user.UserDataForm;
+import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.exception.user.RoleChangeNotAllowedException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
 import com.university_cms.repository.user.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,14 +43,92 @@ class UserServiceTest {
     private static final String EMAIL_AS_TYPED   = "  Ivan.Petrenko@Example.COM ";
     private static final String NORMALIZED_EMAIL = "ivan.petrenko@example.com";
 
+    private static final String ONE_TIME_PASSWORD_HASH = "one-time-password-hash";
+
+    private final String emailConstraint = "uq_users_email_lower";
+    private final String otherConstraint = "ck_users_email_normalized";
+
+    private final Role studentRole = role(RoleName.STUDENT.name());
+
+    private final User userToChange = new User("Olena", "Shevchenko", "olena.shevchenko@test.example", "hash",
+            new HashSet<>());
+
     @Mock
     private UserRepository userRepository;
 
     @Mock
     private RoleService roleService;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private UserService userService;
+
+    @Test
+    void createWithOneTimePassword_shouldSaveActiveUserWithRoleAndHashThatMustBeChanged_whenEmailIsFree() {
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(passwordEncoder.encode(anyString())).thenReturn(ONE_TIME_PASSWORD_HASH);
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdUser = userService.createWithOneTimePassword(FIRST_NAME, LAST_NAME, EMAIL_AS_TYPED,
+                RoleName.STUDENT);
+
+        assertThat(createdUser.getFirstName()).isEqualTo(FIRST_NAME);
+        assertThat(createdUser.getLastName()).isEqualTo(LAST_NAME);
+        assertThat(createdUser.getEmail()).isEqualTo(NORMALIZED_EMAIL);
+        assertThat(createdUser.getPasswordHash()).isEqualTo(ONE_TIME_PASSWORD_HASH);
+        assertThat(createdUser.isPasswordChangeRequired()).isTrue();
+        assertThat(createdUser.isActive()).isTrue();
+        assertThat(createdUser.getRoles()).containsExactly(studentRole);
+
+    }
+
+    @Test
+    void createWithOneTimePassword_shouldEncodeNewRandomPasswordEveryTime_whenSeveralUsersAreCreated() {
+
+        ArgumentCaptor<String> passwords = ArgumentCaptor.forClass(String.class);
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(passwordEncoder.encode(passwords.capture())).thenReturn(ONE_TIME_PASSWORD_HASH);
+
+        userService.createWithOneTimePassword(FIRST_NAME, LAST_NAME, NORMALIZED_EMAIL, RoleName.STUDENT);
+        userService.createWithOneTimePassword(FIRST_NAME, LAST_NAME, NORMALIZED_EMAIL, RoleName.STUDENT);
+
+        assertThat(passwords.getAllValues()).doesNotHaveDuplicates()
+                .allSatisfy(password -> assertThat(password).hasSize(24));
+
+    }
+
+    @Test
+    void createWithOneTimePassword_shouldThrowEmailTakenException_whenDatabaseRejectsDuplicateEmail() {
+
+        DataIntegrityViolationException duplicate = violationOf(emailConstraint);
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(userRepository.saveAndFlush(any(User.class))).thenThrow(duplicate);
+
+        assertThatThrownBy(() -> userService.createWithOneTimePassword(FIRST_NAME, LAST_NAME, NORMALIZED_EMAIL,
+                RoleName.STUDENT))
+                .isInstanceOf(EmailTakenException.class)
+                .hasCause(duplicate);
+
+    }
+
+    @Test
+    void createWithOneTimePassword_shouldThrowErrorOfDatabase_whenAnotherConstraintIsViolated() {
+
+        DataIntegrityViolationException otherViolation = violationOf(otherConstraint);
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(userRepository.saveAndFlush(any(User.class))).thenThrow(otherViolation);
+
+        assertThatThrownBy(() -> userService.createWithOneTimePassword(FIRST_NAME, LAST_NAME, NORMALIZED_EMAIL,
+                RoleName.STUDENT))
+                .isSameAs(otherViolation);
+
+    }
 
     @Test
     void updateData_shouldChangeNamesAndStoreEmailInLowerCase_whenUserExists() {
@@ -66,6 +154,44 @@ class UserServiceTest {
 
         assertThatThrownBy(() -> userService.updateData(USER_ID, form))
                 .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void updateData_shouldThrowEmailTakenException_whenDatabaseRejectsEmailOfAnotherUser() {
+
+        DataIntegrityViolationException duplicate = violationOf(emailConstraint);
+        UserDataForm form = userDataForm(NORMALIZED_EMAIL);
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        doThrow(duplicate).when(userRepository).flush();
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
+                .isInstanceOf(EmailTakenException.class)
+                .hasCause(duplicate);
+
+    }
+
+    @Test
+    void delete_shouldDeleteAccount_whenAccountIsGiven() {
+
+        userService.delete(userToChange);
+
+        verify(userRepository).delete(userToChange);
+
+    }
+
+    @Test
+    void updateData_shouldThrowErrorOfDatabase_whenAnotherConstraintIsViolated() {
+
+        DataIntegrityViolationException otherViolation = violationOf(otherConstraint);
+        UserDataForm form = userDataForm(NORMALIZED_EMAIL);
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        doThrow(otherViolation).when(userRepository).flush();
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
+                .isSameAs(otherViolation);
 
     }
 
@@ -125,6 +251,11 @@ class UserServiceTest {
         assertThatThrownBy(() -> userService.removeRole(USER_ID, RoleName.STAFF))
                 .isInstanceOf(RoleChangeNotAllowedException.class);
 
+    }
+
+    private static DataIntegrityViolationException violationOf(String constraint) {
+        return new DataIntegrityViolationException("Database error",
+                new ConstraintViolationException("Database error", new SQLException(), constraint));
     }
 
     private static Role role(String name) {

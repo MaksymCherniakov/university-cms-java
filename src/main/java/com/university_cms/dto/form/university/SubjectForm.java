@@ -40,4 +40,5 @@ public class SubjectForm {
     public void setDepartmentId(Long departmentId) {
         this.departmentId = departmentId;
     }
+
 }

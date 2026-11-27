@@ -44,7 +44,8 @@ public class AdminUserController {
     }
 
     @PostMapping("/{id}/roles/{role}")
-    public String addRole(@PathVariable Long id, @PathVariable RoleName role) {
+    public String addRole(@PathVariable Long id,
+                          @PathVariable RoleName role) {
 
         userService.addRole(id, role);
 
@@ -53,7 +54,8 @@ public class AdminUserController {
     }
 
     @PostMapping("/{id}/roles/{role}/remove")
-    public String removeRole(@PathVariable Long id, @PathVariable RoleName role) {
+    public String removeRole(@PathVariable Long id,
+                             @PathVariable RoleName role) {
 
         userService.removeRole(id, role);
 
@@ -62,7 +64,8 @@ public class AdminUserController {
     }
 
     @ExceptionHandler(RoleChangeNotAllowedException.class)
-    public String handleRoleChangeNotAllowed(RoleChangeNotAllowedException exception, RedirectAttributes redirectAttributes) {
+    public String handleRoleChangeNotAllowed(RoleChangeNotAllowedException exception,
+                                             RedirectAttributes redirectAttributes) {
 
         redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, exception.getMessage());
 

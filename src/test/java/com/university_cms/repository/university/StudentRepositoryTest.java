@@ -4,12 +4,16 @@ import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Group;
 import com.university_cms.model.university.Student;
 import com.university_cms.model.user.User;
+import com.university_cms.service.university.StudentService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.HashSet;
 import java.util.List;
@@ -40,6 +44,9 @@ class StudentRepositoryTest {
     private final Student kovalenkoPetro  = student("Petro", "Kovalenko");
     private final Student melnykMaria     = student("Maria", "Melnyk");
     private final Student savchenkoTaras  = student("Taras", "Savchenko");
+
+    private final Pageable firstPageOfTwo   = PageRequest.of(0, 2, StudentService.SORT);
+    private final Pageable allOnOnePage     = PageRequest.of(0, Integer.MAX_VALUE, StudentService.SORT);
 
     @Autowired
     private StudentRepository studentRepository;
@@ -168,6 +175,155 @@ class StudentRepositoryTest {
         assertThat(persistenceUnitUtil.isLoaded(foundStudent, "user")).isTrue();
         assertThat(persistenceUnitUtil.isLoaded(foundStudent, "group")).isTrue();
         assertThat(foundStudent.getGroup()).isEqualTo(group107);
+
+    }
+
+    @Test
+    void findPageByGroupId_shouldReturnFirstStudentsOfGroupSortedByNameAndCountAllOfThem_whenGroupHasMoreStudentsThanPageSize() {
+
+        Page<Student> firstPage = studentRepository.findPageByGroupId(group107.getId(), firstPageOfTwo);
+
+        assertThat(firstPage.getContent()).containsExactly(bondarAndrii, bondarIryna);
+        assertThat(firstPage.getTotalElements()).isEqualTo(3);
+        assertThat(firstPage.getTotalPages()).isEqualTo(2);
+
+    }
+
+    @Test
+    void findPageByGroupId_shouldReturnRestOfStudents_whenSecondPageIsRequested() {
+
+        assertThat(studentRepository.findPageByGroupId(group107.getId(), firstPageOfTwo.next()).getContent())
+                .containsExactly(shevchenkoOlena);
+
+    }
+
+    @Test
+    void findPageByGroupId_shouldReturnEmptyPage_whenGroupHasNoStudents() {
+
+        Page<Student> page = studentRepository.findPageByGroupId(group307.getId(), firstPageOfTwo);
+
+        assertThat(page.getContent()).isEmpty();
+        assertThat(page.getTotalElements()).isZero();
+
+    }
+
+    @Test
+    void findPageByGroupId_shouldLoadUserGroupAndFacultyTogetherWithStudent_whenGroupHasStudents() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Student foundStudent = studentRepository.findPageByGroupId(group207.getId(), firstPageOfTwo).getContent()
+                .getFirst();
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "user")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "group")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent.getGroup(), "faculty")).isTrue();
+
+    }
+
+    @Test
+    void findPageWithoutGroup_shouldReturnStudentsWithoutGroupSortedByName_whenSomeStudentsHaveNoGroup() {
+
+        List<Student> students = studentRepository.findPageWithoutGroup(allOnOnePage).getContent();
+
+        assertThat(students).containsSubsequence(melnykMaria, savchenkoTaras)
+                .doesNotContain(shevchenkoOlena, bondarAndrii, bondarIryna, kovalenkoPetro);
+
+    }
+
+    @Test
+    void findPageWithoutGroup_shouldLoadUserTogetherWithStudent_whenStudentHasNoGroup() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Student foundStudent = studentRepository.findPageWithoutGroup(allOnOnePage).getContent().stream()
+                .filter(melnykMaria::equals)
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(entityManager.getEntityManagerFactory().getPersistenceUnitUtil().isLoaded(foundStudent, "user"))
+                .isTrue();
+
+    }
+
+    @Test
+    void findAll_shouldReturnPageSizeStudentsAndCountAllStudents_whenPageIsRequested() {
+
+        Page<Student> firstPage = studentRepository.findAll(firstPageOfTwo);
+
+        assertThat(firstPage.getContent()).hasSize(firstPageOfTwo.getPageSize());
+        assertThat(firstPage.getTotalElements()).isEqualTo(studentRepository.count());
+
+    }
+
+    @Test
+    void findAll_shouldReturnStudentsOfAllGroupsAndWithoutGroupSortedByName_whenAllFitOnOnePage() {
+
+        assertThat(studentRepository.findAll(allOnOnePage).getContent())
+                .containsSubsequence(bondarAndrii, bondarIryna, kovalenkoPetro, melnykMaria, savchenkoTaras,
+                        shevchenkoOlena);
+
+    }
+
+    @Test
+    void findAll_shouldLoadUserGroupAndFacultyTogetherWithStudent_whenStudentIsInGroup() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Student foundStudent = studentRepository.findAll(allOnOnePage).getContent().stream()
+                .filter(kovalenkoPetro::equals)
+                .findFirst()
+                .orElseThrow();
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "user")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "group")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent.getGroup(), "faculty")).isTrue();
+
+    }
+
+    @Test
+    void findWithGroupByUserEmail_shouldLoadGroupAndFacultyTogetherWithStudent_whenStudentIsInGroup() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Student foundStudent = studentRepository.findWithGroupByUserEmail(kovalenkoPetro.getUser().getEmail())
+                .orElseThrow();
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+
+        assertThat(foundStudent).isEqualTo(kovalenkoPetro);
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent, "group")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(foundStudent.getGroup(), "faculty")).isTrue();
+        assertThat(foundStudent.getGroup()).isEqualTo(group207);
+
+    }
+
+    @Test
+    void findWithGroupByUserEmail_shouldFindStudent_whenEmailIsGivenInOtherLetters() {
+
+        String emailInCapitals = kovalenkoPetro.getUser().getEmail().toUpperCase();
+
+        assertThat(studentRepository.findWithGroupByUserEmail(emailInCapitals)).contains(kovalenkoPetro);
+
+    }
+
+    @Test
+    void findWithGroupByUserEmail_shouldReturnStudentWithoutGroup_whenStudentHasNoGroup() {
+
+        assertThat(studentRepository.findWithGroupByUserEmail(melnykMaria.getUser().getEmail()))
+                .hasValueSatisfying(student -> assertThat(student.getGroup()).isNull());
+
+    }
+
+    @Test
+    void findWithGroupByUserEmail_shouldReturnEmpty_whenNoStudentHasThisEmail() {
+
+        assertThat(studentRepository.findWithGroupByUserEmail("nobody@test.example")).isEmpty();
 
     }
 

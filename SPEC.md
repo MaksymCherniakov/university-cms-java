@@ -44,6 +44,7 @@ login pages.
 
 Who creates accounts:
 - a student registers by themselves and gets the role STUDENT;
+- STAFF, ADMIN or OWNER can also create a student account with the form "Create student" (US-64);
 - only ADMIN or OWNER has access to the form "Create teacher".
 
 Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not
@@ -72,13 +73,16 @@ ADMIN is the administrator of the system and has full rights:
 - manages reference data, groups and lessons in the same way as STAFF;
 - can edit past lessons;
 - can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers,
-  subjects, etc.); otherwise deleting is not possible.
+  subjects, etc.); otherwise deleting is not possible;
+- can delete a student (the profile together with the account, US-68).
 
 STAFF is a dean's office employee who makes the schedule:
 - sees the schedule of any group, teacher or room;
 - creates, changes and cancels lessons and series of repeated lessons;
 - manages reference data (faculties, departments, subjects, rooms, pairs) and groups; adds students to groups and moves
   them;
+- sees the list of all students and creates student accounts (US-64, US-66), but does not change the data of a student
+  (first name, last name, email) and does not delete students (only ADMIN and OWNER do it, US-50, US-68);
 - creates and changes reference data and groups, but does not delete them (only ADMIN and OWNER delete, US-53);
 - does not edit past lessons.
 
@@ -87,14 +91,17 @@ TEACHER is a teacher:
 - sees the list of subjects (read-only: no create, edit or delete);
 - sees the list of groups and the page of any group (read-only: no create, edit or delete);
 - cancels only their own lessons: one by one or all repeated lessons at once;
-- does not create or change lessons.
+- does not create or change lessons;
+- does not see the list of all students: the students of a group are shown on the page of the group.
 
 STUDENT is a student:
 - sees the schedule of their group (it is set in the filter by default) and the schedule of any group;
 - sees the list of subjects (read-only: no create, edit or delete);
 - sees the list of groups and the page of any group (read-only: no create, edit or delete);
 - does not choose pairs: the schedule is linked to the group;
-- does not create or change lessons.
+- does not create or change lessons;
+- sees their own group on the home page (US-69), and does not see the list of all students: the students of a group
+  are shown on the page of the group.
 
 All roles can change only their own password. Users cannot change their own first name or email.
 
@@ -163,6 +170,12 @@ Lesson      // one lesson
 - Student and teacher without an account. A student or teacher profile is always linked to exactly one `User` account
   and cannot exist without it. The profile is created together with the account. Profiles are not deleted when a role is
   removed, they are kept for history.
+- Deleting a student. Nothing refers to a student: lessons are linked to groups, and the subjects of a student are the
+  subjects of the lessons of their group, they are not stored. So ADMIN or OWNER can delete a student: the profile and
+  the account (with its roles) are deleted together, the student leaves the group, and the lesson history of the group
+  does not change. A student whose account has other roles too (for example, STAFF) is not deleted, because the account
+  is still needed. To keep a student in the history (for example, after graduation), the student is deactivated
+  instead (US-48).
 - Subjects and teachers. There is no link "subject - teacher": STAFF assigns lessons, and any teacher can teach any
   subject. A subject can exist without a teacher (while there are no lessons), and a teacher can exist without lessons.
   For the same reason there is no link "subject - group". The teacher and the groups are chosen in a lesson (US-22),
@@ -475,6 +488,12 @@ US-17. Schedule of another group for a student ✅
   example "FIT-107"); schedules of teachers and rooms are not available to the student, and the student's own group is
   selected in the filter by default.
 
+US-69. Student sees their group ✅
+- **Given** a user is logged in with the role STUDENT,
+- **When** the user opens the home page,
+- **Then** the user sees their group ("FIT-107") with a link to the page of the group; a student without a group sees
+  "You are not in a group yet. Contact the dean's office" (US-16).
+
 ### 4.4 TEACHER
 
 US-18. Teacher schedule ✅
@@ -576,7 +595,8 @@ US-34. Duplicate email ⚠️
 US-35. STAFF does not manage users ⚠️
 - **Given** a user with the role STAFF,
 - **When** the user opens the user management page (changing roles, deactivation, creating STAFF and ADMIN),
-- **Then** the user gets 403. The only exception is the form "Create teacher", which is available to STAFF.
+- **Then** the user gets 403. The only exceptions are the forms "Create teacher" and "Create student" (US-64), which are
+  available to STAFF.
 
 US-36. Manage groups and their students ✅
 - **Given** STAFF or ADMIN,
@@ -613,6 +633,35 @@ US-63. Remove a student from a group ✅
 - **When** STAFF or ADMIN removes the student from the group,
 - **Then** the student has no group and sees "You are not in a group yet" (US-16); the lesson history of the group does
   not change. Only active students without this group are offered for adding to a group (US-36, US-37).
+
+US-64. Create a student (separate form) ✅
+- **Given** a user with the role STAFF, ADMIN or OWNER,
+- **When** the user opens the form "Create student" and enters email, first name, last name and, if needed, a group,
+- **Then** an account with the role STUDENT and a student profile are created; the role STUDENT is assigned
+  automatically and is not chosen in the form. The system generates a one-time password (rule 15). Sending it by email
+  is not implemented yet, so the student can log in only when the email feature exists (US-51).
+
+US-65. Wrong student data ⚠️
+- **Given** STAFF, ADMIN or OWNER fills in the form "Create student" (or ADMIN or OWNER changes the data of a student,
+  US-50),
+- **When** the first name, the last name or the email is empty or too long, the email has a wrong format, or a user with
+  this email already exists,
+- **Then** the system shows an error near the field and does not save the student.
+
+US-66. List of students ✅
+- **Given** a user with the role STAFF, ADMIN or OWNER,
+- **When** the user opens the page "Students",
+- **Then** the user sees the students (first name, last name, email, group "FIT-107" or "No group", deactivated students
+  are marked), sorted by last name and first name and shown by pages (20 students on a page). The filter "Group" shows
+  all students, only the students without a group, or the students of one group. TEACHER and STUDENT do not have this
+  page (403); they see the students of a group on the page of the group (US-60).
+
+US-67. Assign a student to a group from the list ✅
+- **Given** STAFF, ADMIN or OWNER is on the page "Students",
+- **When** the user chooses "Assign to a group" for a student and chooses a group,
+- **Then** the student is added to the group, or moved to it from another group (US-37); the user can also remove the
+  student from the group (US-63). The same rules as on the page of the group work: a deactivated student is not
+  assigned.
 
 US-39. Create and change reference data ✅
 - **Given** STAFF or ADMIN,
@@ -706,6 +755,13 @@ US-53. Delete a record without references ✅
 - **Given** nothing refers to a group, subject, room, department or faculty,
 - **When** ADMIN deletes it,
 - **Then** the record is deleted; STAFF does not have this right.
+
+US-68. Delete a student ✅
+- **Given** a user with the role ADMIN or OWNER, and a student whose account has only the role STUDENT,
+- **When** the user deletes the student after a confirmation (a POST request),
+- **Then** the profile and the account are deleted, the student leaves their group, and the lesson history of the group
+  does not change. A student whose account has other roles too is not deleted, and the system explains why. STAFF does
+  not have this right (403).
 
 ### 4.7 OWNER
 

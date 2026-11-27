@@ -6,22 +6,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StudentRowTest {
 
+    private static final StudentRow STUDENT_IN_GROUP =
+            new StudentRow(1L, "Olena", "Shevchenko", "olena.shevchenko@example.com", 5L, "FIT", "107", true);
+
+    private static final StudentRow STUDENT_WITHOUT_GROUP =
+            new StudentRow(2L, "Petro", "Bondar", "petro.bondar@example.com", null, null, null, true);
+
     @Test
     void groupDisplayName_shouldReturnFacultyShortNameAndGroupName_whenStudentIsInGroup() {
 
-        StudentRow studentRow = new StudentRow(1L, "Olena", "Shevchenko", "olena@example.com", "FIT", "107", true);
+        String expected = STUDENT_IN_GROUP.facultyShortName() + "-" + STUDENT_IN_GROUP.groupName();
 
-        assertThat(studentRow.groupDisplayName()).isEqualTo("FIT-107");
+        assertThat(STUDENT_IN_GROUP.groupDisplayName()).isEqualTo(expected);
 
     }
 
     @Test
     void groupDisplayName_shouldReturnNull_whenStudentHasNoGroup() {
-
-        StudentRow studentRow = new StudentRow(1L, "Olena", "Shevchenko", "olena@example.com", null, null, true);
-
-        assertThat(studentRow.groupDisplayName()).isNull();
-
+        assertThat(STUDENT_WITHOUT_GROUP.groupDisplayName()).isNull();
     }
 
 }
