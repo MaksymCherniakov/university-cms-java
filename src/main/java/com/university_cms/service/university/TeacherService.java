@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.TeacherForm;
+import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.row.university.TeacherRow;
 import com.university_cms.dto.view.university.TeacherWithSubjects;
@@ -51,6 +52,28 @@ public class TeacherService {
 
     }
 
+    @Transactional
+    public void update(Long id, TeacherForm form) {
+
+        Teacher    teacher    = findById(id);
+        Department department = findDepartment(form.getDepartmentId());
+
+        userService.updateData(teacher.getUser().getId(), toUserDataForm(form));
+        teacher.setDepartment(department);
+
+    }
+
+    private static UserDataForm toUserDataForm(TeacherForm form) {
+
+        UserDataForm userDataForm = new UserDataForm();
+        userDataForm.setFirstName(form.getFirstName());
+        userDataForm.setLastName(form.getLastName());
+        userDataForm.setEmail(form.getEmail());
+
+        return userDataForm;
+
+    }
+
     private Department findDepartment(Long departmentId) {
         return departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new EntityNotFoundException("Department %d not found".formatted(departmentId)));
@@ -70,8 +93,10 @@ public class TeacherService {
 
         User user = teacher.getUser();
 
+        Department department = teacher.getDepartment();
+
         return new TeacherRow(teacher.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
-                teacher.getDepartment().getName(), user.isActive());
+                department.getId(), department.getName(), user.isActive());
 
     }
 

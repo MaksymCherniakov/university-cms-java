@@ -1,6 +1,7 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.SecurityConfig;
+import com.university_cms.controller.enums.message.TeacherMessage;
 import com.university_cms.dto.form.university.TeacherForm;
 import com.university_cms.dto.row.university.DepartmentRow;
 import com.university_cms.dto.row.university.SubjectRow;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,13 +57,18 @@ class TeacherControllerTest {
     private static final String LOGIN_URL = "/login";
     private static final String LIST_URL  = "/teachers";
 
-    private static final TeacherRow PETRENKO =
-            new TeacherRow(1L, "Ivan", "Petrenko", "ivan.petrenko@example.com", "Software Engineering", true);
-    private static final TeacherRow KOVAL =
-            new TeacherRow(2L, "Oksana", "Koval", "oksana.koval@example.com", "Finance", false);
+    private static final DepartmentRow SOFTWARE_ENGINEERING =
+            new DepartmentRow(10L, "Software Engineering", "Faculty of IT");
+    private static final DepartmentRow FINANCE =
+            new DepartmentRow(20L, "Finance", "Faculty of Economics");
+
+    private static final TeacherRow PETRENKO = new TeacherRow(1L, "Ivan", "Petrenko", "ivan.petrenko@example.com",
+            SOFTWARE_ENGINEERING.id(), SOFTWARE_ENGINEERING.name(), true);
+    private static final TeacherRow KOVAL = new TeacherRow(2L, "Oksana", "Koval", "oksana.koval@example.com",
+            FINANCE.id(), FINANCE.name(), false);
 
     private static final SubjectRow DATABASES =
-            new SubjectRow(3L, "DB-101", "Databases", 10L, PETRENKO.departmentName());
+            new SubjectRow(3L, "DB-101", "Databases", SOFTWARE_ENGINEERING.id(), SOFTWARE_ENGINEERING.name());
 
     private static final TeacherWithSubjects PETRENKO_WITH_SUBJECTS = new TeacherWithSubjects(PETRENKO.id(),
             PETRENKO.firstName(), PETRENKO.lastName(), PETRENKO.email(), PETRENKO.departmentName(), PETRENKO.active(),
@@ -69,11 +76,8 @@ class TeacherControllerTest {
     private static final TeacherWithSubjects KOVAL_WITH_SUBJECTS = new TeacherWithSubjects(KOVAL.id(),
             KOVAL.firstName(), KOVAL.lastName(), KOVAL.email(), KOVAL.departmentName(), KOVAL.active(), List.of());
 
-    private static final DepartmentRow SOFTWARE_ENGINEERING =
-            new DepartmentRow(DATABASES.departmentId(), PETRENKO.departmentName(), "Faculty of IT");
-
     private static final TeacherRow NEW_TEACHER = new TeacherRow(null, "Maria", "Melnyk", "maria.melnyk@example.com",
-            SOFTWARE_ENGINEERING.name(), true);
+            FINANCE.id(), FINANCE.name(), true);
 
     private static final String WRONG_EMAIL = "not-an-email";
 
@@ -84,6 +88,9 @@ class TeacherControllerTest {
 
     private static final String MODAL         = "id=\"teacherModal\"";
     private static final String CREATE_BUTTON = "data-bs-target=\"#teacherModal\"";
+    private static final String EDIT_BUTTON   = "data-edit-teacher-id=";
+
+    private static final String ADMIN = "ADMIN";
 
     @Autowired
     private MockMvc mockMvc;
@@ -243,7 +250,7 @@ class TeacherControllerTest {
 
         ArgumentCaptor<TeacherForm> savedForm = ArgumentCaptor.forClass(TeacherForm.class);
 
-        mockMvc.perform(newTeacherRequest().with(loggedIn(role)))
+        mockMvc.perform(formRequest(LIST_URL).with(loggedIn(role)))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(LIST_URL))
                 .andExpect(flash().attribute(TeacherController.SUCCESS_ATTRIBUTE, TeacherMessage.CREATED.getKey()));
@@ -252,7 +259,7 @@ class TeacherControllerTest {
         assertThat(savedForm.getValue().getFirstName()).isEqualTo(NEW_TEACHER.firstName());
         assertThat(savedForm.getValue().getLastName()).isEqualTo(NEW_TEACHER.lastName());
         assertThat(savedForm.getValue().getEmail()).isEqualTo(NEW_TEACHER.email());
-        assertThat(savedForm.getValue().getDepartmentId()).isEqualTo(SOFTWARE_ENGINEERING.id());
+        assertThat(savedForm.getValue().getDepartmentId()).isEqualTo(NEW_TEACHER.departmentId());
 
     }
 
@@ -283,7 +290,7 @@ class TeacherControllerTest {
 
         doThrow(new EmailTakenException(NEW_TEACHER.email(), null)).when(teacherService).create(any());
 
-        mockMvc.perform(newTeacherRequest().with(loggedIn(STAFF)))
+        mockMvc.perform(formRequest(LIST_URL).with(loggedIn(STAFF)))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute(TeacherController.OPEN_MODAL_ATTRIBUTE, true))
                 .andExpect(model().attributeHasFieldErrorCode(TeacherController.FORM_ATTRIBUTE, EMAIL_FIELD,
@@ -295,10 +302,10 @@ class TeacherControllerTest {
     @Test
     void create_shouldReturnNotFound_whenDepartmentDoesNotExist() throws Exception {
 
-        doThrow(new EntityNotFoundException("Department %d not found".formatted(SOFTWARE_ENGINEERING.id())))
+        doThrow(new EntityNotFoundException("Department %d not found".formatted(NEW_TEACHER.departmentId())))
                 .when(teacherService).create(any());
 
-        mockMvc.perform(newTeacherRequest().with(loggedIn(STAFF)))
+        mockMvc.perform(formRequest(LIST_URL).with(loggedIn(STAFF)))
                 .andExpect(status().isNotFound());
 
     }
@@ -307,7 +314,7 @@ class TeacherControllerTest {
     @ValueSource(strings = {"TEACHER", "STUDENT"})
     void create_shouldReturnForbiddenAndCreateNothing_whenUserIsTeacherOrStudent(String role) throws Exception {
 
-        mockMvc.perform(newTeacherRequest().with(loggedIn(role)))
+        mockMvc.perform(formRequest(LIST_URL).with(loggedIn(role)))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(teacherService);
@@ -317,7 +324,7 @@ class TeacherControllerTest {
     @Test
     void create_shouldRedirectToLoginAndCreateNothing_whenUserIsAnonymous() throws Exception {
 
-        mockMvc.perform(newTeacherRequest())
+        mockMvc.perform(formRequest(LIST_URL))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(LOGIN_URL));
 
@@ -325,12 +332,117 @@ class TeacherControllerTest {
 
     }
 
-    private static MockHttpServletRequestBuilder newTeacherRequest() {
-        return post(LIST_URL).with(csrf())
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN"})
+    void list_shouldShowEditButtonWithDataOfEveryTeacher_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        when(teacherService.findAllRows()).thenReturn(List.of(KOVAL, PETRENKO));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(containsString("Actions")))
+                .andExpect(content().string(containsString(EDIT_BUTTON + "\"" + KOVAL.id() + "\"")))
+                .andExpect(content().string(containsString(EDIT_BUTTON + "\"" + PETRENKO.id() + "\"")))
+                .andExpect(content().string(containsString("data-edit-teacher-email=\"" + PETRENKO.email() + "\"")))
+                .andExpect(content().string(containsString(
+                        "data-edit-teacher-department-id=\"" + PETRENKO.departmentId() + "\"")));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void list_shouldHideEditButtonAndActionsColumn_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        when(teacherService.findAllRows()).thenReturn(List.of(KOVAL, PETRENKO));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(not(containsString(EDIT_BUTTON))))
+                .andExpect(content().string(not(containsString("Actions"))));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN"})
+    void update_shouldChangeTeacherWithTypedDataAndRedirectToList_whenFormIsValid(String role) throws Exception {
+
+        ArgumentCaptor<TeacherForm> changedForm = ArgumentCaptor.forClass(TeacherForm.class);
+
+        mockMvc.perform(formRequest(detailsUrl(PETRENKO.id())).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(TeacherController.SUCCESS_ATTRIBUTE, TeacherMessage.UPDATED.getKey()));
+
+        verify(teacherService).update(eq(PETRENKO.id()), changedForm.capture());
+        assertThat(changedForm.getValue().getFirstName()).isEqualTo(NEW_TEACHER.firstName());
+        assertThat(changedForm.getValue().getLastName()).isEqualTo(NEW_TEACHER.lastName());
+        assertThat(changedForm.getValue().getEmail()).isEqualTo(NEW_TEACHER.email());
+        assertThat(changedForm.getValue().getDepartmentId()).isEqualTo(NEW_TEACHER.departmentId());
+
+    }
+
+    @Test
+    void update_shouldShowEditWindowWithErrorsAndTypedValues_whenFieldIsEmpty() throws Exception {
+
+        mockMvc.perform(post(detailsUrl(PETRENKO.id())).with(csrf()).with(loggedIn(ADMIN))
+                        .param(FIRST_NAME_FIELD, NEW_TEACHER.firstName())
+                        .param(LAST_NAME_FIELD, "")
+                        .param(EMAIL_FIELD, NEW_TEACHER.email())
+                        .param(DEPARTMENT_ID_FIELD, NEW_TEACHER.departmentId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(view().name(TeacherController.LIST_VIEW))
+                .andExpect(model().attribute(TeacherController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attribute(TeacherController.TEACHER_ID_ATTRIBUTE, PETRENKO.id()))
+                .andExpect(model().attributeHasFieldErrors(TeacherController.FORM_ATTRIBUTE, LAST_NAME_FIELD))
+                .andExpect(content().string(containsString("action=\"" + detailsUrl(PETRENKO.id()) + "\"")))
+                .andExpect(content().string(containsString("Edit teacher")))
+                .andExpect(content().string(containsString("value=\"" + NEW_TEACHER.firstName() + "\"")));
+
+        verify(teacherService, never()).update(any(), any());
+
+    }
+
+    @Test
+    void update_shouldShowErrorNearEmailInEditWindow_whenEmailIsTaken() throws Exception {
+
+        doThrow(new EmailTakenException(NEW_TEACHER.email(), null))
+                .when(teacherService).update(eq(PETRENKO.id()), any());
+
+        mockMvc.perform(formRequest(detailsUrl(PETRENKO.id())).with(loggedIn(ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute(TeacherController.TEACHER_ID_ATTRIBUTE, PETRENKO.id()))
+                .andExpect(model().attributeHasFieldErrorCode(TeacherController.FORM_ATTRIBUTE, EMAIL_FIELD,
+                        TeacherController.EMAIL_TAKEN_ERROR_CODE))
+                .andExpect(content().string(containsString("A user with this email already exists.")));
+
+    }
+
+    @Test
+    void update_shouldReturnNotFound_whenTeacherOrDepartmentDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("Teacher %d not found".formatted(PETRENKO.id())))
+                .when(teacherService).update(eq(PETRENKO.id()), any());
+
+        mockMvc.perform(formRequest(detailsUrl(PETRENKO.id())).with(loggedIn(ADMIN)))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void update_shouldReturnForbiddenAndChangeNothing_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(formRequest(detailsUrl(PETRENKO.id())).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+        verify(teacherService, never()).update(any(), any());
+
+    }
+
+    private static MockHttpServletRequestBuilder formRequest(String url) {
+        return post(url).with(csrf())
                 .param(FIRST_NAME_FIELD, NEW_TEACHER.firstName())
                 .param(LAST_NAME_FIELD, NEW_TEACHER.lastName())
                 .param(EMAIL_FIELD, NEW_TEACHER.email())
-                .param(DEPARTMENT_ID_FIELD, SOFTWARE_ENGINEERING.id().toString());
+                .param(DEPARTMENT_ID_FIELD, NEW_TEACHER.departmentId().toString());
     }
 
     private static String detailsUrl(Long id) {

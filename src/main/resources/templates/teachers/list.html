@@ -30,6 +30,8 @@
                 <th scope="col" th:text="#{teachers.column.email}">Email</th>
                 <th scope="col" th:text="#{teachers.column.department}">Department</th>
                 <th scope="col" th:text="#{table.column.status}">Status</th>
+                <th scope="col" th:text="#{teachers.column.actions}"
+                    sec:authorize="hasAnyRole('ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -47,6 +49,21 @@
                     <span th:unless="${teacher.active}" class="badge text-bg-secondary"
                           th:text="#{status.inactive}">Inactive</span>
                 </td>
+                <td sec:authorize="hasAnyRole('ADMIN', 'OWNER')">
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#teacherModal"
+                            th:attr="title=#{teachers.button.edit}, aria-label=#{teachers.button.edit},
+                                     data-edit-teacher-id=${teacher.id},
+                                     data-edit-teacher-first-name=${teacher.firstName},
+                                     data-edit-teacher-last-name=${teacher.lastName},
+                                     data-edit-teacher-email=${teacher.email},
+                                     data-edit-teacher-department-id=${teacher.departmentId}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                        </svg>
+                    </button>
+                </td>
             </tr>
             </tbody>
         </table>
@@ -56,13 +73,18 @@
             again ("openModal"). */-->
     <div class="modal fade" id="teacherModal" tabindex="-1" aria-labelledby="teacherModalTitle" aria-hidden="true"
          sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
-         th:attr="data-open=${openModal}">
+         th:attr="data-open=${openModal},
+                  data-teachers-url=@{/teachers},
+                  data-create-title=#{teachers.create.heading},
+                  data-edit-title=#{teachers.edit.heading}">
         <div class="modal-dialog">
             <form class="modal-content" method="post" novalidate th:object="${teacherForm}"
-                  th:action="@{/teachers}">
+                  th:action="${teacherId == null} ? @{/teachers} : @{/teachers/{id}(id=${teacherId})}">
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="teacherModalTitle"
-                        th:text="#{teachers.create.heading}">New teacher</h2>
+                        th:text="${teacherId == null} ? #{teachers.create.heading} : #{teachers.edit.heading}">
+                        New teacher
+                    </h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"
                             th:attr="aria-label=#{form.cancel}"></button>
                 </div>

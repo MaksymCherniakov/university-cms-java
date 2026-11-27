@@ -1,6 +1,8 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.security.CanCreateTeacher;
+import com.university_cms.config.security.CanUpdateTeacher;
+import com.university_cms.controller.enums.message.TeacherMessage;
 import com.university_cms.dto.form.university.TeacherForm;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.DepartmentService;
@@ -32,6 +34,7 @@ public class TeacherController {
     public static final String FORM_ATTRIBUTE        = "teacherForm";
     public static final String DEPARTMENTS_ATTRIBUTE = "departments";
     public static final String OPEN_MODAL_ATTRIBUTE  = "openModal";
+    public static final String TEACHER_ID_ATTRIBUTE  = "teacherId";
     public static final String SUCCESS_ATTRIBUTE     = "successMessageKey";
 
     public static final String EMAIL_TAKEN_ERROR_CODE = "teachers.form.email.taken";
@@ -87,10 +90,43 @@ public class TeacherController {
 
     }
 
+    @CanUpdateTeacher
+    @PostMapping("/{id}")
+    public String update(@PathVariable Long id,
+                         @Valid @ModelAttribute(FORM_ATTRIBUTE) TeacherForm form,
+                         BindingResult bindingResult,
+                         Model model,
+                         RedirectAttributes redirectAttributes) {
+
+        if (bindingResult.hasErrors()) {
+            return editViewWithOpenModal(id, model);
+        }
+
+        try {
+            teacherService.update(id, form);
+        } catch (EmailTakenException _) {
+            bindingResult.rejectValue(EMAIL_FIELD, EMAIL_TAKEN_ERROR_CODE);
+            return editViewWithOpenModal(id, model);
+        }
+
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, TeacherMessage.UPDATED.getKey());
+
+        return REDIRECT_TO_LIST;
+
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public void handleNotFound(EntityNotFoundException exception,
                                HttpServletResponse response) throws IOException {
         response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
+    }
+
+    private String editViewWithOpenModal(Long id, Model model) {
+
+        model.addAttribute(TEACHER_ID_ATTRIBUTE, id);
+
+        return listViewWithOpenModal(model);
+
     }
 
     private String listViewWithOpenModal(Model model) {

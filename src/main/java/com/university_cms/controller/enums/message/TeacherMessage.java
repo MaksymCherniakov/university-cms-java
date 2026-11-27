@@ -1,8 +1,9 @@
-package com.university_cms.controller.university;
+package com.university_cms.controller.enums.message;
 
 public enum TeacherMessage {
 
-    CREATED("teachers.created");
+    CREATED("teachers.created"),
+    UPDATED("teachers.updated");
 
     private final String key;
 

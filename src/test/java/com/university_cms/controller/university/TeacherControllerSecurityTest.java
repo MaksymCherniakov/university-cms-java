@@ -119,6 +119,46 @@ class TeacherControllerSecurityTest {
 
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void update_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsNotAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> teacherController.update(teacherId, teacherForm, bindingResult, model,
+                redirectAttributes))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(teacherService);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void update_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> teacherController.update(teacherId, teacherForm, bindingResult, model,
+                redirectAttributes))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(teacherService);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void update_shouldBeAllowed_whenUserIsAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        assertThatCode(() -> teacherController.update(teacherId, teacherForm, bindingResult, model,
+                redirectAttributes))
+                .doesNotThrowAnyException();
+
+        verify(teacherService).update(teacherId, teacherForm);
+
+    }
+
     private static void loginWithRole(String role) {
         TestSecurityContextHolder.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 "test", "password", AuthorityUtils.createAuthorityList("ROLE_" + role)));

@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.TeacherForm;
+import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.row.university.TeacherRow;
 import com.university_cms.dto.view.university.TeacherWithSubjects;
@@ -16,12 +17,15 @@ import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.HashSet;
 import java.util.List;
@@ -31,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -51,6 +56,10 @@ class TeacherServiceTest {
     private final Subject databases = new Subject("Databases", "DB-101", department);
 
     private final Long departmentId = 3L;
+    private final Long accountId    = 21L;
+
+    /** The department that an edited teacher moves to. */
+    private final Department finance = new Department("Finance", faculty);
 
     private final User newAccount  = new User("Maria", "Melnyk", "maria.melnyk@example.com", "hash",
             new HashSet<>());
@@ -70,6 +79,71 @@ class TeacherServiceTest {
 
     @InjectMocks
     private TeacherService teacherService;
+
+    @BeforeEach
+    void setGeneratedIds() {
+        ReflectionTestUtils.setField(user, "id", accountId);
+    }
+
+    @Test
+    void update_shouldChangeAccountDataAndDepartmentOfTeacher_whenTeacherAndDepartmentExist() {
+
+        ArgumentCaptor<UserDataForm> changedData = ArgumentCaptor.forClass(UserDataForm.class);
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.of(teacher));
+        when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(finance));
+
+        teacherService.update(teacherId, teacherForm);
+
+        verify(userService).updateData(eq(accountId), changedData.capture());
+        assertThat(changedData.getValue().getFirstName()).isEqualTo(teacherForm.getFirstName());
+        assertThat(changedData.getValue().getLastName()).isEqualTo(teacherForm.getLastName());
+        assertThat(changedData.getValue().getEmail()).isEqualTo(teacherForm.getEmail());
+        assertThat(teacher.getDepartment()).isSameAs(finance);
+
+    }
+
+    @Test
+    void update_shouldChangeNothing_whenTeacherDoesNotExist() {
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> teacherService.update(teacherId, teacherForm))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(userService, never()).updateData(any(), any());
+
+    }
+
+    @Test
+    void update_shouldChangeNothing_whenDepartmentDoesNotExist() {
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.of(teacher));
+        when(departmentRepository.findById(departmentId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> teacherService.update(teacherId, teacherForm))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(userService, never()).updateData(any(), any());
+        assertThat(teacher.getDepartment()).isSameAs(department);
+
+    }
+
+    @Test
+    void update_shouldKeepDepartment_whenEmailIsTaken() {
+
+        EmailTakenException emailTaken = new EmailTakenException(teacherForm.getEmail(), null);
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.of(teacher));
+        when(departmentRepository.findById(departmentId)).thenReturn(Optional.of(finance));
+        when(userService.updateData(eq(accountId), any())).thenThrow(emailTaken);
+
+        assertThatThrownBy(() -> teacherService.update(teacherId, teacherForm))
+                .isSameAs(emailTaken);
+
+        assertThat(teacher.getDepartment()).isSameAs(department);
+
+    }
 
     @Test
     void create_shouldCreateAccountWithRoleTeacherAndSaveTeacherInDepartment_whenFormIsValid() {
@@ -122,7 +196,7 @@ class TeacherServiceTest {
 
         assertThat(teacherService.findAllRows()).containsExactly(
                 new TeacherRow(teacher.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
-                        department.getName(), false));
+                        department.getId(), department.getName(), false));
 
     }
 
