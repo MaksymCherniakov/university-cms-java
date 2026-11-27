@@ -3,6 +3,7 @@ package com.university_cms.config;
 import com.university_cms.controller.enums.MenuSection;
 import com.university_cms.controller.user.LoginController;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.dto.view.university.TeacherWithSubjects;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.RoomService;
@@ -75,7 +76,11 @@ class SecurityConfigTest {
     private static final String GROUP_URL  = GROUPS_URL + "/" + FIT_107.id();
     private static final String GROUP_DELETE_URL = GROUP_URL + "/delete";
 
+    private static final TeacherWithSubjects PETRENKO = new TeacherWithSubjects(1L, "Ivan", "Petrenko",
+            "ivan.petrenko@example.com", "Software Engineering", true, List.of());
+
     private static final String TEACHERS_URL = "/teachers";
+    private static final String TEACHER_URL  = TEACHERS_URL + "/" + PETRENKO.id();
 
     private static final String STUDENTS_URL       = "/students";
     private static final String STUDENT_URL        = STUDENTS_URL + "/1";
@@ -291,6 +296,26 @@ class SecurityConfigTest {
 
         mockMvc.perform(get(TEACHERS_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void teacherPage_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        when(teacherService.findWithSubjects(PETRENKO.id())).thenReturn(PETRENKO);
+
+        mockMvc.perform(get(TEACHER_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @Test
+    void teacherPage_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(TEACHER_URL))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
 
     }
 

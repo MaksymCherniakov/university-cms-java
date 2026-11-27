@@ -30,6 +30,8 @@ class TeacherControllerSecurityTest {
     static class MethodSecurityConfig {
     }
 
+    private final Long teacherId = 1L;
+
     private final Model model = new ExtendedModelMap();
 
     @MockitoBean
@@ -47,6 +49,18 @@ class TeacherControllerSecurityTest {
         assertThatCode(() -> teacherController.list(model)).doesNotThrowAnyException();
 
         verify(teacherService).findAllRows();
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void details_shouldBeAllowed_whenUserHasAnyRole(String role) {
+
+        loginWithRole(role);
+
+        assertThatCode(() -> teacherController.details(teacherId, model)).doesNotThrowAnyException();
+
+        verify(teacherService).findWithSubjects(teacherId);
 
     }
 

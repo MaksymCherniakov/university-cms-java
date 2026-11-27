@@ -26,7 +26,10 @@
             <tbody>
             <tr th:each="teacher, teacherStat : ${teachers}">
                 <td th:text="${teacherStat.count}">1</td>
-                <td th:text="${teacher.lastName + ' ' + teacher.firstName}">Petrenko Ivan</td>
+                <td>
+                    <a th:href="@{/teachers/{id}(id=${teacher.id})}"
+                       th:text="${teacher.lastName + ' ' + teacher.firstName}">Petrenko Ivan</a>
+                </td>
                 <td th:text="${teacher.email}">ivan.petrenko@example.com</td>
                 <td th:text="${teacher.departmentName}">Software Engineering</td>
                 <td>

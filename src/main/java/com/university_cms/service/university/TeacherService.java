@@ -1,8 +1,11 @@
 package com.university_cms.service.university;
 
+import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.row.university.TeacherRow;
+import com.university_cms.dto.view.university.TeacherWithSubjects;
 import com.university_cms.model.university.Teacher;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
@@ -19,9 +22,11 @@ import java.util.List;
 public class TeacherService {
 
     private final TeacherRepository teacherRepository;
+    private final SubjectRepository subjectRepository;
 
-    public TeacherService(TeacherRepository teacherRepository) {
+    public TeacherService(TeacherRepository teacherRepository, SubjectRepository subjectRepository) {
         this.teacherRepository = teacherRepository;
+        this.subjectRepository = subjectRepository;
     }
 
     public List<Teacher> findAll() {
@@ -40,6 +45,22 @@ public class TeacherService {
 
         return new TeacherRow(teacher.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
                 teacher.getDepartment().getName(), user.isActive());
+
+    }
+
+    public TeacherWithSubjects findWithSubjects(Long id) {
+
+        Teacher teacher = teacherRepository.findWithUserAndDepartmentById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Teacher %d not found".formatted(id)));
+
+        List<SubjectRow> subjects = subjectRepository.findAllByTeacherId(id).stream()
+                .map(SubjectService::toRow)
+                .toList();
+
+        User user = teacher.getUser();
+
+        return new TeacherWithSubjects(teacher.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
+                teacher.getDepartment().getName(), user.isActive(), subjects);
 
     }
 
