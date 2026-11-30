@@ -29,6 +29,7 @@ public enum MenuSection {
     TEACHERS("/teachers"        , "menu.teachers"   , MenuGroup.PEOPLE          , RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
     STUDENTS("/students"        , "menu.students"   , MenuGroup.PEOPLE          , RoleName.STAFF),
     LESSONS("/lessons"          , "menu.lessons"    , MenuGroup.SCHEDULE        , RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
+    MY_COURSES("/my-courses"    , "menu.myCourses"  , MenuGroup.SCHEDULE        , true, RoleName.TEACHER),
     USERS("/admin/users"        , "menu.users"      , MenuGroup.ADMINISTRATION  , RoleName.ADMIN);
 
     private final String path;
@@ -38,11 +39,18 @@ public enum MenuSection {
 
     private final Set<RoleName> roles;
 
+    private final boolean onlyForListedRoles;
+
     MenuSection(String path, String messageKey, MenuGroup group, RoleName... roles) {
-        this.path       = path;
-        this.messageKey = messageKey;
-        this.group      = group;
-        this.roles      = EnumSet.copyOf(Arrays.asList(roles));
+        this(path, messageKey, group, false, roles);
+    }
+
+    MenuSection(String path, String messageKey, MenuGroup group, boolean onlyForListedRoles, RoleName... roles) {
+        this.path               = path;
+        this.messageKey         = messageKey;
+        this.group              = group;
+        this.onlyForListedRoles = onlyForListedRoles;
+        this.roles              = EnumSet.copyOf(Arrays.asList(roles));
     }
 
     public String getPath() {
@@ -58,12 +66,13 @@ public enum MenuSection {
     }
 
     /**
-     * The roles ADMIN and OWNER see every section, whatever other roles they have (SPEC section 2);
-     * any other user sees the section when at least one of their roles is in the roles of the section.
+     * The roles ADMIN and OWNER see every section, whatever other roles they have (SPEC section 2), except the
+     * sections only for the listed roles; any other user sees the section when at least one of their roles is in
+     * the roles of the section.
      */
     public boolean isAllowedFor(Set<RoleName> userRoles) {
 
-        if (userRoles.contains(RoleName.ADMIN) || userRoles.contains(RoleName.OWNER)) {
+        if (!onlyForListedRoles && (userRoles.contains(RoleName.ADMIN) || userRoles.contains(RoleName.OWNER))) {
             return true;
         }
 

@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A teacher profile is always created together with its account.
@@ -141,6 +142,20 @@ public class TeacherService {
 
         return new TeacherWithSubjects(teacher.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
                 teacher.getDepartment().getName(), user.isActive(), subjects);
+
+    }
+
+    public Optional<List<SubjectRow>> findOwnSubjects(Long userId) {
+
+        Optional<Teacher> teacher = teacherRepository.findByUserId(userId);
+
+        if (teacher.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return Optional.of(subjectRepository.findAllByTeacherId(teacher.get().getId()).stream()
+                .map(SubjectService::toRow)
+                .toList());
 
     }
 

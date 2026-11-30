@@ -47,7 +47,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class TeacherServiceTest {
 
-    /** The teacher is not saved, so it has no id; the id of a request is a separate value. */
     private final Long teacherId = 7L;
 
     private final Faculty    faculty    = new Faculty("Faculty of IT", "FIT");
@@ -93,6 +92,7 @@ class TeacherServiceTest {
     @BeforeEach
     void setGeneratedIds() {
         ReflectionTestUtils.setField(user, "id", accountId);
+        ReflectionTestUtils.setField(teacher, "id", teacherId);
     }
 
     @Test
@@ -308,6 +308,39 @@ class TeacherServiceTest {
                 .isInstanceOf(EntityNotFoundException.class);
 
         verify(subjectRepository, never()).findAllByTeacherId(teacherId);
+
+    }
+
+    @Test
+    void findOwnSubjects_shouldReturnSubjectsOfTeacherLinkedToAccount_whenAccountHasTeacherProfile() {
+
+        when(teacherRepository.findByUserId(accountId)).thenReturn(Optional.of(teacher));
+        when(subjectRepository.findAllByTeacherId(teacher.getId())).thenReturn(List.of(databases));
+
+        assertThat(teacherService.findOwnSubjects(accountId)).hasValueSatisfying(subjects ->
+                assertThat(subjects).extracting(SubjectRow::code, SubjectRow::name, SubjectRow::departmentName)
+                        .containsExactly(tuple(databases.getCode(), databases.getName(), department.getName())));
+
+    }
+
+    @Test
+    void findOwnSubjects_shouldReturnEmptyList_whenTeacherHasNoLessons() {
+
+        when(teacherRepository.findByUserId(accountId)).thenReturn(Optional.of(teacher));
+        when(subjectRepository.findAllByTeacherId(teacher.getId())).thenReturn(List.of());
+
+        assertThat(teacherService.findOwnSubjects(accountId)).hasValue(List.of());
+
+    }
+
+    @Test
+    void findOwnSubjects_shouldReturnEmptyAndNotReadSubjects_whenAccountHasNoTeacherProfile() {
+
+        when(teacherRepository.findByUserId(accountId)).thenReturn(Optional.empty());
+
+        assertThat(teacherService.findOwnSubjects(accountId)).isEmpty();
+
+        verify(subjectRepository, never()).findAllByTeacherId(any());
 
     }
 

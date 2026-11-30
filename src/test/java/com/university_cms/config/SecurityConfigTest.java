@@ -82,6 +82,7 @@ class SecurityConfigTest {
     private static final String TEACHERS_URL        = "/teachers";
     private static final String TEACHER_URL         = TEACHERS_URL + "/" + PETRENKO.id();
     private static final String TEACHER_DELETE_URL  = TEACHER_URL + "/delete";
+    private static final String MY_COURSES_URL      = "/my-courses";
 
     private static final String STUDENTS_URL       = "/students";
     private static final String STUDENT_URL        = STUDENTS_URL + "/1";
@@ -145,7 +146,7 @@ class SecurityConfigTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/lessons", "/faculties", "/departments", "/subjects", "/groups", "/rooms",
-            "/time-slots", "/teachers", "/students", "/admin/users"})
+            "/time-slots", "/teachers", "/students", "/admin/users", "/my-courses"})
     void page_shouldRedirectToLogin_whenUserIsAnonymous(String path) throws Exception {
 
         mockMvc.perform(get(path))
@@ -335,6 +336,23 @@ class SecurityConfigTest {
         mockMvc.perform(post(TEACHER_DELETE_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(TEACHERS_URL));
+
+    }
+
+    @Test
+    void myCourses_shouldBeAvailable_whenUserIsTeacher() throws Exception {
+
+        mockMvc.perform(get(MY_COURSES_URL).with(loggedIn(RoleName.TEACHER.name())))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "STUDENT"})
+    void myCourses_shouldReturnForbidden_whenUserIsNotTeacher(String role) throws Exception {
+
+        mockMvc.perform(get(MY_COURSES_URL).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
 
     }
 

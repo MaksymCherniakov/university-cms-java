@@ -105,7 +105,7 @@ class HomeControllerTest {
         mockMvc.perform(get("/").with(user(ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(view().name(HomeController.HOME_VIEW))
-                .andExpect(model().attribute(MenuAdvice.MENU_GROUPS_ATTRIBUTE, MenuSection.byGroup()));
+                .andExpect(model().attribute(MenuAdvice.MENU_GROUPS_ATTRIBUTE, MenuSection.byGroup(ADMIN.getRoles())));
 
     }
 
@@ -122,14 +122,28 @@ class HomeControllerTest {
     }
 
     @Test
-    void home_shouldRenderLinkToEverySection_whenPageIsOpened() throws Exception {
+    void home_shouldRenderLinkToEverySectionOfAdmin_whenPageIsOpened() throws Exception {
 
         var result = mockMvc.perform(get("/").with(user(ADMIN)))
                 .andExpect(status().isOk());
 
         for (MenuSection section : MenuSection.values()) {
-            result.andExpect(content().string(containsString("href=\"" + section.getPath() + "\"")));
+            if (section.isAllowedFor(ADMIN.getRoles())) {
+                result.andExpect(content().string(containsString("href=\"" + section.getPath() + "\"")));
+            }
         }
+
+    }
+
+    @Test
+    void home_shouldShowMyCoursesOnlyToTeacher_whenAdminOrTeacherOpensPage() throws Exception {
+
+        String myCoursesLink = "href=\"" + MenuSection.MY_COURSES.getPath() + "\"";
+
+        mockMvc.perform(get("/").with(user(ADMIN)))
+                .andExpect(content().string(not(containsString(myCoursesLink))));
+        mockMvc.perform(get("/").with(user(TEACHER)))
+                .andExpect(content().string(containsString(myCoursesLink)));
 
     }
 

@@ -35,7 +35,7 @@ class MenuSectionTest {
         assertThat(menuGroups.get(MenuGroup.PEOPLE))
                 .containsExactly(MenuSection.TEACHERS, MenuSection.STUDENTS);
         assertThat(menuGroups.get(MenuGroup.SCHEDULE))
-                .containsExactly(MenuSection.LESSONS);
+                .containsExactly(MenuSection.LESSONS, MenuSection.MY_COURSES);
         assertThat(menuGroups.get(MenuGroup.ADMINISTRATION))
                 .containsExactly(MenuSection.USERS);
 
@@ -86,12 +86,36 @@ class MenuSectionTest {
     }
 
     @Test
-    void byGroup_shouldShowEverySection_whenUserIsAdminOrOwner() {
+    void byGroup_shouldShowEverySectionExceptMyCourses_whenUserIsAdminOrOwner() {
 
-        assertThat(MenuSection.byGroup(EnumSet.of(RoleName.ADMIN)).values().stream().flatMap(List::stream))
-                .containsExactlyInAnyOrder(MenuSection.values());
-        assertThat(MenuSection.byGroup(EnumSet.of(RoleName.OWNER)).values().stream().flatMap(List::stream))
-                .containsExactlyInAnyOrder(MenuSection.values());
+        for (RoleName role : EnumSet.of(RoleName.ADMIN, RoleName.OWNER)) {
+            List<MenuSection> sections = MenuSection.byGroup(EnumSet.of(role)).values().stream()
+                    .flatMap(List::stream)
+                    .toList();
+
+            assertThat(sections).doesNotContain(MenuSection.MY_COURSES)
+                    .hasSize(MenuSection.values().length - 1);
+        }
+
+    }
+
+    @Test
+    void byGroup_shouldShowMyCourses_whenUserIsTeacherAlsoWithAdminRole() {
+
+        assertThat(MenuSection.byGroup(EnumSet.of(RoleName.TEACHER)).get(MenuGroup.SCHEDULE))
+                .containsExactly(MenuSection.LESSONS, MenuSection.MY_COURSES);
+        assertThat(MenuSection.byGroup(EnumSet.of(RoleName.TEACHER, RoleName.ADMIN)).get(MenuGroup.SCHEDULE))
+                .containsExactly(MenuSection.LESSONS, MenuSection.MY_COURSES);
+
+    }
+
+    @Test
+    void byGroup_shouldHideMyCourses_whenUserIsStaffOrStudent() {
+
+        for (RoleName role : EnumSet.of(RoleName.STAFF, RoleName.STUDENT)) {
+            assertThat(MenuSection.byGroup(EnumSet.of(role)).get(MenuGroup.SCHEDULE))
+                    .containsExactly(MenuSection.LESSONS);
+        }
 
     }
 

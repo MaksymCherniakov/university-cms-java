@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{myCourses.title}">My courses</title>
+</head>
+<body>
+<main>
+    <h1 class="mb-4" th:text="#{myCourses.heading}">My courses</h1>
+
+    <div class="alert alert-warning" role="alert" th:if="${noProfile}" th:text="#{myCourses.noProfile}">
+        Your account is not linked to a teacher profile. Contact the dean's office.
+    </div>
+
+    <p class="text-muted" th:if="${courses != null and #lists.isEmpty(courses)}" th:text="#{myCourses.empty}">
+        You have no courses yet.
+    </p>
+
+    <div class="table-responsive" th:if="${courses != null and !#lists.isEmpty(courses)}">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+            <tr>
+                <th scope="col" th:text="#{table.number}">#</th>
+                <th scope="col" th:text="#{subjects.column.code}">Code</th>
+                <th scope="col" th:text="#{subjects.column.name}">Name</th>
+                <th scope="col" th:text="#{subjects.column.department}">Department</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="course, courseStat : ${courses}">
+                <td th:text="${courseStat.count}">1</td>
+                <td th:text="${course.code}">DB-101</td>
+                <td th:text="${course.name}">Databases</td>
+                <td th:text="${course.departmentName}">Software Engineering</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
