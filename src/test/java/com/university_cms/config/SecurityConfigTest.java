@@ -79,8 +79,9 @@ class SecurityConfigTest {
     private static final TeacherWithSubjects PETRENKO = new TeacherWithSubjects(1L, "Ivan", "Petrenko",
             "ivan.petrenko@example.com", "Software Engineering", true, List.of());
 
-    private static final String TEACHERS_URL = "/teachers";
-    private static final String TEACHER_URL  = TEACHERS_URL + "/" + PETRENKO.id();
+    private static final String TEACHERS_URL        = "/teachers";
+    private static final String TEACHER_URL         = TEACHERS_URL + "/" + PETRENKO.id();
+    private static final String TEACHER_DELETE_URL  = TEACHER_URL + "/delete";
 
     private static final String STUDENTS_URL       = "/students";
     private static final String STUDENT_URL        = STUDENTS_URL + "/1";
@@ -316,6 +317,24 @@ class SecurityConfigTest {
 
         mockMvc.perform(post(TEACHERS_URL).with(loggedIn(role)).with(csrf()))
                 .andExpect(status().isForbidden());
+
+    }
+
+    @Test
+    void teachersDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post(TEACHER_DELETE_URL).with(loggedIn(RoleName.STAFF.name())).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void teachersDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(TEACHER_DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(TEACHERS_URL));
 
     }
 

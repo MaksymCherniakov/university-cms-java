@@ -12,7 +12,28 @@
  */
 document.addEventListener('DOMContentLoaded', () => {
     setUpFormModal(document.getElementById('teacherModal'));
+    setUpDeleteModal(document.getElementById('teacherDeleteModal'));
 });
+
+function setUpDeleteModal(modalElement) {
+
+    if (modalElement === null) {
+        return;
+    }
+
+    const form = modalElement.querySelector('form');
+    const teacherName = modalElement.querySelector('#teacherDeleteName');
+
+    modalElement.addEventListener('show.bs.modal', event => {
+
+        const trigger = event.relatedTarget;
+
+        teacherName.textContent = trigger.dataset.deleteTeacherName;
+        form.action = modalElement.dataset.teachersUrl + '/' + trigger.dataset.deleteTeacherId + '/delete';
+
+    });
+
+}
 
 function setUpFormModal(modalElement) {
 

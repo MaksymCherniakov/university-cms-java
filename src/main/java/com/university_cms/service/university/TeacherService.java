@@ -5,10 +5,14 @@ import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.row.university.TeacherRow;
 import com.university_cms.dto.view.university.TeacherWithSubjects;
+import com.university_cms.exception.university.TeacherHasLessonsException;
+import com.university_cms.exception.university.TeacherHasOtherRolesException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Teacher;
+import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.DepartmentRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
@@ -30,13 +34,16 @@ public class TeacherService {
     private final TeacherRepository    teacherRepository;
     private final SubjectRepository    subjectRepository;
     private final DepartmentRepository departmentRepository;
+    private final LessonRepository     lessonRepository;
     private final UserService          userService;
 
     public TeacherService(TeacherRepository teacherRepository, SubjectRepository subjectRepository,
-                          DepartmentRepository departmentRepository, UserService userService) {
+                          DepartmentRepository departmentRepository, LessonRepository lessonRepository,
+                          UserService userService) {
         this.teacherRepository    = teacherRepository;
         this.subjectRepository    = subjectRepository;
         this.departmentRepository = departmentRepository;
+        this.lessonRepository     = lessonRepository;
         this.userService          = userService;
     }
 
@@ -60,6 +67,27 @@ public class TeacherService {
 
         userService.updateData(teacher.getUser().getId(), toUserDataForm(form));
         teacher.setDepartment(department);
+
+    }
+
+    @Transactional
+    public void delete(Long id) {
+
+        Teacher teacher = findById(id);
+        User    user    = teacher.getUser();
+
+        if (lessonRepository.existsByTeacherId(id)) {
+            throw new TeacherHasLessonsException(id);
+        }
+
+        for (Role role : user.getRoles()) {
+            if (!RoleName.TEACHER.name().equals(role.getName())) {
+                throw new TeacherHasOtherRolesException(id);
+            }
+        }
+
+        teacherRepository.delete(teacher);
+        userService.delete(user);
 
     }
 

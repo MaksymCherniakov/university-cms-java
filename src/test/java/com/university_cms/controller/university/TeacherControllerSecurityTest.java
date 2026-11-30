@@ -159,6 +159,43 @@ class TeacherControllerSecurityTest {
 
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void delete_shouldThrowAccessDeniedExceptionAndDeleteNothing_whenUserIsNotAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        assertThatThrownBy(() -> teacherController.delete(teacherId, redirectAttributes))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(teacherService);
+
+    }
+
+    @Test
+    @WithAnonymousUser
+    void delete_shouldThrowAccessDeniedExceptionAndDeleteNothing_whenUserIsAnonymous() {
+
+        assertThatThrownBy(() -> teacherController.delete(teacherId, redirectAttributes))
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(teacherService);
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void delete_shouldBeAllowed_whenUserIsAdminOrOwner(String role) {
+
+        loginWithRole(role);
+
+        assertThatCode(() -> teacherController.delete(teacherId, redirectAttributes))
+                .doesNotThrowAnyException();
+
+        verify(teacherService).delete(teacherId);
+
+    }
+
     private static void loginWithRole(String role) {
         TestSecurityContextHolder.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 "test", "password", AuthorityUtils.createAuthorityList("ROLE_" + role)));

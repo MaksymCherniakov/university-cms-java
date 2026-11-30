@@ -32,7 +32,8 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login"};
     private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*", "/teachers", "/teachers/*"};
-    private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete", "/students/*/delete"};
+    private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete", "/students/*/delete",
+            "/teachers/*/delete"};
     private static final String[] STAFF_PATHS     = {"/faculties/**", "/departments/**", "/subjects/**",
             "/groups/**", "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**"};
 

@@ -5,13 +5,17 @@ import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.row.university.TeacherRow;
 import com.university_cms.dto.view.university.TeacherWithSubjects;
+import com.university_cms.exception.university.TeacherHasLessonsException;
+import com.university_cms.exception.university.TeacherHasOtherRolesException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.university.Department;
 import com.university_cms.model.university.Faculty;
 import com.university_cms.model.university.Subject;
 import com.university_cms.model.university.Teacher;
+import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.university.DepartmentRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
@@ -65,8 +69,14 @@ class TeacherServiceTest {
             new HashSet<>());
     private final TeacherForm teacherForm = teacherForm(newAccount, departmentId);
 
+    private final Role teacherRole = role(RoleName.TEACHER);
+    private final Role staffRole   = role(RoleName.STAFF);
+
     @Mock
     private TeacherRepository teacherRepository;
+
+    @Mock
+    private LessonRepository lessonRepository;
 
     @Mock
     private SubjectRepository subjectRepository;
@@ -83,6 +93,67 @@ class TeacherServiceTest {
     @BeforeEach
     void setGeneratedIds() {
         ReflectionTestUtils.setField(user, "id", accountId);
+    }
+
+    @Test
+    void delete_shouldDeleteTeacherAndAccount_whenTeacherHasNoLessonsAndOnlyRoleTeacher() {
+
+        user.getRoles().add(teacherRole);
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.of(teacher));
+        when(lessonRepository.existsByTeacherId(teacherId)).thenReturn(false);
+
+        teacherService.delete(teacherId);
+
+        verify(teacherRepository).delete(teacher);
+        verify(userService).delete(user);
+
+    }
+
+    @Test
+    void delete_shouldDeleteNothing_whenTeacherHasLessons() {
+
+        user.getRoles().add(teacherRole);
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.of(teacher));
+        when(lessonRepository.existsByTeacherId(teacherId)).thenReturn(true);
+
+        assertThatThrownBy(() -> teacherService.delete(teacherId))
+                .isInstanceOf(TeacherHasLessonsException.class);
+
+        verify(teacherRepository, never()).delete(any());
+        verify(userService, never()).delete(any());
+
+    }
+
+    @Test
+    void delete_shouldDeleteNothing_whenAccountHasOtherRoles() {
+
+        user.getRoles().add(teacherRole);
+        user.getRoles().add(staffRole);
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.of(teacher));
+        when(lessonRepository.existsByTeacherId(teacherId)).thenReturn(false);
+
+        assertThatThrownBy(() -> teacherService.delete(teacherId))
+                .isInstanceOf(TeacherHasOtherRolesException.class);
+
+        verify(teacherRepository, never()).delete(any());
+        verify(userService, never()).delete(any());
+
+    }
+
+    @Test
+    void delete_shouldDeleteNothing_whenTeacherDoesNotExist() {
+
+        when(teacherRepository.findById(teacherId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> teacherService.delete(teacherId))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        verify(teacherRepository, never()).delete(any());
+        verify(userService, never()).delete(any());
+
     }
 
     @Test
@@ -246,6 +317,15 @@ class TeacherServiceTest {
         inactive.setActive(false);
 
         return inactive;
+
+    }
+
+    private static Role role(RoleName roleName) {
+
+        Role role = new Role();
+        role.setName(roleName.name());
+
+        return role;
 
     }
 

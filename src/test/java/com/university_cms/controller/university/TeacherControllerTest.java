@@ -7,6 +7,8 @@ import com.university_cms.dto.row.university.DepartmentRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.dto.row.university.TeacherRow;
 import com.university_cms.dto.view.university.TeacherWithSubjects;
+import com.university_cms.exception.university.TeacherHasLessonsException;
+import com.university_cms.exception.university.TeacherHasOtherRolesException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.DepartmentService;
 import com.university_cms.service.university.TeacherService;
@@ -89,6 +91,8 @@ class TeacherControllerTest {
     private static final String MODAL         = "id=\"teacherModal\"";
     private static final String CREATE_BUTTON = "data-bs-target=\"#teacherModal\"";
     private static final String EDIT_BUTTON   = "data-edit-teacher-id=";
+    private static final String DELETE_BUTTON = "data-delete-teacher-id=";
+    private static final String DELETE_MODAL  = "id=\"teacherDeleteModal\"";
 
     private static final String ADMIN = "ADMIN";
 
@@ -437,6 +441,116 @@ class TeacherControllerTest {
 
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void list_shouldShowDeleteButtonWithNameOfEveryTeacherAndWindow_whenUserIsAdminOrOwner(String role)
+            throws Exception {
+
+        when(teacherService.findAllRows()).thenReturn(List.of(KOVAL, PETRENKO));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(containsString(DELETE_BUTTON + "\"" + KOVAL.id() + "\"")))
+                .andExpect(content().string(containsString(DELETE_BUTTON + "\"" + PETRENKO.id() + "\"")))
+                .andExpect(content().string(containsString(
+                        "data-delete-teacher-name=\"" + PETRENKO.lastName() + " " + PETRENKO.firstName() + "\"")))
+                .andExpect(content().string(containsString(DELETE_MODAL)));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void list_shouldHideDeleteButtonAndWindow_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        when(teacherService.findAllRows()).thenReturn(List.of(PETRENKO));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(content().string(not(containsString(DELETE_BUTTON))))
+                .andExpect(content().string(not(containsString(DELETE_MODAL))));
+
+    }
+
+    @Test
+    void list_shouldShowErrorMessage_whenRedirectBringsError() throws Exception {
+
+        when(teacherService.findAllRows()).thenReturn(List.of(PETRENKO));
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(ADMIN))
+                        .flashAttr(TeacherController.ERROR_ATTRIBUTE, TeacherMessage.HAS_LESSONS.getKey()))
+                .andExpect(content().string(containsString(
+                        "The teacher cannot be deleted: the teacher has lessons in the schedule.")));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void delete_shouldDeleteTeacherAndRedirectToListWithMessage_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(deleteUrl(PETRENKO.id())).with(csrf()).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(TeacherController.SUCCESS_ATTRIBUTE, TeacherMessage.DELETED.getKey()));
+
+        verify(teacherService).delete(PETRENKO.id());
+
+    }
+
+    @Test
+    void delete_shouldShowMessage_whenTeacherHasLessons() throws Exception {
+
+        doThrow(new TeacherHasLessonsException(PETRENKO.id())).when(teacherService).delete(PETRENKO.id());
+
+        mockMvc.perform(post(deleteUrl(PETRENKO.id())).with(csrf()).with(loggedIn(ADMIN)))
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(TeacherController.ERROR_ATTRIBUTE, TeacherMessage.HAS_LESSONS.getKey()))
+                .andExpect(flash().attributeCount(1));
+
+    }
+
+    @Test
+    void delete_shouldShowMessage_whenAccountOfTeacherHasOtherRoles() throws Exception {
+
+        doThrow(new TeacherHasOtherRolesException(PETRENKO.id())).when(teacherService).delete(PETRENKO.id());
+
+        mockMvc.perform(post(deleteUrl(PETRENKO.id())).with(csrf()).with(loggedIn(ADMIN)))
+                .andExpect(redirectedUrl(LIST_URL))
+                .andExpect(flash().attribute(TeacherController.ERROR_ATTRIBUTE,
+                        TeacherMessage.HAS_OTHER_ROLES.getKey()))
+                .andExpect(flash().attributeCount(1));
+
+    }
+
+    @Test
+    void delete_shouldReturnNotFound_whenTeacherDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("not found")).when(teacherService).delete(PETRENKO.id());
+
+        mockMvc.perform(post(deleteUrl(PETRENKO.id())).with(csrf()).with(loggedIn(ADMIN)))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STAFF", "TEACHER", "STUDENT"})
+    void delete_shouldReturnForbiddenAndDeleteNothing_whenUserIsNotAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(deleteUrl(PETRENKO.id())).with(csrf()).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+        verify(teacherService, never()).delete(any());
+
+    }
+
+    @Test
+    void delete_shouldRedirectToLoginAndDeleteNothing_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(post(deleteUrl(PETRENKO.id())).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(teacherService);
+
+    }
+
     private static MockHttpServletRequestBuilder formRequest(String url) {
         return post(url).with(csrf())
                 .param(FIRST_NAME_FIELD, NEW_TEACHER.firstName())
@@ -447,6 +561,10 @@ class TeacherControllerTest {
 
     private static String detailsUrl(Long id) {
         return LIST_URL + "/" + id;
+    }
+
+    private static String deleteUrl(Long id) {
+        return detailsUrl(id) + "/delete";
     }
 
     private static RequestPostProcessor loggedIn(String role) {

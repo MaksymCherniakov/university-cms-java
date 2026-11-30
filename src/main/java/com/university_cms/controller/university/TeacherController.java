@@ -1,9 +1,12 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.security.CanCreateTeacher;
+import com.university_cms.config.security.CanDeleteTeacher;
 import com.university_cms.config.security.CanUpdateTeacher;
 import com.university_cms.controller.enums.message.TeacherMessage;
 import com.university_cms.dto.form.university.TeacherForm;
+import com.university_cms.exception.university.TeacherHasLessonsException;
+import com.university_cms.exception.university.TeacherHasOtherRolesException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.DepartmentService;
 import com.university_cms.service.university.TeacherService;
@@ -36,6 +39,7 @@ public class TeacherController {
     public static final String OPEN_MODAL_ATTRIBUTE  = "openModal";
     public static final String TEACHER_ID_ATTRIBUTE  = "teacherId";
     public static final String SUCCESS_ATTRIBUTE     = "successMessageKey";
+    public static final String ERROR_ATTRIBUTE       = "errorMessageKey";
 
     public static final String EMAIL_TAKEN_ERROR_CODE = "teachers.form.email.taken";
 
@@ -110,6 +114,24 @@ public class TeacherController {
         }
 
         redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, TeacherMessage.UPDATED.getKey());
+
+        return REDIRECT_TO_LIST;
+
+    }
+
+    @CanDeleteTeacher
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Long id,
+                         RedirectAttributes redirectAttributes) {
+
+        try {
+            teacherService.delete(id);
+            redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, TeacherMessage.DELETED.getKey());
+        } catch (TeacherHasLessonsException _) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, TeacherMessage.HAS_LESSONS.getKey());
+        } catch (TeacherHasOtherRolesException _) {
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, TeacherMessage.HAS_OTHER_ROLES.getKey());
+        }
 
         return REDIRECT_TO_LIST;
 
