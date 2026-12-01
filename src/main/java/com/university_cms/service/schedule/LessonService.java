@@ -62,19 +62,13 @@ public class LessonService {
         return lessonRepository.findAll();
     }
 
-    /**
-     * All lessons for the lesson table, sorted by date and pair, with their groups.
-     */
     public List<LessonRow> findAllRows() {
         return lessonRepository.findAll(Sort.by("date", "timeSlot.pairNumber")).stream()
                 .map(LessonService::toRow)
                 .toList();
     }
 
-    /**
-     * Turns a lesson into a row of the lesson table. The groups are shown as "FIT-107" and sorted by that name.
-     */
-    private static LessonRow toRow(Lesson lesson) {
+    static LessonRow toRow(Lesson lesson) {
 
         TimeSlot timeSlot = lesson.getTimeSlot();
         User     teacher  = lesson.getTeacher().getUser();
@@ -119,7 +113,6 @@ public class LessonService {
 
     }
 
-    /** The lesson stays in the history, and its pair becomes free. */
     @Transactional
     public Lesson cancel(Long id) {
 
@@ -150,7 +143,6 @@ public class LessonService {
                 .orElseThrow(() -> new EntityNotFoundException("Time slot %d not found".formatted(timeSlotId)));
     }
 
-    /** All groups are loaded with one query; a missing id is an error, not silently skipped. */
     private Set<Group> findGroups(Set<Long> groupIds) {
 
         List<Group> groups = groupRepository.findAllById(groupIds);
