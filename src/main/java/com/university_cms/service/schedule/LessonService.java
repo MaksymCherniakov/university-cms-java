@@ -1,8 +1,16 @@
 package com.university_cms.service.schedule;
 
 import com.university_cms.dto.form.schedule.LessonForm;
+import com.university_cms.dto.row.schedule.LessonManageRow;
 import com.university_cms.dto.row.schedule.LessonRow;
 import com.university_cms.dto.row.university.GroupRow;
+import com.university_cms.dto.view.schedule.LessonConflict;
+import com.university_cms.dto.view.schedule.LessonConflictKind;
+import com.university_cms.exception.schedule.LessonCancelledException;
+import com.university_cms.exception.schedule.LessonConflictException;
+import com.university_cms.exception.schedule.LessonDateInPastException;
+import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
 import com.university_cms.model.schedule.TimeSlot;
@@ -17,11 +25,15 @@ import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapper;
+import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -29,7 +41,8 @@ import java.util.stream.Collectors;
 
 /**
  * Basic lesson CRUD. A lesson is not deleted, it is cancelled.
- * Conflict checks and the past-date rule are added with the schedule features.
+ * A lesson is not saved when its teacher, room or a group is busy at that time (rules 1, 2, 3).
+ * Only ADMIN and OWNER create, change or cancel lessons of past days; a cancelled lesson is not changed.
  */
 @Service
 @Transactional(readOnly = true)
@@ -62,23 +75,35 @@ public class LessonService {
         return lessonRepository.findAll();
     }
 
-    /**
-     * All lessons for the lesson table, sorted by date and pair, with their groups.
-     */
-    public List<LessonRow> findAllRows() {
-        return lessonRepository.findAll(Sort.by("date", "timeSlot.pairNumber")).stream()
-                .map(LessonService::toRow)
-                .toList();
+    public List<LessonManageRow> findManageRows(LocalDate date, ScheduleView view, CurrentUser currentUser) {
+
+        SchedulePeriod period = SchedulePeriod.of(date, view);
+
+        List<LessonManageRow> rows = new ArrayList<>();
+
+        for (Lesson lesson : lessonRepository.findAllInPeriod(period.firstDay(), period.lastDay())) {
+
+            List<Long> groupIds = lesson.getGroups().stream()
+                    .map(Group::getId)
+                    .sorted()
+                    .toList();
+
+            boolean canChange = !lesson.isCancelled() && (!isPast(lesson.getDate()) || canChangePast(currentUser));
+
+            rows.add(new LessonManageRow(toRow(lesson), canChange, lesson.getSubject().getId(),
+                    lesson.getTeacher().getId(), lesson.getRoom().getId(), lesson.getTimeSlot().getId(), groupIds));
+
+        }
+
+        return rows;
+
     }
 
-    /**
-     * Turns a lesson into a row of the lesson table. The groups are shown as "FIT-107" and sorted by that name.
-     */
-    private static LessonRow toRow(Lesson lesson) {
+    static LessonRow toRow(Lesson lesson) {
 
-        TimeSlot timeSlot = lesson.getTimeSlot();
-        User     teacher  = lesson.getTeacher().getUser();
-        Room     room     = lesson.getRoom();
+        TimeSlot    timeSlot = lesson.getTimeSlot();
+        User        teacher  = lesson.getTeacher().getUser();
+        Room        room     = lesson.getRoom();
 
         List<String> groupNames = lesson.getGroups().stream()
                 .map(group -> GroupRow.displayName(group.getFaculty().getShortName(), group.getName()))
@@ -97,36 +122,134 @@ public class LessonService {
     }
 
     @Transactional
-    public Lesson create(LessonForm form) {
+    public Lesson create(LessonForm form, CurrentUser currentUser) {
 
-        Lesson lesson = new Lesson(findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
-                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), form.getDate(), form.getType(),
-                findGroups(form.getGroupIds()));
+        checkDateIsNotPast(form.getDate(), currentUser);
 
-        return lessonRepository.save(lesson);
+        Subject    subject  = findSubject(form.getSubjectId());
+        Teacher    teacher  = findTeacher(form.getTeacherId());
+        Room       room     = findRoom(form.getRoomId());
+        TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
+        Set<Group> groups   = findGroups(form.getGroupIds());
+
+        checkNoConflicts(null, teacher, room, timeSlot, form.getDate(), groups);
+
+        return lessonRepository.save(new Lesson(subject, teacher, room, timeSlot, form.getDate(), form.getType(),
+                groups));
 
     }
 
     @Transactional
-    public Lesson update(Long id, LessonForm form) {
+    public Lesson update(Long id, LessonForm form, CurrentUser currentUser) {
 
         Lesson lesson = findById(id);
 
-        lessonMapper.update(form, findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
-                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), findGroups(form.getGroupIds()), lesson);
+        if (lesson.isCancelled()) {
+            throw new LessonCancelledException(id);
+        }
+
+        checkLessonIsNotPast(lesson, currentUser);
+        checkDateIsNotPast(form.getDate(), currentUser);
+
+        Subject    subject  = findSubject(form.getSubjectId());
+        Teacher    teacher  = findTeacher(form.getTeacherId());
+        Room       room     = findRoom(form.getRoomId());
+        TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
+        Set<Group> groups   = findGroups(form.getGroupIds());
+
+        checkNoConflicts(id, teacher, room, timeSlot, form.getDate(), groups);
+
+        lessonMapper.update(form, subject, teacher, room, timeSlot, groups, lesson);
 
         return lesson;
 
     }
 
-    /** The lesson stays in the history, and its pair becomes free. */
     @Transactional
-    public Lesson cancel(Long id) {
+    public Lesson cancel(Long id, CurrentUser currentUser) {
 
         Lesson lesson = findById(id);
+
+        if (lesson.isCancelled()) {
+            return lesson;
+        }
+
+        checkLessonIsNotPast(lesson, currentUser);
+
         lesson.setCancelled(true);
 
         return lesson;
+
+    }
+
+    private static void checkLessonIsNotPast(Lesson lesson, CurrentUser currentUser) {
+        if (isPast(lesson.getDate()) && !canChangePast(currentUser)) {
+            throw new LessonInPastException(lesson.getId());
+        }
+    }
+
+    private static void checkDateIsNotPast(LocalDate date, CurrentUser currentUser) {
+        if (isPast(date) && !canChangePast(currentUser)) {
+            throw new LessonDateInPastException(date);
+        }
+    }
+
+    private static boolean isPast(LocalDate date) {
+        return date.isBefore(LocalDate.now(ZoneId.systemDefault()));
+    }
+
+    private static boolean canChangePast(CurrentUser currentUser) {
+        return currentUser.hasRole(RoleName.ADMIN) || currentUser.hasRole(RoleName.OWNER);
+    }
+
+    private void checkNoConflicts(Long lessonId, Teacher teacher, Room room, TimeSlot timeSlot, LocalDate date,
+                                  Set<Group> groups) {
+
+        Set<Long> groupIds = groups.stream()
+                .map(Group::getId)
+                .collect(Collectors.toSet());
+
+        List<LessonConflict> conflicts = new ArrayList<>();
+
+        for (Lesson busyLesson : lessonRepository.findAllConflicting(date, timeSlot.getId(), teacher.getId(),
+                room.getId(), groupIds)) {
+
+            if (busyLesson.getId().equals(lessonId)) {
+                continue;
+            }
+
+            LessonRow busyRow = toRow(busyLesson);
+
+            if (busyLesson.getTeacher().getId().equals(teacher.getId())) {
+                conflicts.add(new LessonConflict(LessonConflictKind.TEACHER,
+                        busyRow.teacherLastName() + " " + busyRow.teacherFirstName(), busyRow));
+            }
+
+            if (busyLesson.getRoom().getId().equals(room.getId())) {
+                conflicts.add(new LessonConflict(LessonConflictKind.ROOM,
+                        busyRow.building() + ", " + busyRow.roomName(), busyRow));
+            }
+
+            List<String> busyGroupNames = new ArrayList<>();
+
+            for (Group busyGroup : busyLesson.getGroups()) {
+                if (groupIds.contains(busyGroup.getId())) {
+                    busyGroupNames.add(GroupRow.displayName(busyGroup.getFaculty().getShortName(),
+                            busyGroup.getName()));
+                }
+            }
+
+            Collections.sort(busyGroupNames);
+
+            for (String busyGroupName : busyGroupNames) {
+                conflicts.add(new LessonConflict(LessonConflictKind.GROUP, busyGroupName, busyRow));
+            }
+
+        }
+
+        if (!conflicts.isEmpty()) {
+            throw new LessonConflictException(conflicts);
+        }
 
     }
 
@@ -150,7 +273,6 @@ public class LessonService {
                 .orElseThrow(() -> new EntityNotFoundException("Time slot %d not found".formatted(timeSlotId)));
     }
 
-    /** All groups are loaded with one query; a missing id is an error, not silently skipped. */
     private Set<Group> findGroups(Set<Long> groupIds) {
 
         List<Group> groups = groupRepository.findAllById(groupIds);

@@ -428,3 +428,165 @@ My courses.
 * Deactivating and activating teachers (US-46, US-47, US-49): it belongs to user management.
 * Adding and removing the role TEACHER in the admin panel (US-41, US-42, US-43).
 * Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+
+---
+
+# Feature: schedule (Lessons and My schedule)
+
+Source stories: US-9, US-13, US-14, US-15, US-16, US-18, US-22, US-25, US-26, US-27, US-28, US-30, US-31, US-44,
+US-76, US-77; rules 1, 2, 3, 6, 7, 11, 14.
+A lesson links a date and a pair (`TimeSlot`), a subject, a teacher, a room and one or more groups (SPEC section 3.1).
+There is no "schedule" entity: a schedule is the list of lessons of a group or a teacher for a period.
+A lesson is never deleted: "delete" in the lesson management is "cancel" (SPEC section 3.2, rule 6).
+
+Every schedule page has the filter "Period": a date field and the list "Day" / "Month", sent as query parameters
+(`?date=2026-12-01&view=day`). By default the date is today and the period is "Day". The service turns them into the
+first and the last day of the period: "Day" is the chosen date only, "Month" is from the first to the last day of the
+calendar month of the chosen date (both days included). The lessons are shown in a table grouped by days, sorted by
+date and pair number; the month shows only the days that have lessons, there is no calendar grid.
+
+## Features to implement
+
+### F1. List of lessons (US-77, US-13, US-14)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user can open `/lessons` and see all lessons of the chosen period with the date, the pair and its time, the
+  subject, the type, the teacher, the room, the groups ("FIT-107, FIT-108") and the status;
+* a cancelled lesson is shown with the mark "Cancelled", it is not hidden;
+* a period without lessons shows "No lessons for this period".
+
+The forms of creating, editing and cancelling are modal windows on the list page, as for subjects, groups, students and
+teachers.
+
+### F2. Create a lesson (US-22, US-31, US-44)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees the button "Create", and it opens a modal window with the subject, the teacher, the room, the pair, the
+  date, the type (lecture, practice, lab) and the groups (one or more);
+* only active teachers are offered (rule 11); all subjects, rooms, pairs and groups ("FIT-107") are offered;
+* the lesson is saved with `cancelled = false` and appears in the schedules of the teacher and the groups;
+* if a field is empty or no group is chosen, the list page is shown again with the window open and the error near the
+  field; nothing is saved and the typed values stay;
+* STAFF cannot create a lesson with a past date (a date before today): error near the date. ADMIN and OWNER can.
+
+### F3. Conflicts (US-25, US-26; rules 1, 2, 3, 6)
+Given a user is logged in with the role STAFF, ADMIN or OWNER and saves a lesson (create or edit)
+* if on this date and pair the teacher, the room or one of the groups already has another lesson that is not
+  cancelled, nothing is saved, the window stays open with the typed values, and the message says what is busy and which
+  lesson it is (date, pair, subject, groups);
+* a cancelled lesson does not count, so its pair is free;
+* when a lesson is edited, the lesson itself is not counted as a conflict.
+
+The check lives in `LessonService`, in the same transaction as the saving: it is a rule of the domain, so every way of
+saving a lesson goes through it. The unique indexes of the database (teacher and room per date and pair) stay as the
+last protection; a group has no such index, so for a group only the service checks it.
+
+### F4. Edit a lesson (US-27, US-30, US-44)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees an icon button (a pencil, tooltip "Edit") in the row of a lesson that is not cancelled, and it opens the
+  same window filled with the data of the lesson;
+* the same validation as in F2 and the conflict checks of F3 are used; a lesson that does not exist gives 404;
+* a cancelled lesson has no pencil; a direct request to change it shows a message on the list page.
+
+Given a user is logged in with the role STAFF
+* a past lesson has no pencil, a direct request to change it shows a message on the list page, and a lesson cannot be
+  moved to a past date (error near the date). ADMIN and OWNER can change past lessons.
+
+### F5. Cancel a lesson (US-28, US-30, US-44)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees an icon button (tooltip "Cancel lesson") in the row of a lesson that is not cancelled; it opens a
+  confirmation window with the date, the pair and the subject, and the lesson is cancelled with a POST request;
+* the lesson gets `cancelled = true`, stays in the list with the mark "Cancelled", and its pair is free for new lessons;
+* cancelling a lesson that is already cancelled changes nothing; a lesson that does not exist gives 404.
+
+Given a user is logged in with the role STAFF
+* a past lesson has no cancel button, and a direct request shows a message on the list page. ADMIN and OWNER can cancel
+  past lessons.
+
+### F6. My schedule (US-15, US-16, US-18, US-76, US-13, US-14)
+Given a user is logged in with the role STUDENT
+* the user sees the menu item "My schedule" and can open `/my-schedule`;
+* the page shows the lessons of the user's group for the chosen period, with the pair and its time, the subject, the
+  type, the teacher, the room and the groups; the group is found by the account of the user (`Student.group`);
+* a student without a group sees "You are not in a group yet. Contact the dean's office".
+
+Given a user is logged in with the role TEACHER
+* the user sees the menu item "My schedule" and can open `/my-schedule`;
+* the page shows the lessons where the user is the teacher for the chosen period, with the pair and its time, the
+  subject, the type, the room and the groups; the teacher is found by the account of the user (`Teacher.user`);
+* an account with the role TEACHER without a teacher profile sees "Your account is not linked to a teacher profile.
+  Contact the dean's office", and the page does not fail.
+
+Given a user is logged in with the role STUDENT or TEACHER
+* cancelled lessons are shown with the mark "Cancelled";
+* a period without lessons shows "No lessons for this period";
+* a date that is not a date (`?date=abc`) or a period that is not "day" or "month" gives 400.
+
+Given a user is logged in without the roles STUDENT and TEACHER (OWNER, ADMIN, STAFF)
+* the user does not see the menu item "My schedule", and `/my-schedule` gets 403 and the page "Access denied".
+
+### F7. Access by role (US-8, US-9)
+Given a user is logged in with the role TEACHER or STUDENT
+* the user does not see the menu item "Lessons", and every `/lessons` request gets 403 and the page "Access denied".
+
+Given a user is not logged in
+* every `/lessons` and `/my-schedule` request redirects to the login page.
+
+Access is checked in three places: URL rules in `SecurityConfig`, annotations with `@PreAuthorize` on the methods of
+`LessonController` and `MyScheduleController`, and hiding the buttons and the windows in the templates
+(`sec:authorize`).
+
+### F8. Sample data
+* the data generator creates the lessons of `sample-data.json` in every week from two weeks before the current week to
+  four weeks after it, so the month view can be checked; a lesson marked as cancelled in the file is cancelled in the
+  current week only;
+* the lessons of one week do not conflict with each other (teacher, room, group), and a test checks it.
+
+## Access by role
+
+| Action          | OWNER    | ADMIN    | STAFF                | TEACHER  | STUDENT  |
+|-----------------|----------|----------|----------------------|----------|----------|
+| List of lessons | Yes      | Yes      | Yes                  | No (403) | No (403) |
+| Create a lesson | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
+| Edit a lesson   | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
+| Cancel a lesson | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
+| My schedule     | No (403) | No (403) | No (403)             | Yes      | Yes      |
+
+A user with several roles gets the rights of all of them (SPEC section 2): for example, STAFF + TEACHER opens both
+pages. An account with STUDENT and TEACHER sees the schedule of the teacher on My schedule (SPEC section 3.2).
+
+## Edge cases and their tests
+
+| Case                                                    | Expected                                      |
+|---------------------------------------------------------|-----------------------------------------------|
+| Lesson on the first or the last day of the period       | shown                                         |
+| Lesson on the day before or the day after the period    | not shown                                     |
+| "Month" for 31 December, February of a leap year        | from the 1st to 31 December / to 29 February  |
+| No parameters                                           | today, "Day"                                  |
+| `?date=abc` or `?view=week`                             | 400                                           |
+| Lesson of another group / another teacher               | not in My schedule                            |
+| Lesson for two groups                                   | shown to both groups, with both group names   |
+| Cancelled lesson                                        | shown with the mark "Cancelled"               |
+| No lessons in the period                                | "No lessons for this period"                  |
+| Student without a group                                 | "You are not in a group yet..."               |
+| TEACHER account without a teacher profile               | message on My schedule, not 500               |
+| Teacher, room or group busy on this date and pair       | not saved, message about the conflict         |
+| The busy lesson is cancelled                            | saved                                         |
+| Edit a lesson without changing the date and pair        | saved, not a conflict with itself             |
+| STAFF creates or moves a lesson to a past date          | error near the date                           |
+| STAFF changes or cancels a past lesson                  | not changed, message on the list page         |
+| ADMIN or OWNER changes or cancels a past lesson         | saved                                         |
+| Today's lesson whose time is gone                       | not past: STAFF can change it                 |
+| Edit a cancelled lesson                                 | not changed, message on the list page         |
+| Cancel a cancelled lesson                               | nothing changes                               |
+| No group chosen in the form                             | error near the groups                         |
+| Lesson, subject, teacher, room, pair or group not found | 404                                           |
+
+## Not part of this feature
+
+* The schedule of another group for a student, and the schedule of any group, teacher or room for TEACHER and STAFF
+  (US-17, US-19): a separate feature. Because of it, My schedule has no group filter yet.
+* Series of repeated lessons and cancelling a series (US-23, US-24, US-29).
+* Cancelling own lessons by a teacher (US-20, US-21).
+* The warning "The room has fewer seats than students" (US-32).
+* A calendar grid for the month and links to the previous and the next period.
+* Deleting lessons: a lesson is only cancelled (SPEC section 3.2).
+* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.

@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.List;
 
+import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -245,6 +246,19 @@ class TeacherControllerTest {
                 .andExpect(content().string(not(containsString(CREATE_BUTTON))))
                 .andExpect(content().string(not(containsString(MODAL))))
                 .andExpect(content().string(not(containsString("teacher-modal.js"))));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void list_shouldNotReadDepartmentsOrPrepareForm_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(get(LIST_URL).with(loggedIn(role)))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeDoesNotExist(TeacherController.DEPARTMENTS_ATTRIBUTE,
+                        TeacherController.FORM_ATTRIBUTE));
+
+        verifyNoInteractions(departmentService);
 
     }
 
@@ -568,7 +582,7 @@ class TeacherControllerTest {
     }
 
     private static RequestPostProcessor loggedIn(String role) {
-        return user(USERNAME).roles(role);
+        return user(currentUser(USERNAME, role));
     }
 
 }

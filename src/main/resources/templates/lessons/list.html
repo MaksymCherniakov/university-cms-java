@@ -6,10 +6,39 @@
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{lessons.heading}">Lessons</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{lessons.heading}">Lessons</h1>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#lessonModal"
+                th:text="#{lessons.button.create}">Create</button>
+    </div>
+
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}"
+         th:text="#{${errorMessageKey}}">The lesson cannot be changed</div>
+
+    <form class="row g-3 align-items-end mb-4" method="get" th:action="@{/lessons}">
+        <div class="col-auto">
+            <label class="form-label" for="filterDate" th:text="#{lessons.filter.date}">Date</label>
+            <input type="date" class="form-control" id="filterDate" name="date" th:value="${date}" required>
+        </div>
+        <div class="col-auto">
+            <label class="form-label" for="filterView" th:text="#{lessons.filter.period}">Period</label>
+            <select class="form-select" id="filterView" name="view">
+                <option th:each="option : ${views}"
+                        th:value="${#strings.toLowerCase(option.name())}"
+                        th:selected="${option == view}"
+                        th:text="#{|lessons.view.${option}|}">Day</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary" th:text="#{lessons.filter.apply}">Show</button>
+        </div>
+    </form>
 
     <p class="text-muted" th:if="${#lists.isEmpty(lessons)}" th:text="#{lessons.empty}">
-        There are no lessons yet.
+        No lessons for this period.
     </p>
 
     <div class="table-responsive" th:unless="${#lists.isEmpty(lessons)}">
@@ -26,33 +55,226 @@
                 <th scope="col" th:text="#{lessons.column.room}">Room</th>
                 <th scope="col" th:text="#{lessons.column.groups}">Groups</th>
                 <th scope="col" th:text="#{table.column.status}">Status</th>
+                <th scope="col" th:text="#{lessons.column.actions}">Actions</th>
             </tr>
             </thead>
             <tbody>
             <!--/* A cancelled lesson is not hidden (SPEC US-14): it is greyed out with the mark "Cancelled". */-->
-            <tr th:each="lesson, lessonStat : ${lessons}" th:classappend="${lesson.cancelled} ? 'text-muted'">
-                <td th:text="${lessonStat.count}">1</td>
-                <td th:text="${#temporals.format(lesson.date, 'dd.MM.yyyy')}">01.12.2026</td>
-                <td th:text="${lesson.pairNumber}">1</td>
+            <tr th:each="row, rowStat : ${lessons}" th:classappend="${row.lesson.cancelled} ? 'text-muted'">
+                <td th:text="${rowStat.count}">1</td>
+                <td th:text="${#temporals.format(row.lesson.date, 'dd.MM.yyyy')}">01.12.2026</td>
+                <td th:text="${row.lesson.pairNumber}">1</td>
                 <td>
-                    <span th:text="${#temporals.format(lesson.startTime, 'HH:mm')}">08:30</span>–<span
-                        th:text="${#temporals.format(lesson.endTime, 'HH:mm')}">10:00</span>
+                    <span th:text="${#temporals.format(row.lesson.startTime, 'HH:mm')}">08:30</span>–<span
+                        th:text="${#temporals.format(row.lesson.endTime, 'HH:mm')}">10:00</span>
                 </td>
-                <td th:text="${lesson.subjectName}">Databases</td>
-                <td th:text="#{|lessonType.${lesson.type}|}">Lecture</td>
-                <td th:text="${lesson.teacherLastName + ' ' + lesson.teacherFirstName}">Petrenko Ivan</td>
-                <td th:text="${lesson.building + ', ' + lesson.roomName}">Main, 301</td>
-                <td th:text="${#strings.listJoin(lesson.groupNames, ', ')}">FIT-107, FIT-108</td>
+                <td th:text="${row.lesson.subjectName}">Databases</td>
+                <td th:text="#{|lessonType.${row.lesson.type}|}">Lecture</td>
+                <td th:text="${row.lesson.teacherLastName + ' ' + row.lesson.teacherFirstName}">Petrenko Ivan</td>
+                <td th:text="${row.lesson.building + ', ' + row.lesson.roomName}">Main, 301</td>
+                <td th:text="${#strings.listJoin(row.lesson.groupNames, ', ')}">FIT-107, FIT-108</td>
                 <td>
-                    <span th:if="${lesson.cancelled}" class="badge text-bg-danger"
+                    <span th:if="${row.lesson.cancelled}" class="badge text-bg-danger"
                           th:text="#{status.cancelled}">Cancelled</span>
-                    <span th:unless="${lesson.cancelled}" class="badge text-bg-success"
+                    <span th:unless="${row.lesson.cancelled}" class="badge text-bg-success"
                           th:text="#{status.scheduled}">Scheduled</span>
+                </td>
+                <td>
+                    <th:block th:if="${row.canChange}">
+                        <button class="btn btn-sm btn-outline-primary" type="button"
+                                data-bs-toggle="modal" data-bs-target="#lessonModal"
+                                th:attr="title=#{lessons.button.edit}, aria-label=#{lessons.button.edit},
+                                         data-edit-lesson-id=${row.lesson.id},
+                                         data-edit-lesson-subject-id=${row.subjectId},
+                                         data-edit-lesson-teacher-id=${row.teacherId},
+                                         data-edit-lesson-room-id=${row.roomId},
+                                         data-edit-lesson-time-slot-id=${row.timeSlotId},
+                                         data-edit-lesson-date=${row.lesson.date},
+                                         data-edit-lesson-type=${row.lesson.type},
+                                         data-edit-lesson-group-ids=${#strings.listJoin(row.groupIds, ',')}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                 viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                            </svg>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" type="button"
+                                data-bs-toggle="modal" data-bs-target="#lessonCancelModal"
+                                th:attr="title=#{lessons.button.cancel}, aria-label=#{lessons.button.cancel},
+                                         data-cancel-lesson-id=${row.lesson.id},
+                                         data-cancel-lesson-name=${#temporals.format(row.lesson.date, 'dd.MM.yyyy') + ', ' + row.lesson.pairNumber + ', ' + row.lesson.subjectName}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                                 viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                                <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708"/>
+                            </svg>
+                        </button>
+                    </th:block>
                 </td>
             </tr>
             </tbody>
         </table>
     </div>
+
+    <!--/* After a failed save the server renders the window with the typed values, the errors and the busy lessons
+            and opens it again ("openModal"). "view" is the period that the list shows, to return to it after saving. */-->
+    <div class="modal fade" id="lessonModal" tabindex="-1" aria-labelledby="lessonModalTitle" aria-hidden="true"
+         th:attr="data-open=${openModal},
+                  data-lessons-url=@{/lessons},
+                  data-default-date=${date},
+                  data-create-title=#{lessons.create.heading},
+                  data-edit-title=#{lessons.edit.heading}">
+        <div class="modal-dialog modal-lg">
+            <form class="modal-content" method="post" novalidate th:object="${lessonForm}"
+                  th:action="${lessonId == null} ? @{/lessons} : @{/lessons/{id}(id=${lessonId})}">
+                <input type="hidden" name="view" th:value="${#strings.toLowerCase(view.name())}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="lessonModalTitle"
+                        th:text="${lessonId == null} ? #{lessons.create.heading} : #{lessons.edit.heading}">
+                        New lesson
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger lesson-conflicts" role="alert" th:if="${conflicts != null}">
+                        <p class="mb-1" th:text="#{lessons.conflict.heading}">The lesson cannot be saved.</p>
+                        <ul class="mb-0">
+                            <li th:each="conflict : ${conflicts}"
+                                th:text="#{${'lessons.conflict.' + conflict.kind}(${conflict.busyName},
+                                          ${#temporals.format(conflict.busyLesson.date, 'dd.MM.yyyy')},
+                                          ${conflict.busyLesson.pairNumber}, ${conflict.busyLesson.subjectName},
+                                          ${#strings.listJoin(conflict.busyLesson.groupNames, ', ')})}">
+                                The teacher is busy.
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="subjectId"
+                                   th:text="#{lessons.form.subject}">Subject</label>
+                            <select class="form-select" id="subjectId" th:field="*{subjectId}"
+                                    th:classappend="${#fields.hasErrors('subjectId')} ? 'is-invalid'">
+                                <option value="" th:text="#{lessons.form.subject.choose}">Choose a subject</option>
+                                <option th:each="subject : ${subjects}" th:value="${subject.id}"
+                                        th:text="${subject.code + ' ' + subject.name}">DB-101 Databases</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{subjectId}">Subject error</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="teacherId"
+                                   th:text="#{lessons.form.teacher}">Teacher</label>
+                            <select class="form-select" id="teacherId" th:field="*{teacherId}"
+                                    th:classappend="${#fields.hasErrors('teacherId')} ? 'is-invalid'">
+                                <option value="" th:text="#{lessons.form.teacher.choose}">Choose a teacher</option>
+                                <option th:each="teacher : ${teachers}" th:value="${teacher.id}"
+                                        th:text="${teacher.lastName + ' ' + teacher.firstName}">Petrenko Ivan</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{teacherId}">Teacher error</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="roomId" th:text="#{lessons.form.room}">Room</label>
+                            <select class="form-select" id="roomId" th:field="*{roomId}"
+                                    th:classappend="${#fields.hasErrors('roomId')} ? 'is-invalid'">
+                                <option value="" th:text="#{lessons.form.room.choose}">Choose a room</option>
+                                <option th:each="room : ${rooms}" th:value="${room.id}"
+                                        th:text="${room.building + ', ' + room.name}">Main, 301</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{roomId}">Room error</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="timeSlotId"
+                                   th:text="#{lessons.form.timeSlot}">Pair</label>
+                            <select class="form-select" id="timeSlotId" th:field="*{timeSlotId}"
+                                    th:classappend="${#fields.hasErrors('timeSlotId')} ? 'is-invalid'">
+                                <option value="" th:text="#{lessons.form.timeSlot.choose}">Choose a pair</option>
+                                <option th:each="timeSlot : ${timeSlots}" th:value="${timeSlot.id}"
+                                        th:text="${timeSlot.pairNumber + ': ' + #temporals.format(timeSlot.startTime, 'HH:mm') + '–' + #temporals.format(timeSlot.endTime, 'HH:mm')}">
+                                    1: 08:30–10:00
+                                </option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{timeSlotId}">Pair error</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="date" th:text="#{lessons.form.date}">Date</label>
+                            <input class="form-control" type="date" id="date" th:field="*{date}"
+                                   th:classappend="${#fields.hasErrors('date')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{date}">Date error</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="type" th:text="#{lessons.form.type}">Type</label>
+                            <select class="form-select" id="type" th:field="*{type}"
+                                    th:classappend="${#fields.hasErrors('type')} ? 'is-invalid'">
+                                <option value="" th:text="#{lessons.form.type.choose}">Choose a type</option>
+                                <option th:each="lessonType : ${types}" th:value="${lessonType}"
+                                        th:text="#{|lessonType.${lessonType}|}">Lecture</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{type}">Type error</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label d-block" th:text="#{lessons.form.groups}">Groups</span>
+                        <div class="form-check form-check-inline" th:each="group : ${groups}">
+                            <input class="form-check-input" type="checkbox" th:field="*{groupIds}"
+                                   th:value="${group.id}"
+                                   th:classappend="${#fields.hasErrors('groupIds')} ? 'is-invalid'">
+                            <label class="form-check-label" th:for="${#ids.prev('groupIds')}"
+                                   th:text="${group.displayName}">FIT-107</label>
+                        </div>
+                        <div class="text-danger small" th:if="${#fields.hasErrors('groupIds')}"
+                             th:errors="*{groupIds}">Groups error</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="lessonCancelModal" tabindex="-1" aria-labelledby="lessonCancelModalTitle"
+         aria-hidden="true" th:attr="data-lessons-url=@{/lessons}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" th:action="@{/lessons}">
+                <input type="hidden" name="date" th:value="${date}">
+                <input type="hidden" name="view" th:value="${#strings.toLowerCase(view.name())}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="lessonCancelModalTitle"
+                        th:text="#{lessons.cancel.heading}">Cancel lesson</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        <span th:text="#{lessons.cancel.confirm}">Are you sure you want to cancel the lesson</span>
+                        <strong id="lessonCancelName"></strong>?
+                    </p>
+                    <p class="text-muted mb-0" th:text="#{lessons.cancel.info}">
+                        The lesson stays in the list with the mark "Cancelled", and its pair becomes free.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-danger" th:text="#{lessons.button.cancel}">Cancel lesson</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script defer th:src="@{/js/lesson-modal.js}"></script>
 </main>
 </body>
 </html>

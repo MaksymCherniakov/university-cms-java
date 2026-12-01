@@ -272,6 +272,17 @@ class TeacherServiceTest {
     }
 
     @Test
+    void findActiveRows_shouldTakeNameEmailAndDepartmentFromTeachersOfTheRepository_whenActiveTeachersExist() {
+
+        when(teacherRepository.findAllActive()).thenReturn(List.of(teacher));
+
+        assertThat(teacherService.findActiveRows()).containsExactly(
+                new TeacherRow(teacher.getId(), user.getFirstName(), user.getLastName(), user.getEmail(),
+                        department.getId(), department.getName(), false));
+
+    }
+
+    @Test
     void findWithSubjects_shouldReturnTeacherWithSubjects_whenTeacherExists() {
 
         when(teacherRepository.findWithUserAndDepartmentById(teacherId)).thenReturn(Optional.of(teacher));

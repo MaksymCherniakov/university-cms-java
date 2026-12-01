@@ -15,6 +15,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -148,6 +149,25 @@ class HomeControllerTest {
     }
 
     @Test
+    void home_shouldShowMyScheduleOnlyToStudentAndTeacher_whenUserOpensPage() throws Exception {
+
+        String myScheduleLink = "href=\"" + MenuSection.MY_SCHEDULE.getPath() + "\"";
+
+        when(studentService.findOwnGroup(STUDENT.getId())).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/").with(user(STUDENT)))
+                .andExpect(content().string(containsString(myScheduleLink)));
+        mockMvc.perform(get("/").with(user(TEACHER)))
+                .andExpect(content().string(containsString(myScheduleLink)));
+
+        for (CurrentUser currentUser : List.of(OWNER, ADMIN, STAFF)) {
+            mockMvc.perform(get("/").with(user(currentUser)))
+                    .andExpect(content().string(not(containsString(myScheduleLink))));
+        }
+
+    }
+
+    @Test
     void appCss_shouldBeServed_whenRequested() throws Exception {
 
         mockMvc.perform(get("/css/app.css"))
@@ -168,11 +188,12 @@ class HomeControllerTest {
     }
 
     @Test
-    void home_shouldShowOnlyLessonsSubjectsAndTeachers_whenUserIsStudent() throws Exception {
+    void home_shouldShowMyScheduleButNotLessons_whenUserIsStudent() throws Exception {
 
         mockMvc.perform(get("/").with(user(STUDENT)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("href=\"/lessons\"")))
+                .andExpect(content().string(containsString("href=\"/my-schedule\"")))
+                .andExpect(content().string(not(containsString("href=\"/lessons\""))))
                 .andExpect(content().string(containsString("href=\"/subjects\"")))
                 .andExpect(content().string(containsString("href=\"/teachers\"")))
                 .andExpect(content().string(not(containsString("href=\"/faculties\""))))

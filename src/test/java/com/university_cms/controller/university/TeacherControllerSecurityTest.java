@@ -23,6 +23,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
+import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
@@ -40,6 +41,8 @@ class TeacherControllerSecurityTest {
     @EnableMethodSecurity
     static class MethodSecurityConfig {
     }
+
+    private static final String USERNAME = "test";
 
     private final Long teacherId = 1L;
 
@@ -64,7 +67,8 @@ class TeacherControllerSecurityTest {
 
         loginWithRole(role);
 
-        assertThatCode(() -> teacherController.list(model)).doesNotThrowAnyException();
+        assertThatCode(() -> teacherController.list(model, currentUser(USERNAME, role)))
+                .doesNotThrowAnyException();
 
         verify(teacherService).findAllRows();
 
@@ -198,7 +202,7 @@ class TeacherControllerSecurityTest {
 
     private static void loginWithRole(String role) {
         TestSecurityContextHolder.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                "test", "password", AuthorityUtils.createAuthorityList("ROLE_" + role)));
+                USERNAME, "password", AuthorityUtils.createAuthorityList("ROLE_" + role)));
     }
 
 }

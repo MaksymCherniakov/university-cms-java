@@ -113,7 +113,13 @@ public class TeacherService {
     }
 
     public List<TeacherRow> findAllRows() {
-        return teacherRepository.findAll(Sort.by("user.lastName", "user.firstName")).stream()
+        return teacherRepository.findAll(Sort.by("user.lastName", "user.firstName", "id")).stream()
+                .map(TeacherService::toRow)
+                .toList();
+    }
+
+    public List<TeacherRow> findActiveRows() {
+        return teacherRepository.findAllActive().stream()
                 .map(TeacherService::toRow)
                 .toList();
     }
