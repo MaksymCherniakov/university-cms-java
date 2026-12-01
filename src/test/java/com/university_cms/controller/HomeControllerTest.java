@@ -15,6 +15,7 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -144,6 +145,25 @@ class HomeControllerTest {
                 .andExpect(content().string(not(containsString(myCoursesLink))));
         mockMvc.perform(get("/").with(user(TEACHER)))
                 .andExpect(content().string(containsString(myCoursesLink)));
+
+    }
+
+    @Test
+    void home_shouldShowMyScheduleOnlyToStudentAndTeacher_whenUserOpensPage() throws Exception {
+
+        String myScheduleLink = "href=\"" + MenuSection.MY_SCHEDULE.getPath() + "\"";
+
+        when(studentService.findOwnGroup(STUDENT.getId())).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/").with(user(STUDENT)))
+                .andExpect(content().string(containsString(myScheduleLink)));
+        mockMvc.perform(get("/").with(user(TEACHER)))
+                .andExpect(content().string(containsString(myScheduleLink)));
+
+        for (CurrentUser currentUser : List.of(OWNER, ADMIN, STAFF)) {
+            mockMvc.perform(get("/").with(user(currentUser)))
+                    .andExpect(content().string(not(containsString(myScheduleLink))));
+        }
 
     }
 

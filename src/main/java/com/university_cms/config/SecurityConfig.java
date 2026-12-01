@@ -13,6 +13,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import static com.university_cms.model.enums.RoleName.ADMIN;
 import static com.university_cms.model.enums.RoleName.OWNER;
 import static com.university_cms.model.enums.RoleName.STAFF;
+import static com.university_cms.model.enums.RoleName.STUDENT;
 import static com.university_cms.model.enums.RoleName.TEACHER;
 
 /**
@@ -31,6 +32,7 @@ public class SecurityConfig {
     public static final String HAS_ROLE_ADMIN   = "hasRole('ADMIN')";
     public static final String HAS_ROLE_OWNER   = "hasRole('OWNER')";
     public static final String HAS_ROLE_TEACHER = "hasRole('TEACHER')";
+    public static final String HAS_ROLE_STUDENT = "hasRole('STUDENT')";
 
     private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login"};
     private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*", "/teachers", "/teachers/*"};
@@ -78,6 +80,8 @@ public class SecurityConfig {
                 .requestMatchers(STAFF_PATHS).hasAnyRole(STAFF.name(), ADMIN.name(), OWNER.name())
                 // Own subjects of a teacher; ADMIN and OWNER have no own subjects without the role TEACHER
                 .requestMatchers("/my-courses").hasRole(TEACHER.name())
+                // Own schedule of a student (through the group) and of a teacher (through the lessons)
+                .requestMatchers("/my-schedule").hasAnyRole(STUDENT.name(), TEACHER.name())
                 // Home page and schedule
                 .anyRequest().authenticated();
 

@@ -7,6 +7,7 @@ import com.university_cms.dto.view.university.TeacherWithSubjects;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.RoomService;
+import com.university_cms.service.schedule.ScheduleService;
 import com.university_cms.service.schedule.TimeSlotService;
 import com.university_cms.service.university.DepartmentService;
 import com.university_cms.service.university.FacultyService;
@@ -83,6 +84,7 @@ class SecurityConfigTest {
     private static final String TEACHER_URL         = TEACHERS_URL + "/" + PETRENKO.id();
     private static final String TEACHER_DELETE_URL  = TEACHER_URL + "/delete";
     private static final String MY_COURSES_URL      = "/my-courses";
+    private static final String MY_SCHEDULE_URL     = "/my-schedule";
 
     private static final String STUDENTS_URL       = "/students";
     private static final String STUDENT_URL        = STUDENTS_URL + "/1";
@@ -105,6 +107,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private RoomService roomService;
+
+    @MockitoBean
+    private ScheduleService scheduleService;
 
     @MockitoBean
     private StudentService studentService;
@@ -146,7 +151,7 @@ class SecurityConfigTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/lessons", "/faculties", "/departments", "/subjects", "/groups", "/rooms",
-            "/time-slots", "/teachers", "/students", "/admin/users", "/my-courses"})
+            "/time-slots", "/teachers", "/students", "/admin/users", "/my-courses", "/my-schedule"})
     void page_shouldRedirectToLogin_whenUserIsAnonymous(String path) throws Exception {
 
         mockMvc.perform(get(path))
@@ -352,6 +357,24 @@ class SecurityConfigTest {
     void myCourses_shouldReturnForbidden_whenUserIsNotTeacher(String role) throws Exception {
 
         mockMvc.perform(get(MY_COURSES_URL).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"STUDENT", "TEACHER"})
+    void mySchedule_shouldBeAvailable_whenUserIsStudentOrTeacher(String role) throws Exception {
+
+        mockMvc.perform(get(MY_SCHEDULE_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void mySchedule_shouldReturnForbidden_whenUserIsNotStudentAndNotTeacher(String role) throws Exception {
+
+        mockMvc.perform(get(MY_SCHEDULE_URL).with(loggedIn(role)))
                 .andExpect(status().isForbidden());
 
     }
