@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.List;
 
+import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -566,7 +567,7 @@ class SubjectControllerTest {
     }
 
     private static RequestPostProcessor loggedIn(String role) {
-        return user(USERNAME).roles(role);
+        return user(currentUser(USERNAME, role));
     }
 
 }
