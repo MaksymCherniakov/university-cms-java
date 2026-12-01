@@ -5,7 +5,11 @@ import com.university_cms.dto.row.schedule.LessonRow;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.view.schedule.LessonConflict;
 import com.university_cms.dto.view.schedule.LessonConflictKind;
+import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
+import com.university_cms.exception.schedule.LessonDateInPastException;
+import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
 import com.university_cms.model.schedule.TimeSlot;
@@ -20,6 +24,7 @@ import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapper;
+import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -36,7 +41,7 @@ import java.util.stream.Collectors;
 /**
  * Basic lesson CRUD. A lesson is not deleted, it is cancelled.
  * A lesson is not saved when its teacher, room or a group is busy at that time (rules 1, 2, 3).
- * The past-date rule is added with the schedule features.
+ * Only ADMIN and OWNER create, change or cancel lessons of past days; a cancelled lesson is not changed.
  */
 @Service
 @Transactional(readOnly = true)
@@ -98,7 +103,9 @@ public class LessonService {
     }
 
     @Transactional
-    public Lesson create(LessonForm form) {
+    public Lesson create(LessonForm form, CurrentUser currentUser) {
+
+        checkDateIsNotPast(form.getDate(), currentUser);
 
         Subject    subject  = findSubject(form.getSubjectId());
         Teacher    teacher  = findTeacher(form.getTeacherId());
@@ -114,9 +121,16 @@ public class LessonService {
     }
 
     @Transactional
-    public Lesson update(Long id, LessonForm form) {
+    public Lesson update(Long id, LessonForm form, CurrentUser currentUser) {
 
         Lesson lesson = findById(id);
+
+        if (lesson.isCancelled()) {
+            throw new LessonCancelledException(id);
+        }
+
+        checkLessonIsNotPast(lesson, currentUser);
+        checkDateIsNotPast(form.getDate(), currentUser);
 
         Subject    subject  = findSubject(form.getSubjectId());
         Teacher    teacher  = findTeacher(form.getTeacherId());
@@ -133,13 +147,40 @@ public class LessonService {
     }
 
     @Transactional
-    public Lesson cancel(Long id) {
+    public Lesson cancel(Long id, CurrentUser currentUser) {
 
         Lesson lesson = findById(id);
+
+        if (lesson.isCancelled()) {
+            return lesson;
+        }
+
+        checkLessonIsNotPast(lesson, currentUser);
+
         lesson.setCancelled(true);
 
         return lesson;
 
+    }
+
+    private static void checkLessonIsNotPast(Lesson lesson, CurrentUser currentUser) {
+        if (isPast(lesson.getDate()) && !canChangePast(currentUser)) {
+            throw new LessonInPastException(lesson.getId());
+        }
+    }
+
+    private static void checkDateIsNotPast(LocalDate date, CurrentUser currentUser) {
+        if (isPast(date) && !canChangePast(currentUser)) {
+            throw new LessonDateInPastException(date);
+        }
+    }
+
+    private static boolean isPast(LocalDate date) {
+        return date.isBefore(LocalDate.now());
+    }
+
+    private static boolean canChangePast(CurrentUser currentUser) {
+        return currentUser.hasRole(RoleName.ADMIN) || currentUser.hasRole(RoleName.OWNER);
     }
 
     private void checkNoConflicts(Long lessonId, Teacher teacher, Room room, TimeSlot timeSlot, LocalDate date,
