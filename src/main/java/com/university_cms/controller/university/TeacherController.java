@@ -8,11 +8,14 @@ import com.university_cms.dto.form.university.TeacherForm;
 import com.university_cms.exception.university.TeacherHasLessonsException;
 import com.university_cms.exception.university.TeacherHasOtherRolesException;
 import com.university_cms.exception.user.EmailTakenException;
+import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.university.DepartmentService;
 import com.university_cms.service.university.TeacherService;
+import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/teachers")
@@ -43,6 +47,8 @@ public class TeacherController {
 
     public static final String EMAIL_TAKEN_ERROR_CODE = "teachers.form.email.taken";
 
+    private static final Set<RoleName> FORM_ROLES = Set.of(RoleName.STAFF, RoleName.ADMIN, RoleName.OWNER);
+
     private static final String EMAIL_FIELD      = "email";
     private static final String REDIRECT_TO_LIST = "redirect:/teachers";
 
@@ -55,11 +61,17 @@ public class TeacherController {
     }
 
     @GetMapping
-    public String list(Model model) {
+    public String list(Model model,
+                       @AuthenticationPrincipal CurrentUser currentUser) {
 
-        model.addAttribute(FORM_ATTRIBUTE, new TeacherForm());
+        model.addAttribute(TEACHERS_ATTRIBUTE, teacherService.findAllRows());
 
-        return listView(model);
+        if (currentUser.hasAnyRole(FORM_ROLES)) {
+            model.addAttribute(FORM_ATTRIBUTE, new TeacherForm());
+            model.addAttribute(DEPARTMENTS_ATTRIBUTE, departmentService.findAllRows());
+        }
+
+        return LIST_VIEW;
 
     }
 
@@ -154,13 +166,6 @@ public class TeacherController {
     private String listViewWithOpenModal(Model model) {
 
         model.addAttribute(OPEN_MODAL_ATTRIBUTE, true);
-
-        return listView(model);
-
-    }
-
-    private String listView(Model model) {
-
         model.addAttribute(TEACHERS_ATTRIBUTE, teacherService.findAllRows());
         model.addAttribute(DEPARTMENTS_ATTRIBUTE, departmentService.findAllRows());
 
