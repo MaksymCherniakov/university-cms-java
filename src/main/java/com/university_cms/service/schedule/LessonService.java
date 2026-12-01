@@ -3,6 +3,9 @@ package com.university_cms.service.schedule;
 import com.university_cms.dto.form.schedule.LessonForm;
 import com.university_cms.dto.row.schedule.LessonRow;
 import com.university_cms.dto.row.university.GroupRow;
+import com.university_cms.dto.view.schedule.LessonConflict;
+import com.university_cms.dto.view.schedule.LessonConflictKind;
+import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
 import com.university_cms.model.schedule.TimeSlot;
@@ -22,6 +25,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -29,7 +35,8 @@ import java.util.stream.Collectors;
 
 /**
  * Basic lesson CRUD. A lesson is not deleted, it is cancelled.
- * Conflict checks and the past-date rule are added with the schedule features.
+ * A lesson is not saved when its teacher, room or a group is busy at that time (rules 1, 2, 3).
+ * The past-date rule is added with the schedule features.
  */
 @Service
 @Transactional(readOnly = true)
@@ -70,9 +77,9 @@ public class LessonService {
 
     static LessonRow toRow(Lesson lesson) {
 
-        TimeSlot timeSlot = lesson.getTimeSlot();
-        User     teacher  = lesson.getTeacher().getUser();
-        Room     room     = lesson.getRoom();
+        TimeSlot    timeSlot = lesson.getTimeSlot();
+        User        teacher  = lesson.getTeacher().getUser();
+        Room        room     = lesson.getRoom();
 
         List<String> groupNames = lesson.getGroups().stream()
                 .map(group -> GroupRow.displayName(group.getFaculty().getShortName(), group.getName()))
@@ -93,11 +100,16 @@ public class LessonService {
     @Transactional
     public Lesson create(LessonForm form) {
 
-        Lesson lesson = new Lesson(findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
-                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), form.getDate(), form.getType(),
-                findGroups(form.getGroupIds()));
+        Subject    subject  = findSubject(form.getSubjectId());
+        Teacher    teacher  = findTeacher(form.getTeacherId());
+        Room       room     = findRoom(form.getRoomId());
+        TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
+        Set<Group> groups   = findGroups(form.getGroupIds());
 
-        return lessonRepository.save(lesson);
+        checkNoConflicts(null, teacher, room, timeSlot, form.getDate(), groups);
+
+        return lessonRepository.save(new Lesson(subject, teacher, room, timeSlot, form.getDate(), form.getType(),
+                groups));
 
     }
 
@@ -106,8 +118,15 @@ public class LessonService {
 
         Lesson lesson = findById(id);
 
-        lessonMapper.update(form, findSubject(form.getSubjectId()), findTeacher(form.getTeacherId()),
-                findRoom(form.getRoomId()), findTimeSlot(form.getTimeSlotId()), findGroups(form.getGroupIds()), lesson);
+        Subject    subject  = findSubject(form.getSubjectId());
+        Teacher    teacher  = findTeacher(form.getTeacherId());
+        Room       room     = findRoom(form.getRoomId());
+        TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
+        Set<Group> groups   = findGroups(form.getGroupIds());
+
+        checkNoConflicts(id, teacher, room, timeSlot, form.getDate(), groups);
+
+        lessonMapper.update(form, subject, teacher, room, timeSlot, groups, lesson);
 
         return lesson;
 
@@ -120,6 +139,57 @@ public class LessonService {
         lesson.setCancelled(true);
 
         return lesson;
+
+    }
+
+    private void checkNoConflicts(Long lessonId, Teacher teacher, Room room, TimeSlot timeSlot, LocalDate date,
+                                  Set<Group> groups) {
+
+        Set<Long> groupIds = groups.stream()
+                .map(Group::getId)
+                .collect(Collectors.toSet());
+
+        List<LessonConflict> conflicts = new ArrayList<>();
+
+        for (Lesson busyLesson : lessonRepository.findAllConflicting(date, timeSlot.getId(), teacher.getId(),
+                room.getId(), groupIds)) {
+
+            if (busyLesson.getId().equals(lessonId)) {
+                continue;
+            }
+
+            LessonRow busyRow = toRow(busyLesson);
+
+            if (busyLesson.getTeacher().getId().equals(teacher.getId())) {
+                conflicts.add(new LessonConflict(LessonConflictKind.TEACHER,
+                        busyRow.teacherLastName() + " " + busyRow.teacherFirstName(), busyRow));
+            }
+
+            if (busyLesson.getRoom().getId().equals(room.getId())) {
+                conflicts.add(new LessonConflict(LessonConflictKind.ROOM,
+                        busyRow.building() + ", " + busyRow.roomName(), busyRow));
+            }
+
+            List<String> busyGroupNames = new ArrayList<>();
+
+            for (Group busyGroup : busyLesson.getGroups()) {
+                if (groupIds.contains(busyGroup.getId())) {
+                    busyGroupNames.add(GroupRow.displayName(busyGroup.getFaculty().getShortName(),
+                            busyGroup.getName()));
+                }
+            }
+
+            Collections.sort(busyGroupNames);
+
+            for (String busyGroupName : busyGroupNames) {
+                conflicts.add(new LessonConflict(LessonConflictKind.GROUP, busyGroupName, busyRow));
+            }
+
+        }
+
+        if (!conflicts.isEmpty()) {
+            throw new LessonConflictException(conflicts);
+        }
 
     }
 

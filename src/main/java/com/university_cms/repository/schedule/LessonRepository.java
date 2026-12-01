@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface LessonRepository extends JpaRepository<Lesson, Long> {
@@ -65,6 +66,33 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
             ORDER BY lesson.date, timeSlot.pairNumber
             """)
     List<Lesson> findAllByTeacherIdInPeriod(Long teacherId, LocalDate firstDay, LocalDate lastDay);
+
+    @Query("""
+            SELECT lesson
+            FROM Lesson lesson
+                JOIN FETCH lesson.subject subject
+                JOIN FETCH lesson.teacher teacher
+                JOIN FETCH teacher.user teacherUser
+                JOIN FETCH lesson.room room
+                JOIN FETCH lesson.timeSlot timeSlot
+                JOIN FETCH lesson.groups lessonGroup
+                JOIN FETCH lessonGroup.faculty faculty
+            WHERE lesson.date = :lessonDate
+                AND timeSlot.id = :timeSlotId
+                AND lesson.cancelled = FALSE
+                AND (teacher.id = :teacherId
+                    OR room.id = :roomId
+                    OR EXISTS (
+                        SELECT 1
+                        FROM Lesson groupLesson
+                            JOIN groupLesson.groups busyGroup
+                        WHERE groupLesson = lesson
+                            AND busyGroup.id IN :groupIds
+                    ))
+            ORDER BY lesson.id
+            """)
+    List<Lesson> findAllConflicting(LocalDate lessonDate, Long timeSlotId, Long teacherId, Long roomId,
+                                    Set<Long> groupIds);
 
     boolean existsBySubjectId(Long subjectId);
 

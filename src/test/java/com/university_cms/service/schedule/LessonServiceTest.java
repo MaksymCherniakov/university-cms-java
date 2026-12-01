@@ -2,6 +2,9 @@ package com.university_cms.service.schedule;
 
 import com.university_cms.dto.form.schedule.LessonForm;
 import com.university_cms.dto.row.schedule.LessonRow;
+import com.university_cms.dto.view.schedule.LessonConflict;
+import com.university_cms.dto.view.schedule.LessonConflictKind;
+import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -21,6 +24,7 @@ import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapperImpl;
 import com.university_cms.service.mapper.schedule.LessonMapper;
 import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -39,6 +43,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,6 +60,10 @@ class LessonServiceTest {
     private static final Long TEACHER_ID   = 20L;
     private static final Long ROOM_ID      = 30L;
     private static final Long TIME_SLOT_ID = 40L;
+
+    private static final Long OTHER_TEACHER_ID = 21L;
+    private static final Long OTHER_ROOM_ID    = 31L;
+    private static final Long OTHER_LESSON_ID  = 2L;
 
     private static final Long FIRST_GROUP_ID  = 1L;
     private static final Long SECOND_GROUP_ID = 2L;
@@ -85,7 +94,6 @@ class LessonServiceTest {
     @Mock
     private GroupRepository groupRepository;
 
-    /** The real generated mapper, so the tests check that the form fields really get into the lesson. */
     @Spy
     private LessonMapper lessonMapper = new LessonMapperImpl();
 
@@ -99,6 +107,46 @@ class LessonServiceTest {
             new User("Ivan", "Petrenko", "ivan.petrenko@test.example", "hash", new HashSet<>()), department);
     private final Room       room       = new Room("Main", "301", 30);
     private final TimeSlot   timeSlot   = new TimeSlot(1, LocalTime.of(8, 30), LocalTime.of(10, 0), 15);
+
+    private final Teacher otherTeacher = new Teacher(
+            new User("Olha", "Kovalenko", "olha.kovalenko@test.example", "hash", new HashSet<>()), department);
+    private final Room    otherRoom    = new Room("Main", "302", 25);
+
+    private final Group group107 = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
+    private final Group group207 = group(NEXT_GROUP_ID, NEXT_GROUP_NAME);
+
+    // Another lesson in the same pair. It shares only the teacher, only the room or only a group with the new lesson
+    private final Lesson sameTeacherLesson = new Lesson(subject, teacher, otherRoom, timeSlot, LESSON_DATE,
+            LessonType.PRACTICE, new HashSet<>(Set.of(group207)));
+    private final Lesson sameRoomLesson    = new Lesson(subject, otherTeacher, room, timeSlot, LESSON_DATE,
+            LessonType.PRACTICE, new HashSet<>(Set.of(group207)));
+    private final Lesson sameGroupLesson   = new Lesson(subject, otherTeacher, otherRoom, timeSlot, LESSON_DATE,
+            LessonType.PRACTICE, new HashSet<>(Set.of(group107, group207)));
+
+    // The lesson that is edited
+    private final Lesson editedLesson = new Lesson(subject, teacher, room, timeSlot, LESSON_DATE, LESSON_TYPE,
+            new HashSet<>(Set.of(group107)));
+
+    // How the busy teacher, room and group are named in the conflict
+    private final String teacherName = teacher.getUser().getLastName() + " " + teacher.getUser().getFirstName();
+    private final String roomName    = room.getBuilding() + ", " + room.getName();
+    private final String groupName   = FACULTY_SHORT_NAME + "-" + group107.getName();
+
+    @BeforeEach
+    void setGeneratedIds() {
+
+        ReflectionTestUtils.setField(teacher, "id", TEACHER_ID);
+        ReflectionTestUtils.setField(otherTeacher, "id", OTHER_TEACHER_ID);
+        ReflectionTestUtils.setField(room, "id", ROOM_ID);
+        ReflectionTestUtils.setField(otherRoom, "id", OTHER_ROOM_ID);
+        ReflectionTestUtils.setField(timeSlot, "id", TIME_SLOT_ID);
+
+        ReflectionTestUtils.setField(sameTeacherLesson, "id", OTHER_LESSON_ID);
+        ReflectionTestUtils.setField(sameRoomLesson, "id", OTHER_LESSON_ID);
+        ReflectionTestUtils.setField(sameGroupLesson, "id", OTHER_LESSON_ID);
+        ReflectionTestUtils.setField(editedLesson, "id", LESSON_ID);
+
+    }
 
     @Test
     void findAllRows_shouldTakeAllColumnsAndSortedGroupNamesFromLinkedRecords_whenLessonIsForTwoGroups() {
@@ -215,6 +263,98 @@ class LessonServiceTest {
 
     }
 
+    @Test
+    void create_shouldThrowLessonConflictExceptionAndSaveNothing_whenTeacherIsBusy() {
+
+        mockReferencedRecords();
+        mockBusyLessons(sameTeacherLesson);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.create(form))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception ->
+                        assertThat(exception.getConflicts())
+                                .extracting(LessonConflict::kind, LessonConflict::busyName)
+                                .containsExactly(tuple(LessonConflictKind.TEACHER, teacherName)));
+
+        verify(lessonRepository, never()).save(any());
+
+    }
+
+    @Test
+    void create_shouldThrowLessonConflictExceptionAndSaveNothing_whenRoomIsBusy() {
+
+        mockReferencedRecords();
+        mockBusyLessons(sameRoomLesson);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.create(form))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception ->
+                        assertThat(exception.getConflicts())
+                                .extracting(LessonConflict::kind, LessonConflict::busyName)
+                                .containsExactly(tuple(LessonConflictKind.ROOM, roomName)));
+
+        verify(lessonRepository, never()).save(any());
+
+    }
+
+    @Test
+    void create_shouldThrowLessonConflictExceptionAndSaveNothing_whenGroupIsBusy() {
+
+        mockReferencedRecords();
+        mockBusyLessons(sameGroupLesson);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.create(form))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception ->
+                        assertThat(exception.getConflicts())
+                                .extracting(LessonConflict::kind, LessonConflict::busyName)
+                                .containsExactly(tuple(LessonConflictKind.GROUP, groupName)));
+
+        verify(lessonRepository, never()).save(any());
+
+    }
+
+    @Test
+    void update_shouldNotCountLessonItselfAsConflict_whenOnlyTheLessonItselfIsFound() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+        mockReferencedRecords();
+        mockBusyLessons(editedLesson);
+
+        Lesson updatedLesson = lessonService.update(LESSON_ID, lessonForm(Set.of(FIRST_GROUP_ID)));
+
+        assertThat(updatedLesson).isSameAs(editedLesson);
+
+    }
+
+    @Test
+    void update_shouldThrowLessonConflictExceptionAndChangeNothing_whenOtherLessonIsBusy() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+        mockReferencedRecords();
+        mockBusyLessons(sameTeacherLesson);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+
+        assertThatThrownBy(() -> lessonService.update(LESSON_ID, form))
+                .isInstanceOf(LessonConflictException.class);
+
+        verify(lessonMapper, never()).update(any(), any(), any(), any(), any(), any(), any());
+
+    }
+
+    /** The new lesson is for group 107; the repository finds these lessons in the same date and pair. */
+    private void mockBusyLessons(Lesson... busyLessons) {
+
+        when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID))).thenReturn(List.of(group107));
+        when(lessonRepository.findAllConflicting(LESSON_DATE, TIME_SLOT_ID, TEACHER_ID, ROOM_ID,
+                Set.of(FIRST_GROUP_ID))).thenReturn(List.of(busyLessons));
+
+    }
+
     private void mockReferencedRecords() {
 
         when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
@@ -228,7 +368,6 @@ class LessonServiceTest {
         return new Lesson(subject, teacher, room, timeSlot, LESSON_DATE, LESSON_TYPE, groups);
     }
 
-    /** Group has no setId (the id is generated by the database), so the test sets the field directly. */
     private Group group(Long id, String name) {
 
         Group group = new Group(name, faculty);

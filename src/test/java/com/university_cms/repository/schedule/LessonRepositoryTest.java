@@ -47,6 +47,7 @@ class LessonRepositoryTest {
             new HashSet<>());
     private final Teacher    otherTeacher     = new Teacher(otherTeacherUser, department);
     private final Room       room             = new Room("Test building", "T-1", 30);
+    private final Room       otherRoom        = new Room("Test building", "T-2", 20);
     private final Subject    subject          = new Subject("Databases", "DB-101", department);
 
     private final Group group107 = new Group("107", faculty);
@@ -69,6 +70,10 @@ class LessonRepositoryTest {
     private final Lesson dayAfterLesson     = new Lesson(subject, teacher, room, null, LocalDate.of(2031, 1, 1),
             LessonType.PRACTICE, new HashSet<>(Set.of(group107)));
 
+    private TimeSlot firstPair;
+    private TimeSlot secondPair;
+    private TimeSlot thirdPair;
+
     @Autowired
     private LessonRepository lessonRepository;
 
@@ -81,9 +86,11 @@ class LessonRepositoryTest {
     @BeforeEach
     void saveTestData() {
 
-        List<TimeSlot> pairs      = timeSlotRepository.findAllOrderedByPairNumber();
-        TimeSlot       firstPair  = pairs.get(0);
-        TimeSlot       secondPair = pairs.get(1);
+        List<TimeSlot> pairs = timeSlotRepository.findAllOrderedByPairNumber();
+
+        firstPair  = pairs.get(0);
+        secondPair = pairs.get(1);
+        thirdPair  = pairs.get(2);
 
         dayBeforeLesson.setTimeSlot(firstPair);
         firstDaySecondPair.setTimeSlot(secondPair);
@@ -94,8 +101,8 @@ class LessonRepositoryTest {
         lastDayLesson.setTimeSlot(firstPair);
         dayAfterLesson.setTimeSlot(firstPair);
 
-        persistAll(faculty, department, teacherUser, teacher, otherTeacherUser, otherTeacher, room, subject,
-                group107, group108, group207, group307, dayBeforeLesson, firstDaySecondPair, firstDayLecture,
+        persistAll(faculty, department, teacherUser, teacher, otherTeacherUser, otherTeacher, room, otherRoom,
+                subject, group107, group108, group207, group307, dayBeforeLesson, firstDaySecondPair, firstDayLecture,
                 cancelledLesson, otherTeacherLesson, lastDayLesson, dayAfterLesson);
 
         entityManager.flush();
@@ -222,6 +229,107 @@ class LessonRepositoryTest {
     void findAllByTeacherIdInPeriod_shouldLoadLinkedRecordsWithTheSameQuery_whenLessonsAreFound() {
         assertLinkedRecordsLoaded(lessonRepository.findAllByTeacherIdInPeriod(teacher.getId(),
                 firstDayLecture.getDate(), lastDayLesson.getDate()));
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnLesson_whenOnlyTeacherIsBusyAtThatDateAndPair() {
+
+        List<Lesson> lessons = lessonRepository.findAllConflicting(firstDayLecture.getDate(), firstPair.getId(),
+                teacher.getId(), otherRoom.getId(), Set.of(group307.getId()));
+
+        assertThat(lessons)
+                .extracting(Lesson::getId)
+                .containsExactly(firstDayLecture.getId());
+
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnLesson_whenOnlyRoomIsBusyAtThatDateAndPair() {
+
+        List<Lesson> lessons = lessonRepository.findAllConflicting(firstDayLecture.getDate(), firstPair.getId(),
+                otherTeacher.getId(), room.getId(), Set.of(group307.getId()));
+
+        assertThat(lessons)
+                .extracting(Lesson::getId)
+                .containsExactly(firstDayLecture.getId());
+
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnLessonWithAllItsGroups_whenOnlyOneOfItsGroupsIsBusy() {
+
+        List<Lesson> lessons = lessonRepository.findAllConflicting(firstDayLecture.getDate(), firstPair.getId(),
+                otherTeacher.getId(), otherRoom.getId(), Set.of(group207.getId(), group307.getId()));
+
+        assertThat(lessons)
+                .extracting(Lesson::getId)
+                .containsExactly(firstDayLecture.getId());
+        assertThat(lessons.getFirst().getGroups())
+                .extracting(Group::getName)
+                .containsExactlyInAnyOrder(group107.getName(), group207.getName());
+
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnLessonOnce_whenTeacherRoomAndGroupsAreAllBusy() {
+
+        List<Lesson> lessons = lessonRepository.findAllConflicting(firstDayLecture.getDate(), firstPair.getId(),
+                teacher.getId(), room.getId(), Set.of(group107.getId(), group207.getId()));
+
+        assertThat(lessons)
+                .extracting(Lesson::getId)
+                .containsExactly(firstDayLecture.getId());
+
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnNothing_whenTeacherRoomAndGroupsAreFree() {
+
+        assertThat(lessonRepository.findAllConflicting(firstDayLecture.getDate(), firstPair.getId(),
+                otherTeacher.getId(), otherRoom.getId(), Set.of(group307.getId()))).isEmpty();
+
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnNothing_whenPairIsAnotherOne() {
+
+        assertThat(lessonRepository.findAllConflicting(firstDayLecture.getDate(), thirdPair.getId(),
+                teacher.getId(), room.getId(), Set.of(group107.getId()))).isEmpty();
+
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnNothing_whenDateIsAnotherOne() {
+
+        assertThat(lessonRepository.findAllConflicting(firstDayLecture.getDate().plusDays(1), firstPair.getId(),
+                teacher.getId(), room.getId(), Set.of(group107.getId()))).isEmpty();
+
+    }
+
+    @Test
+    void findAllConflicting_shouldNotCountCancelledLesson_whenItUsesTheSameTeacherRoomAndGroup() {
+
+        assertThat(lessonRepository.findAllConflicting(cancelledLesson.getDate(), firstPair.getId(),
+                teacher.getId(), room.getId(), Set.of(group107.getId()))).isEmpty();
+
+    }
+
+    @Test
+    void findAllConflicting_shouldReturnOnlyLessonOfThatPair_whenTeacherHasLessonsInTwoPairsOfTheDay() {
+
+        List<Lesson> lessons = lessonRepository.findAllConflicting(firstDayLecture.getDate(), secondPair.getId(),
+                teacher.getId(), room.getId(), Set.of(group107.getId()));
+
+        assertThat(lessons)
+                .extracting(Lesson::getId)
+                .containsExactly(firstDaySecondPair.getId());
+
+    }
+
+    @Test
+    void findAllConflicting_shouldLoadLinkedRecordsWithTheSameQuery_whenLessonsAreFound() {
+        assertLinkedRecordsLoaded(lessonRepository.findAllConflicting(firstDayLecture.getDate(), firstPair.getId(),
+                teacher.getId(), room.getId(), Set.of(group107.getId())));
     }
 
     private static void assertLinkedRecordsLoaded(List<Lesson> lessons) {
