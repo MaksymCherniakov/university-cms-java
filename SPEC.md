@@ -198,6 +198,12 @@ Lesson      // one lesson
   subject. A subject can exist without a teacher (while there are no lessons), and a teacher can exist without lessons.
   For the same reason there is no link "subject - group". The teacher and the groups are chosen in a lesson (US-22),
   and "assign or reassign a teacher or groups" means changing the lesson (US-27), not the subject.
+- Deleting a lesson. A lesson is never deleted, it is cancelled (rule 6, US-28): it stays in the history and its pair
+  becomes free. So the lesson management has no "Delete" action; "delete a lesson" means "cancel a lesson".
+- My schedule. The page "My schedule" finds the profile by the account of the logged-in user, like "My courses": a
+  student sees the lessons of their group (`Student.group`), a teacher sees the lessons where they are the teacher
+  (`Lesson.teacher`). Nothing is chosen by hand. An account has either STUDENT or TEACHER, not both (US-42); if it
+  still has both, the page shows the schedule of the teacher.
 - Subject code. The `code` of a subject is not unique: two subjects may have the same code. Only the name and the code
   are required, together with the department.
 - Required lesson fields. A lesson always has a subject, a teacher, a room, a pair (`TimeSlot`), a date, a type and at
@@ -560,13 +566,20 @@ US-75. My courses ✅
 
 US-76. Teacher account without a profile ⚠️
 - **Given** a user has the role TEACHER, but no teacher profile is linked to the account,
-- **When** the user opens the page "My courses",
+- **When** the user opens the page "My courses" or "My schedule",
 - **Then** the page does not fail and shows "Your account is not linked to a teacher profile. Contact the dean's
   office".
 
 ### 4.5 STAFF
 
 The allowed actions (✅) in this section are also available to ADMIN, and the limits (⚠️) are only for STAFF.
+
+US-77. List of lessons ✅
+- **Given** a user with the role STAFF, ADMIN or OWNER,
+- **When** the user opens the page "Lessons" and chooses "Day" or "Month" in the "Period" list,
+- **Then** the user sees all lessons of the period, sorted by date and pair number, with subject, type, teacher, room,
+  groups and status; cancelled lessons are marked. From this page the user creates, changes and cancels lessons
+  (US-22, US-27, US-28). TEACHER and STUDENT do not have this page (403): they see their lessons on "My schedule".
 
 US-22. Create a lesson ✅
 - **Given** a user with the role STAFF or ADMIN,
