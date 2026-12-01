@@ -535,8 +535,10 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
 (`sec:authorize`).
 
 ### F8. Sample data
-* the data generator creates lessons for several weeks before and after today (the weekly lessons of
-  `sample-data.json` are repeated every week), with some cancelled lessons, so the month view can be checked.
+* the data generator creates the lessons of `sample-data.json` in every week from two weeks before the current week to
+  four weeks after it, so the month view can be checked; a lesson marked as cancelled in the file is cancelled in the
+  current week only;
+* the lessons of one week do not conflict with each other (teacher, room, group), and a test checks it.
 
 ## Access by role
 

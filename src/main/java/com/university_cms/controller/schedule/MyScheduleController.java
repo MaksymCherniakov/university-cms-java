@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,7 +49,7 @@ public class MyScheduleController {
                              Model model,
                              @AuthenticationPrincipal CurrentUser currentUser) {
 
-        LocalDate chosenDate = date == null ? LocalDate.now() : date;
+        LocalDate chosenDate = date == null ? LocalDate.now(ZoneId.systemDefault()) : date;
         boolean   teacher    = currentUser.hasRole(RoleName.TEACHER);
 
         Optional<List<ScheduleDay>> days = teacher

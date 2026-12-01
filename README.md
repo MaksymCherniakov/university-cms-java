@@ -30,6 +30,11 @@ In PowerShell put the argument in quotes:
 The data is added only to an empty database. All sample users have the email `first.last@university.example` and
 the password `Password1`; after the data is created, the log shows one user of every role to log in with.
 
+The lessons are repeated every week, from two weeks before the current week to four weeks after it, so the view of a
+month has lessons; the lessons of the current week that the file marks as cancelled are cancelled only in that week.
+A database that already has data is not changed, so to get the lessons of several weeks start with an empty database
+(see below).
+
 ### Test users
 
 Log in at <http://localhost:8080/login>. On the login page the drop-down button next to the Email field lists all
@@ -40,8 +45,8 @@ users, so you do not have to type the email.
 | OWNER   | `owner@university.example`             | `Password1` | everything, like ADMIN; the account cannot be changed or deactivated |
 | ADMIN   | `olha.romanenko@university.example`    | `Password1` | everything, including the admin panel `/admin/users`                 |
 | STAFF   | `oleh.didenko@university.example`      | `Password1` | reference data, groups, teachers, students, lessons                  |
-| TEACHER | `ivan.petrenko@university.example`     | `Password1` | the schedule (`/lessons`)                                            |
-| STUDENT | `olena.shevchenko@university.example`  | `Password1` | the schedule (`/lessons`)                                            |
+| TEACHER | `ivan.petrenko@university.example`     | `Password1` | My schedule (`/my-schedule`) and My courses (`/my-courses`)          |
+| STUDENT | `olena.shevchenko@university.example`  | `Password1` | My schedule (`/my-schedule`), the schedule of their group            |
 
 The users of the roles ADMIN, STAFF, TEACHER and STUDENT are created by the sample data. Without the profile
 `create-sample-data` there are no users except the OWNER.

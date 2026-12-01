@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 /**
  * Fills an empty database with sample data when the application starts with the "create-sample-data" profile
@@ -26,7 +27,7 @@ public class SampleDataRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        sampleDataGenerator.generateIfEmpty(LocalDate.now());
+        sampleDataGenerator.generateIfEmpty(LocalDate.now(ZoneId.systemDefault()));
     }
 
 }
