@@ -4,6 +4,7 @@ import com.university_cms.model.university.Teacher;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -20,5 +21,15 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
 
     @EntityGraph(attributePaths = {"user", "department"})
     Optional<Teacher> findWithUserAndDepartmentById(Long id);
+
+    @Query("""
+            SELECT teacher
+            FROM Teacher teacher
+                JOIN FETCH teacher.user teacherUser
+                JOIN FETCH teacher.department department
+            WHERE teacherUser.active = TRUE
+            ORDER BY teacherUser.lastName, teacherUser.firstName, teacher.id
+            """)
+    List<Teacher> findAllActive();
 
 }

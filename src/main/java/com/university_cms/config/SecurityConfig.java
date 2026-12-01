@@ -39,7 +39,7 @@ public class SecurityConfig {
     private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete", "/students/*/delete",
             "/teachers/*/delete"};
     private static final String[] STAFF_PATHS     = {"/faculties/**", "/departments/**", "/subjects/**",
-            "/groups/**", "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**"};
+            "/groups/**", "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**", "/lessons/**"};
 
     @Bean
     public PasswordEncoder passwordEncoder() {

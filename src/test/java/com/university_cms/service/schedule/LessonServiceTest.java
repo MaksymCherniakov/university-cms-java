@@ -1,6 +1,7 @@
 package com.university_cms.service.schedule;
 
 import com.university_cms.dto.form.schedule.LessonForm;
+import com.university_cms.dto.row.schedule.LessonManageRow;
 import com.university_cms.dto.row.schedule.LessonRow;
 import com.university_cms.dto.view.schedule.LessonConflict;
 import com.university_cms.dto.view.schedule.LessonConflictKind;
@@ -37,11 +38,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -112,8 +113,7 @@ class LessonServiceTest {
     private final Faculty    faculty    = new Faculty("Faculty of IT", FACULTY_SHORT_NAME);
     private final Department department = new Department("Software Engineering", faculty);
     private final Subject    subject    = new Subject("Databases", "DB101", department);
-    private final Teacher    teacher    = new Teacher(
-            new User("Ivan", "Petrenko", "ivan.petrenko@test.example", "hash", new HashSet<>()), department);
+    private final Teacher    teacher    = new Teacher(new User("Ivan", "Petrenko", "ivan.petrenko@test.example", "hash", new HashSet<>()), department);
     private final Room       room       = new Room("Main", "301", 30);
     private final TimeSlot   timeSlot   = new TimeSlot(1, LocalTime.of(8, 30), LocalTime.of(10, 0), 15);
 
@@ -122,7 +122,11 @@ class LessonServiceTest {
     private final Room    otherRoom    = new Room("Main", "302", 25);
 
     private final Group group107 = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
+    private final Group group108 = group(SECOND_GROUP_ID, SECOND_GROUP_NAME);
     private final Group group207 = group(NEXT_GROUP_ID, NEXT_GROUP_NAME);
+
+    private final String group107Name = FACULTY_SHORT_NAME + "-" + group107.getName();
+    private final String group108Name = FACULTY_SHORT_NAME + "-" + group108.getName();
 
     private final Lesson sameTeacherLesson = new Lesson(subject, teacher, otherRoom, timeSlot, LESSON_DATE,
             LessonType.PRACTICE, new HashSet<>(Set.of(group207)));
@@ -133,6 +137,15 @@ class LessonServiceTest {
 
     private final Lesson editedLesson = new Lesson(subject, teacher, room, timeSlot, LESSON_DATE, LESSON_TYPE,
             new HashSet<>(Set.of(group107)));
+
+    private final Lesson twoGroupsLesson = new Lesson(subject, teacher, room, timeSlot, LESSON_DATE, LESSON_TYPE,
+            new HashSet<>(Set.of(group108, group107)));
+    private final LessonManageRow twoGroupsRow = new LessonManageRow(
+            new LessonRow(twoGroupsLesson.getId(), LESSON_DATE, timeSlot.getPairNumber(), timeSlot.getStartTime(),
+                    timeSlot.getEndTime(), subject.getName(), LESSON_TYPE, teacher.getUser().getFirstName(),
+                    teacher.getUser().getLastName(), room.getBuilding(), room.getName(), false,
+                    List.of(group107Name, group108Name)),
+            true, SUBJECT_ID, TEACHER_ID, ROOM_ID, TIME_SLOT_ID, List.of(FIRST_GROUP_ID, SECOND_GROUP_ID));
 
     private final Lesson pastLesson      = new Lesson(subject, teacher, room, timeSlot, PAST_DATE, LESSON_TYPE,
             new HashSet<>(Set.of(group107)));
@@ -147,11 +160,11 @@ class LessonServiceTest {
 
     private final String teacherName = teacher.getUser().getLastName() + " " + teacher.getUser().getFirstName();
     private final String roomName    = room.getBuilding() + ", " + room.getName();
-    private final String groupName   = FACULTY_SHORT_NAME + "-" + group107.getName();
 
     @BeforeEach
     void setGeneratedIds() {
 
+        ReflectionTestUtils.setField(subject        , "id", SUBJECT_ID);
         ReflectionTestUtils.setField(teacher        , "id", TEACHER_ID);
         ReflectionTestUtils.setField(otherTeacher   , "id", OTHER_TEACHER_ID);
         ReflectionTestUtils.setField(room           , "id", ROOM_ID);
@@ -171,18 +184,66 @@ class LessonServiceTest {
     }
 
     @Test
-    void findAllRows_shouldTakeAllColumnsAndSortedGroupNamesFromLinkedRecords_whenLessonIsForTwoGroups() {
+    void findManageRows_shouldTakeColumnsSortedGroupNamesAndIdsOfLinkedRecords_whenLessonIsForTwoGroups() {
 
-        Group secondGroup = group(SECOND_GROUP_ID, SECOND_GROUP_NAME);
-        Group firstGroup  = group(FIRST_GROUP_ID, FIRST_GROUP_NAME);
+        when(lessonRepository.findAllInPeriod(LESSON_DATE, LESSON_DATE)).thenReturn(List.of(twoGroupsLesson));
 
-        Lesson lesson = lesson(Set.of(secondGroup, firstGroup));
+        assertThat(lessonService.findManageRows(LESSON_DATE, ScheduleView.DAY, staff))
+                .containsExactly(twoGroupsRow);
 
-        when(lessonRepository.findAll(any(Sort.class))).thenReturn(List.of(lesson));
+    }
 
-        assertThat(lessonService.findAllRows()).containsExactly(new LessonRow(null, LESSON_DATE, 1,
-                LocalTime.of(8, 30), LocalTime.of(10, 0), "Databases", LESSON_TYPE, "Ivan", "Petrenko",
-                "Main", "301", false, List.of("FIT-107", "FIT-108")));
+    @Test
+    void findManageRows_shouldAskForWholeMonth_whenViewIsMonth() {
+
+        when(lessonRepository.findAllInPeriod(LESSON_DATE.withDayOfMonth(1),
+                LESSON_DATE.with(TemporalAdjusters.lastDayOfMonth()))).thenReturn(List.of(editedLesson));
+
+        assertThat(lessonService.findManageRows(LESSON_DATE, ScheduleView.MONTH, staff)).hasSize(1);
+
+    }
+
+    @Test
+    void findManageRows_shouldNotAllowChange_whenLessonIsCancelled() {
+
+        when(lessonRepository.findAllInPeriod(LESSON_DATE, LESSON_DATE)).thenReturn(List.of(cancelledLesson));
+
+        assertThat(lessonService.findManageRows(LESSON_DATE, ScheduleView.DAY, admin))
+                .extracting(LessonManageRow::canChange)
+                .containsExactly(false);
+
+    }
+
+    @Test
+    void findManageRows_shouldNotAllowChange_whenLessonIsPastAndUserIsStaff() {
+
+        when(lessonRepository.findAllInPeriod(PAST_DATE, PAST_DATE)).thenReturn(List.of(pastLesson));
+
+        assertThat(lessonService.findManageRows(PAST_DATE, ScheduleView.DAY, staff))
+                .extracting(LessonManageRow::canChange)
+                .containsExactly(false);
+
+    }
+
+    @Test
+    void findManageRows_shouldAllowChange_whenLessonIsPastAndUserIsAdmin() {
+
+        when(lessonRepository.findAllInPeriod(PAST_DATE, PAST_DATE)).thenReturn(List.of(pastLesson));
+
+        assertThat(lessonService.findManageRows(PAST_DATE, ScheduleView.DAY, admin))
+                .extracting(LessonManageRow::canChange)
+                .containsExactly(true);
+
+    }
+
+    @Test
+    void findManageRows_shouldAllowChange_whenLessonIsTodayAndUserIsStaff() {
+
+        when(lessonRepository.findAllInPeriod(TODAY, TODAY)).thenReturn(List.of(todayLesson));
+
+        assertThat(lessonService.findManageRows(TODAY, ScheduleView.DAY, staff))
+                .extracting(LessonManageRow::canChange)
+                .containsExactly(true);
 
     }
 
@@ -333,7 +394,7 @@ class LessonServiceTest {
                 .isInstanceOfSatisfying(LessonConflictException.class, exception ->
                         assertThat(exception.getConflicts())
                                 .extracting(LessonConflict::kind, LessonConflict::busyName)
-                                .containsExactly(tuple(LessonConflictKind.GROUP, groupName)));
+                                .containsExactly(tuple(LessonConflictKind.GROUP, group107Name)));
 
         verify(lessonRepository, never()).save(any());
 

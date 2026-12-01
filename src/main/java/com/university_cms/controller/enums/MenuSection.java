@@ -28,7 +28,7 @@ public enum MenuSection {
     TIME_SLOTS("/time-slots"    , "menu.timeSlots"  , MenuGroup.REFERENCE_DATA  , RoleName.STAFF),
     TEACHERS("/teachers"        , "menu.teachers"   , MenuGroup.PEOPLE          , RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
     STUDENTS("/students"        , "menu.students"   , MenuGroup.PEOPLE          , RoleName.STAFF),
-    LESSONS("/lessons"          , "menu.lessons"    , MenuGroup.SCHEDULE        , RoleName.STAFF, RoleName.TEACHER, RoleName.STUDENT),
+    LESSONS("/lessons"          , "menu.lessons"    , MenuGroup.SCHEDULE        , RoleName.STAFF),
     MY_SCHEDULE("/my-schedule"  , "menu.mySchedule" , MenuGroup.SCHEDULE        , true, RoleName.TEACHER, RoleName.STUDENT),
     MY_COURSES("/my-courses"    , "menu.myCourses"  , MenuGroup.SCHEDULE        , true, RoleName.TEACHER),
     USERS("/admin/users"        , "menu.users"      , MenuGroup.ADMINISTRATION  , RoleName.ADMIN);

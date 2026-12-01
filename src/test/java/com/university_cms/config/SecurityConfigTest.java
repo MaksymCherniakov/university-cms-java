@@ -162,12 +162,32 @@ class SecurityConfigTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
-    void homeAndLessons_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+    void home_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
 
         mockMvc.perform(get(HOME_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF"})
+    void lessons_shouldBeAvailable_whenUserIsStaffAdminOrOwner(String role) throws Exception {
+
         mockMvc.perform(get(LESSONS_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void lessons_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(get(LESSONS_URL).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(LESSONS_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(LESSONS_URL + "/1/cancel").with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
 
     }
 

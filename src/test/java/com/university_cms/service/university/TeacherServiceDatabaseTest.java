@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.TeacherForm;
+import com.university_cms.dto.row.university.TeacherRow;
 import com.university_cms.exception.university.TeacherHasLessonsException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.model.enums.LessonType;
@@ -46,6 +47,10 @@ class TeacherServiceDatabaseTest {
             new HashSet<>());
     private final Teacher    teacher    = new Teacher(account, department);
 
+    private final User    inactiveAccount = new User("Petro", "Inactive", "petro.inactive@test.example", "hash",
+            new HashSet<>());
+    private final Teacher inactiveTeacher = new Teacher(inactiveAccount, department);
+
     private final Room    room      = new Room("Test building", "T-1", 30);
     private final Subject databases = new Subject("Databases", "DB-101", department);
 
@@ -79,6 +84,11 @@ class TeacherServiceDatabaseTest {
         entityManager.persist(department);
         entityManager.persist(account);
         entityManager.persist(teacher);
+
+        inactiveAccount.setActive(false);
+        entityManager.persist(inactiveAccount);
+        entityManager.persist(inactiveTeacher);
+
         entityManager.persist(room);
         entityManager.persist(databases);
         entityManager.persist(finance);
@@ -87,6 +97,16 @@ class TeacherServiceDatabaseTest {
         timeSlot = entityManager.createQuery("SELECT timeSlot FROM TimeSlot timeSlot", TimeSlot.class)
                 .setMaxResults(1)
                 .getSingleResult();
+
+    }
+
+    @Test
+    void findActiveRows_shouldReturnTeacherWithActiveAccountAndSkipDeactivatedTeacher_whenBothExist() {
+
+        assertThat(teacherService.findActiveRows())
+                .extracting(TeacherRow::id)
+                .contains(teacher.getId())
+                .doesNotContain(inactiveTeacher.getId());
 
     }
 

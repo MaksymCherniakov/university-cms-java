@@ -103,7 +103,7 @@ class MenuSectionTest {
     void byGroup_shouldShowMyCoursesAndMySchedule_whenUserIsTeacherAlsoWithAdminRole() {
 
         assertThat(MenuSection.byGroup(EnumSet.of(RoleName.TEACHER)).get(MenuGroup.SCHEDULE))
-                .containsExactly(MenuSection.LESSONS, MenuSection.MY_SCHEDULE, MenuSection.MY_COURSES);
+                .containsExactly(MenuSection.MY_SCHEDULE, MenuSection.MY_COURSES);
         assertThat(MenuSection.byGroup(EnumSet.of(RoleName.TEACHER, RoleName.ADMIN)).get(MenuGroup.SCHEDULE))
                 .containsExactly(MenuSection.LESSONS, MenuSection.MY_SCHEDULE, MenuSection.MY_COURSES);
 
@@ -118,10 +118,10 @@ class MenuSectionTest {
     }
 
     @Test
-    void byGroup_shouldShowMyScheduleAndHideMyCourses_whenUserIsStudent() {
+    void byGroup_shouldShowMyScheduleAndHideLessonsAndMyCourses_whenUserIsStudent() {
 
         assertThat(MenuSection.byGroup(EnumSet.of(RoleName.STUDENT)).get(MenuGroup.SCHEDULE))
-                .containsExactly(MenuSection.LESSONS, MenuSection.MY_SCHEDULE);
+                .containsExactly(MenuSection.MY_SCHEDULE);
 
     }
 

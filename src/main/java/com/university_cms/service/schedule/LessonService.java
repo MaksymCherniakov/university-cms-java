@@ -1,6 +1,7 @@
 package com.university_cms.service.schedule;
 
 import com.university_cms.dto.form.schedule.LessonForm;
+import com.university_cms.dto.row.schedule.LessonManageRow;
 import com.university_cms.dto.row.schedule.LessonRow;
 import com.university_cms.dto.row.university.GroupRow;
 import com.university_cms.dto.view.schedule.LessonConflict;
@@ -26,11 +27,11 @@ import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapper;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -74,10 +75,28 @@ public class LessonService {
         return lessonRepository.findAll();
     }
 
-    public List<LessonRow> findAllRows() {
-        return lessonRepository.findAll(Sort.by("date", "timeSlot.pairNumber")).stream()
-                .map(LessonService::toRow)
-                .toList();
+    public List<LessonManageRow> findManageRows(LocalDate date, ScheduleView view, CurrentUser currentUser) {
+
+        SchedulePeriod period = SchedulePeriod.of(date, view);
+
+        List<LessonManageRow> rows = new ArrayList<>();
+
+        for (Lesson lesson : lessonRepository.findAllInPeriod(period.firstDay(), period.lastDay())) {
+
+            List<Long> groupIds = lesson.getGroups().stream()
+                    .map(Group::getId)
+                    .sorted()
+                    .toList();
+
+            boolean canChange = !lesson.isCancelled() && (!isPast(lesson.getDate()) || canChangePast(currentUser));
+
+            rows.add(new LessonManageRow(toRow(lesson), canChange, lesson.getSubject().getId(),
+                    lesson.getTeacher().getId(), lesson.getRoom().getId(), lesson.getTimeSlot().getId(), groupIds));
+
+        }
+
+        return rows;
+
     }
 
     static LessonRow toRow(Lesson lesson) {
@@ -176,7 +195,7 @@ public class LessonService {
     }
 
     private static boolean isPast(LocalDate date) {
-        return date.isBefore(LocalDate.now());
+        return date.isBefore(LocalDate.now(ZoneId.systemDefault()));
     }
 
     private static boolean canChangePast(CurrentUser currentUser) {

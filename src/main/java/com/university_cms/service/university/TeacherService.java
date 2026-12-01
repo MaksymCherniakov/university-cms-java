@@ -118,6 +118,12 @@ public class TeacherService {
                 .toList();
     }
 
+    public List<TeacherRow> findActiveRows() {
+        return teacherRepository.findAllActive().stream()
+                .map(TeacherService::toRow)
+                .toList();
+    }
+
     private static TeacherRow toRow(Teacher teacher) {
 
         User user = teacher.getUser();
