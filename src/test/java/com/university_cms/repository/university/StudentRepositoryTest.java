@@ -45,6 +45,10 @@ class StudentRepositoryTest {
     private final Student melnykMaria     = student("Maria", "Melnyk");
     private final Student savchenkoTaras  = student("Taras", "Savchenko");
 
+    // An account that has no student profile, for example a teacher
+    private final User teacherAccount = new User("Ivan", "Petrenko", "ivan.petrenko@test.example", "hash",
+            new HashSet<>());
+
     private final Pageable firstPageOfTwo   = PageRequest.of(0, 2, StudentService.SORT);
     private final Pageable allOnOnePage     = PageRequest.of(0, Integer.MAX_VALUE, StudentService.SORT);
 
@@ -57,7 +61,7 @@ class StudentRepositoryTest {
     @BeforeEach
     void saveTestData() {
 
-        persistAll(faculty, group107, group207, group307);
+        persistAll(faculty, group107, group207, group307, teacherAccount);
 
         savchenkoTaras.getUser().setActive(false);
 
@@ -287,12 +291,12 @@ class StudentRepositoryTest {
     }
 
     @Test
-    void findWithGroupByUserEmail_shouldLoadGroupAndFacultyTogetherWithStudent_whenStudentIsInGroup() {
+    void findWithGroupByUserId_shouldLoadGroupAndFacultyTogetherWithStudent_whenStudentIsInGroup() {
 
         entityManager.flush();
         entityManager.clear();
 
-        Student foundStudent = studentRepository.findWithGroupByUserEmail(kovalenkoPetro.getUser().getEmail())
+        Student foundStudent = studentRepository.findWithGroupByUserId(kovalenkoPetro.getUser().getId())
                 .orElseThrow();
         var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
 
@@ -304,26 +308,17 @@ class StudentRepositoryTest {
     }
 
     @Test
-    void findWithGroupByUserEmail_shouldFindStudent_whenEmailIsGivenInOtherLetters() {
+    void findWithGroupByUserId_shouldReturnStudentWithoutGroup_whenStudentHasNoGroup() {
 
-        String emailInCapitals = kovalenkoPetro.getUser().getEmail().toUpperCase();
-
-        assertThat(studentRepository.findWithGroupByUserEmail(emailInCapitals)).contains(kovalenkoPetro);
-
-    }
-
-    @Test
-    void findWithGroupByUserEmail_shouldReturnStudentWithoutGroup_whenStudentHasNoGroup() {
-
-        assertThat(studentRepository.findWithGroupByUserEmail(melnykMaria.getUser().getEmail()))
+        assertThat(studentRepository.findWithGroupByUserId(melnykMaria.getUser().getId()))
                 .hasValueSatisfying(student -> assertThat(student.getGroup()).isNull());
 
     }
 
     @Test
-    void findWithGroupByUserEmail_shouldReturnEmpty_whenNoStudentHasThisEmail() {
+    void findWithGroupByUserId_shouldReturnEmpty_whenAccountHasNoStudentProfile() {
 
-        assertThat(studentRepository.findWithGroupByUserEmail("nobody@test.example")).isEmpty();
+        assertThat(studentRepository.findWithGroupByUserId(teacherAccount.getId())).isEmpty();
 
     }
 

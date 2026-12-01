@@ -29,8 +29,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * The test data: the main group has two lessons of one subject (to check that a subject comes only once) and a
  * lecture together with the other group; the other group also has a subject of its own; the empty group has no
- * lessons. JUnit creates a new instance of the class for every test, so the fields below are new objects in every
- * test.
+ * lessons. The main teacher teaches all these lessons and also has a cancelled lesson of a subject that has no other
+ * lessons; the other teacher has a subject of their own; the idle teacher has no lessons. The lessons of the teachers
+ * are for a separate group, so the subjects of the groups above do not change. JUnit creates a new instance of the
+ * class for every test, so the fields below are new objects in every test.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -44,13 +46,21 @@ class SubjectRepositoryTest {
     private final Teacher    teacher     = new Teacher(teacherUser, department);
     private final Room       room        = new Room("Test building", "T-1", 30);
 
+    private final User    otherTeacherUser = new User("Olha", "Other", "other@test.example", "hash", new HashSet<>());
+    private final Teacher otherTeacher     = new Teacher(otherTeacherUser, department);
+    private final User    idleTeacherUser  = new User("Ihor", "Idle", "idle@test.example", "hash", new HashSet<>());
+    private final Teacher idleTeacher      = new Teacher(idleTeacherUser, department);
+
     private final Group group107 = new Group("107", faculty);
     private final Group group207 = new Group("207", faculty);
     private final Group group307 = new Group("307", faculty);
+    private final Group group407 = new Group("407", faculty);
 
     private final Subject databases  = new Subject("Databases", "DB-101", department);
     private final Subject algorithms = new Subject("Algorithms", "ALG-101", department);
     private final Subject physics    = new Subject("Physics", "PHY-101", department);
+    private final Subject history    = new Subject("History", "HIS-101", department);
+    private final Subject chemistry  = new Subject("Chemistry", "CHE-101", department);
 
     @Autowired
     private SubjectRepository subjectRepository;
@@ -64,17 +74,20 @@ class SubjectRepositoryTest {
     @BeforeEach
     void saveTestData() {
 
-        persistAll(faculty, department, teacherUser, teacher, room, group107, group207, group307, databases,
-                algorithms, physics);
+        persistAll(faculty, department, teacherUser, teacher, otherTeacherUser, otherTeacher, idleTeacherUser,
+                idleTeacher, room, group107, group207, group307, group407, databases, algorithms, physics, history,
+                chemistry);
 
         timeSlot = entityManager.createQuery("SELECT timeSlot FROM TimeSlot timeSlot", TimeSlot.class)
                 .setMaxResults(1)
                 .getSingleResult();
 
-        saveLesson(databases, LESSON_DATE, Set.of(group107));
-        saveLesson(databases, LESSON_DATE.plusDays(7), Set.of(group107));
-        saveLesson(algorithms, LESSON_DATE.plusDays(1), Set.of(group107, group207));
-        saveLesson(physics, LESSON_DATE.plusDays(2), Set.of(group207));
+        saveLesson(teacher, databases, LESSON_DATE, Set.of(group107));
+        saveLesson(teacher, databases, LESSON_DATE.plusDays(7), Set.of(group107));
+        saveLesson(teacher, algorithms, LESSON_DATE.plusDays(1), Set.of(group107, group207));
+        saveLesson(teacher, physics, LESSON_DATE.plusDays(2), Set.of(group207));
+        saveLesson(teacher, history, LESSON_DATE.plusDays(3), Set.of(group407)).setCancelled(true);
+        saveLesson(otherTeacher, chemistry, LESSON_DATE.plusDays(4), Set.of(group407));
 
     }
 
@@ -115,10 +128,48 @@ class SubjectRepositoryTest {
 
     }
 
-    private void saveLesson(Subject subject, LocalDate date, Set<Group> groups) {
+    @Test
+    void findAllByTeacherId_shouldReturnEverySubjectOnceSortedByNameWithCancelledLessons_whenTeacherHasLessons() {
 
-        Lesson lesson = new Lesson(subject, teacher, room, timeSlot, date, LessonType.LECTURE, new HashSet<>(groups));
+        assertThat(subjectRepository.findAllByTeacherId(teacher.getId()))
+                .containsExactly(algorithms, databases, history, physics);
+
+    }
+
+    @Test
+    void findAllByTeacherId_shouldReturnOnlySubjectsOfThatTeacher_whenAnotherTeacherHasOtherSubjects() {
+
+        assertThat(subjectRepository.findAllByTeacherId(otherTeacher.getId()))
+                .containsExactly(chemistry);
+
+    }
+
+    @Test
+    void findAllByTeacherId_shouldReturnEmptyList_whenTeacherHasNoLessons() {
+        assertThat(subjectRepository.findAllByTeacherId(idleTeacher.getId())).isEmpty();
+    }
+
+    @Test
+    void findAllByTeacherId_shouldLoadDepartmentTogetherWithSubject_whenTeacherHasLessons() {
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Subject foundSubject = subjectRepository.findAllByTeacherId(teacher.getId()).getFirst();
+        boolean departmentIsLoaded = entityManager.getEntityManagerFactory().getPersistenceUnitUtil()
+                .isLoaded(foundSubject, "department");
+
+        assertThat(departmentIsLoaded).isTrue();
+
+    }
+
+    private Lesson saveLesson(Teacher lessonTeacher, Subject subject, LocalDate date, Set<Group> groups) {
+
+        Lesson lesson = new Lesson(subject, lessonTeacher, room, timeSlot, date, LessonType.LECTURE,
+                new HashSet<>(groups));
         entityManager.persist(lesson);
+
+        return lesson;
 
     }
 

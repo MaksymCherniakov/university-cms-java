@@ -4,12 +4,12 @@ import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.row.user.UserRow;
 import com.university_cms.exception.user.RoleChangeNotAllowedException;
 import com.university_cms.model.enums.RoleName;
+import com.university_cms.security.WithCurrentUser;
 import com.university_cms.service.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(AdminUserController.class)
 @Import(SecurityConfig.class)
-@WithMockUser(roles = "ADMIN")
+@WithCurrentUser(roles = "ADMIN")
 class AdminUserControllerTest {
 
     private static final Long USER_ID = 7L;
@@ -139,7 +139,7 @@ class AdminUserControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "STAFF")
+    @WithCurrentUser(roles = "STAFF")
     void addRole_shouldReturnForbidden_whenUserIsStaff() throws Exception {
 
         mockMvc.perform(post("/admin/users/{id}/roles/{role}", USER_ID, "ADMIN").with(csrf()))

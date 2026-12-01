@@ -2,8 +2,10 @@ package com.university_cms.controller.university;
 
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.form.university.GroupStudentForm;
+import com.university_cms.security.TestCurrentUsers;
 import com.university_cms.service.university.FacultyService;
 import com.university_cms.service.university.GroupService;
+import com.university_cms.service.user.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -12,8 +14,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -182,10 +182,10 @@ class GroupControllerSecurityTest {
     @ValueSource(strings = {"TEACHER", "STUDENT"})
     void addStudent_shouldThrowAccessDeniedExceptionAndChangeNothing_whenUserIsTeacherOrStudent(String role) {
 
-        Authentication authentication = loginWithRole(role);
+        CurrentUser currentUser = loginWithRole(role);
 
         assertThatThrownBy(() -> groupController.addStudent(groupId, studentForm, studentBindingResult, model,
-                authentication, redirectAttributes))
+                currentUser, redirectAttributes))
                 .isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(groupService);
@@ -196,10 +196,10 @@ class GroupControllerSecurityTest {
     @ValueSource(strings = {"STAFF", "ADMIN", "OWNER"})
     void addStudent_shouldBeAllowed_whenUserIsStaffAdminOrOwner(String role) {
 
-        Authentication authentication = loginWithRole(role);
+        CurrentUser currentUser = loginWithRole(role);
 
         assertThatCode(() -> groupController.addStudent(groupId, studentForm, studentBindingResult, model,
-                authentication, redirectAttributes))
+                currentUser, redirectAttributes))
                 .doesNotThrowAnyException();
 
         verify(groupService).addStudent(groupId, studentId);
@@ -258,23 +258,23 @@ class GroupControllerSecurityTest {
     @ValueSource(strings = {"TEACHER", "STUDENT"})
     void details_shouldBeAllowedAndNotLoadCandidates_whenUserIsTeacherOrStudent(String role) {
 
-        Authentication authentication = loginWithRole(role);
+        CurrentUser currentUser = loginWithRole(role);
 
-        assertThatCode(() -> groupController.details(groupId, model, authentication)).doesNotThrowAnyException();
+        assertThatCode(() -> groupController.details(groupId, model, currentUser)).doesNotThrowAnyException();
 
         verify(groupService).findDetails(groupId);
         verifyNoMoreInteractions(groupService);
 
     }
 
-    private static Authentication loginWithRole(String role) {
+    private static CurrentUser loginWithRole(String role) {
 
-        Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
-                "test", "password", AuthorityUtils.createAuthorityList("ROLE_" + role));
+        CurrentUser currentUser = TestCurrentUsers.currentUser("test@university.example", role);
 
-        TestSecurityContextHolder.setAuthentication(authentication);
+        TestSecurityContextHolder.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(currentUser,
+                currentUser.getPassword(), currentUser.getAuthorities()));
 
-        return authentication;
+        return currentUser;
 
     }
 

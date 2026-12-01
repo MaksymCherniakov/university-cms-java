@@ -19,6 +19,8 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
 
     boolean existsBySubjectId(Long subjectId);
 
+    boolean existsByTeacherId(Long teacherId);
+
     @Query("""
             SELECT EXISTS (
                 SELECT 1

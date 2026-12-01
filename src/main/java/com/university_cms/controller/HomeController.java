@@ -2,8 +2,8 @@ package com.university_cms.controller;
 
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.university.StudentService;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
+import com.university_cms.service.user.CurrentUser;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,8 +18,6 @@ public class HomeController {
     public static final String HOME_VIEW           = "index";
     public static final String OWN_GROUP_ATTRIBUTE = "ownGroup";
 
-    private static final String STUDENT_AUTHORITY = "ROLE_" + RoleName.STUDENT;
-
     private final StudentService studentService;
 
     public HomeController(StudentService studentService) {
@@ -28,26 +26,14 @@ public class HomeController {
 
     @GetMapping("/")
     public String home(Model model,
-                       Authentication authentication) {
+                       @AuthenticationPrincipal CurrentUser currentUser) {
 
-        if (isStudent(authentication)) {
-            studentService.findOwnGroup(authentication.getName())
+        if (currentUser.hasRole(RoleName.STUDENT)) {
+            studentService.findOwnGroup(currentUser.getId())
                     .ifPresent(group -> model.addAttribute(OWN_GROUP_ATTRIBUTE, group));
         }
 
         return HOME_VIEW;
-
-    }
-
-    private static boolean isStudent(Authentication authentication) {
-
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            if (STUDENT_AUTHORITY.equals(authority.getAuthority())) {
-                return true;
-            }
-        }
-
-        return false;
 
     }
 

@@ -1,12 +1,14 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.SecurityConfig;
+import com.university_cms.controller.enums.message.StudentMessage;
 import com.university_cms.dto.form.university.StudentForm;
 import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.StudentRow;
 import com.university_cms.exception.university.StudentHasOtherRolesException;
 import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.exception.user.EmailTakenException;
+import com.university_cms.security.WithCurrentUser;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.StudentService;
 import jakarta.persistence.EntityNotFoundException;
@@ -19,7 +21,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -47,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(StudentController.class)
 @Import(SecurityConfig.class)
-@WithMockUser(roles = "STAFF")
+@WithCurrentUser(roles = "STAFF")
 class StudentControllerTest {
 
     private static final GroupOption FIT_107 = new GroupOption(5L, "FIT-107");
@@ -436,7 +437,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void list_shouldShowEditButtonWithDataOfStudent_whenUserIsAdmin() throws Exception {
 
         when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
@@ -458,7 +459,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void update_shouldChangeDataOfStudentAndReturnToSameFilterAndPage_whenFormIsValid() throws Exception {
 
         ArgumentCaptor<StudentForm> changedForm = ArgumentCaptor.forClass(StudentForm.class);
@@ -478,7 +479,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "OWNER")
+    @WithCurrentUser(roles = "OWNER")
     void update_shouldChangeDataOfStudent_whenUserIsOwner() throws Exception {
 
         mockMvc.perform(editStudentRequest())
@@ -499,7 +500,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void update_shouldShowEditWindowWithErrorsAndTypedValues_whenFieldIsEmpty() throws Exception {
 
         when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
@@ -522,7 +523,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void update_shouldShowErrorNearEmailInEditWindow_whenEmailIsTaken() throws Exception {
 
         when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
@@ -539,7 +540,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void update_shouldReturnNotFound_whenStudentDoesNotExist() throws Exception {
 
         doThrow(new EntityNotFoundException("not found")).when(studentService).update(eq(SHEVCHENKO.id()), any());
@@ -550,7 +551,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void list_shouldShowDeleteButtonAndWindow_whenUserIsAdmin() throws Exception {
 
         when(studentService.findPage(StudentService.ALL_GROUPS, 0)).thenReturn(ONE_PAGE);
@@ -573,7 +574,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void delete_shouldDeleteStudentAndReturnToSameFilterAndPage_whenUserIsAdmin() throws Exception {
 
         mockMvc.perform(post(DELETE_URL).with(csrf())
@@ -588,7 +589,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "OWNER")
+    @WithCurrentUser(roles = "OWNER")
     void delete_shouldDeleteStudent_whenUserIsOwner() throws Exception {
 
         mockMvc.perform(post(DELETE_URL).with(csrf()))
@@ -609,7 +610,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void delete_shouldShowMessage_whenAccountOfStudentHasOtherRoles() throws Exception {
 
         doThrow(new StudentHasOtherRolesException(SHEVCHENKO.id())).when(studentService).delete(SHEVCHENKO.id());
@@ -623,7 +624,7 @@ class StudentControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithCurrentUser(roles = "ADMIN")
     void delete_shouldReturnNotFound_whenStudentDoesNotExist() throws Exception {
 
         doThrow(new EntityNotFoundException("not found")).when(studentService).delete(SHEVCHENKO.id());

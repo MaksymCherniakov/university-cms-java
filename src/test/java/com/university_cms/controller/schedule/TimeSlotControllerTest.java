@@ -2,12 +2,12 @@ package com.university_cms.controller.schedule;
 
 import com.university_cms.config.SecurityConfig;
 import com.university_cms.dto.row.schedule.TimeSlotRow;
+import com.university_cms.security.WithCurrentUser;
 import com.university_cms.service.schedule.TimeSlotService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(TimeSlotController.class)
 @Import(SecurityConfig.class)
-@WithMockUser(roles = "STAFF")
+@WithCurrentUser(roles = "STAFF")
 class TimeSlotControllerTest {
 
     private static final TimeSlotRow FIRST_PAIR = new TimeSlotRow(1L, 1, LocalTime.of(8, 30), LocalTime.of(10, 0), 15);

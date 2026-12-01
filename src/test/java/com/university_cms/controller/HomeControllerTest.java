@@ -4,18 +4,19 @@ import com.university_cms.config.SecurityConfig;
 import com.university_cms.controller.enums.MenuSection;
 import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.service.university.StudentService;
+import com.university_cms.service.user.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -30,11 +31,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+/**
+ * The logged-in users are CurrentUser objects, as DatabaseUserDetailsService gives them after the login: the home page
+ * reads the id of the account from them.
+ */
 @WebMvcTest(HomeController.class)
 @Import(SecurityConfig.class)
 class HomeControllerTest {
 
-    private static final String STUDENT_EMAIL = "olena.shevchenko@university.example";
+    private static final CurrentUser STUDENT = currentUser(21L, "olena.shevchenko@university.example", "ROLE_STUDENT");
+    private static final CurrentUser OWNER   = currentUser(1L, "owner@university.example", "ROLE_OWNER");
+    private static final CurrentUser ADMIN   = currentUser(2L, "admin@university.example", "ROLE_ADMIN");
+    private static final CurrentUser STAFF   = currentUser(3L, "staff@university.example", "ROLE_STAFF");
+    private static final CurrentUser TEACHER = currentUser(4L, "teacher@university.example", "ROLE_TEACHER");
+
+    // After the login Spring Security also adds an authority of the way of login, which is not a role
+    private static final CurrentUser STAFF_WITH_FACTOR = currentUser(6L, "factor@university.example", "ROLE_STAFF",
+            "FACTOR_PASSWORD");
 
     private static final GroupOption FIT_107 = new GroupOption(5L, "FIT-107");
 
@@ -45,12 +58,11 @@ class HomeControllerTest {
     private StudentService studentService;
 
     @Test
-    @WithMockUser(username = STUDENT_EMAIL, roles = "STUDENT")
     void home_shouldShowOwnGroupWithLinkToItsPage_whenStudentIsInGroup() throws Exception {
 
-        when(studentService.findOwnGroup(STUDENT_EMAIL)).thenReturn(Optional.of(FIT_107));
+        when(studentService.findOwnGroup(STUDENT.getId())).thenReturn(Optional.of(FIT_107));
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").with(user(STUDENT)))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute(HomeController.OWN_GROUP_ATTRIBUTE, FIT_107))
                 .andExpect(content().string(containsString("Your group:")))
@@ -61,12 +73,11 @@ class HomeControllerTest {
     }
 
     @Test
-    @WithMockUser(username = STUDENT_EMAIL, roles = "STUDENT")
     void home_shouldShowMessageAboutDeanOffice_whenStudentHasNoGroup() throws Exception {
 
-        when(studentService.findOwnGroup(STUDENT_EMAIL)).thenReturn(Optional.empty());
+        when(studentService.findOwnGroup(STUDENT.getId())).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").with(user(STUDENT)))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeDoesNotExist(HomeController.OWN_GROUP_ATTRIBUTE))
                 .andExpect(content().string(containsString("You are not in a group yet. Contact the dean")))
@@ -75,10 +86,10 @@ class HomeControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER"})
-    void home_shouldNeitherLookForGroupNorShowIt_whenUserIsNotStudent(String role) throws Exception {
+    @MethodSource("usersWhoAreNotStudents")
+    void home_shouldNeitherLookForGroupNorShowIt_whenUserIsNotStudent(CurrentUser currentUser) throws Exception {
 
-        mockMvc.perform(get("/").with(user(STUDENT_EMAIL).roles(role)))
+        mockMvc.perform(get("/").with(user(currentUser)))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeDoesNotExist(HomeController.OWN_GROUP_ATTRIBUTE))
                 .andExpect(content().string(not(containsString("Your group:"))))
@@ -89,21 +100,19 @@ class HomeControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
     void home_shouldReturnIndexViewWithMenuGroups_whenRootPageIsRequested() throws Exception {
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").with(user(ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(view().name(HomeController.HOME_VIEW))
-                .andExpect(model().attribute(MenuAdvice.MENU_GROUPS_ATTRIBUTE, MenuSection.byGroup()));
+                .andExpect(model().attribute(MenuAdvice.MENU_GROUPS_ATTRIBUTE, MenuSection.byGroup(ADMIN.getRoles())));
 
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
     void home_shouldRenderEveryMenuGroupAsDropdown_whenNavbarIsRendered() throws Exception {
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").with(user(ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Reference data")))
                 .andExpect(content().string(containsString("People")))
@@ -113,15 +122,28 @@ class HomeControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
-    void home_shouldRenderLinkToEverySection_whenPageIsOpened() throws Exception {
+    void home_shouldRenderLinkToEverySectionOfAdmin_whenPageIsOpened() throws Exception {
 
-        var result = mockMvc.perform(get("/"))
+        var result = mockMvc.perform(get("/").with(user(ADMIN)))
                 .andExpect(status().isOk());
 
         for (MenuSection section : MenuSection.values()) {
-            result.andExpect(content().string(containsString("href=\"" + section.getPath() + "\"")));
+            if (section.isAllowedFor(ADMIN.getRoles())) {
+                result.andExpect(content().string(containsString("href=\"" + section.getPath() + "\"")));
+            }
         }
+
+    }
+
+    @Test
+    void home_shouldShowMyCoursesOnlyToTeacher_whenAdminOrTeacherOpensPage() throws Exception {
+
+        String myCoursesLink = "href=\"" + MenuSection.MY_COURSES.getPath() + "\"";
+
+        mockMvc.perform(get("/").with(user(ADMIN)))
+                .andExpect(content().string(not(containsString(myCoursesLink))));
+        mockMvc.perform(get("/").with(user(TEACHER)))
+                .andExpect(content().string(containsString(myCoursesLink)));
 
     }
 
@@ -145,27 +167,25 @@ class HomeControllerTest {
 
     }
 
-
     @Test
-    @WithMockUser(roles = "STUDENT")
-    void home_shouldShowOnlyLessonsAndSubjects_whenUserIsStudent() throws Exception {
+    void home_shouldShowOnlyLessonsSubjectsAndTeachers_whenUserIsStudent() throws Exception {
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").with(user(STUDENT)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/lessons\"")))
                 .andExpect(content().string(containsString("href=\"/subjects\"")))
+                .andExpect(content().string(containsString("href=\"/teachers\"")))
                 .andExpect(content().string(not(containsString("href=\"/faculties\""))))
-                .andExpect(content().string(not(containsString("href=\"/teachers\""))));
+                .andExpect(content().string(not(containsString("href=\"/students\""))));
 
     }
 
     @Test
-    @WithMockUser(username = "staff@university.example", roles = "STAFF")
     void home_shouldShowEmailRoleAndLogoutButton_whenUserIsLoggedIn() throws Exception {
 
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/").with(user(STAFF)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("staff@university.example")))
+                .andExpect(content().string(containsString(STAFF.getUsername())))
                 .andExpect(content().string(containsString("(Staff)")))
                 .andExpect(content().string(containsString("action=\"/logout\"")));
 
@@ -174,13 +194,19 @@ class HomeControllerTest {
     @Test
     void home_shouldShowOnlyRoles_whenUserAlsoHasFactorAuthority() throws Exception {
 
-        mockMvc.perform(get("/").with(user("staff@university.example")
-                        .authorities(new SimpleGrantedAuthority("ROLE_STAFF"),
-                                new SimpleGrantedAuthority("FACTOR_PASSWORD"))))
+        mockMvc.perform(get("/").with(user(STAFF_WITH_FACTOR)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("(Staff)")))
                 .andExpect(content().string(not(containsString("role.null"))));
 
+    }
+
+    private static Stream<CurrentUser> usersWhoAreNotStudents() {
+        return Stream.of(OWNER, ADMIN, STAFF, TEACHER);
+    }
+
+    private static CurrentUser currentUser(Long id, String email, String... authorities) {
+        return new CurrentUser(id, email, "hash", AuthorityUtils.createAuthorityList(authorities), true);
     }
 
 }

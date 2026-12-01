@@ -300,3 +300,131 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
 * Deactivating and activating students (US-46, US-47, US-48): it belongs to user management.
 * Moving all students of a group to the next year (US-38): a separate feature.
 * Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+
+---
+
+# Feature: teacher management (Teachers)
+
+Source stories: US-9, US-33, US-34, US-46, US-51, US-70, US-71, US-72, US-73, US-74, US-75, US-76; rules 5, 15.
+A "course" of a teacher is a `Subject`. The courses of a teacher are not stored: they are the different subjects of the
+lessons of the teacher (SPEC section 3.2). Assigning or reassigning a teacher to a course means changing a lesson.
+
+## Features to implement
+
+### F1. List of teachers (US-70)
+Given a user is logged in with any role (ADMIN, OWNER, STAFF, TEACHER, STUDENT)
+* the user can open `/teachers` and see all teachers with the name, the email, the department and the status
+  (deactivated teachers are marked), sorted by last name and first name; the name of a teacher is a link to the page
+  of the teacher;
+* the page shows a message when there are no teachers.
+
+The forms of creating, editing and deleting are modal windows on the list page, as for subjects, groups and students.
+
+### F2. Teacher page (US-71)
+Given a user is logged in with any role
+* the user can open `/teachers/{id}` and see the name, the email, the department, the status and the courses of the
+  teacher (the different subjects of their lessons, cancelled lessons included, one query) with code and department,
+  sorted by name;
+* a teacher without lessons shows "No courses yet"; a teacher that does not exist gives 404.
+
+### F3. Create a teacher (US-33, US-34, US-72)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees the button "Create", and it opens a modal window with the first name, the last name, the email and the
+  department;
+* an account with the role TEACHER and a teacher profile are created; the system generates a one-time password, and
+  `passwordChangeRequired` is `true` (rule 15);
+* if a field is empty or too long, the email has a wrong format or is already taken (rule 5: compared without case), or
+  the department is not chosen, the list page is shown again with the window open and the error near the field;
+  nothing is saved and the typed values stay.
+
+### F4. Edit a teacher (US-73, US-72)
+Given a user is logged in with the role ADMIN or OWNER
+* the user sees an icon button (a pencil, tooltip "Edit") in every row, and it opens the same window filled with the
+  first name, the last name, the email and the department;
+* the same validation as in F3 is used; the teacher's own email is not counted as taken; the lessons stay with the
+  teacher; a teacher that does not exist gives 404.
+
+Given a user is logged in with the role STAFF
+* the user does not see the pencil and its window, and a direct POST request gets 403.
+
+### F5. Delete a teacher (US-74)
+Given a user is logged in with the role ADMIN or OWNER
+* the user sees an icon button (a trash can, tooltip "Delete") in every row; it opens a confirmation window with the
+  name of the teacher, and the teacher is deleted with a POST request;
+* the profile, the account and its roles are deleted;
+* a teacher with lessons (past, future or cancelled) is not deleted, and the list page shows a message that the
+  lessons must be given to another teacher first or the teacher can be deactivated;
+* a teacher whose account has other roles too (for example, STAFF) is not deleted, and the list page shows a message
+  about it.
+
+Given a user is logged in with the role STAFF
+* the user does not see the trash can and its window, and a direct POST request gets 403.
+
+### F6. My courses (US-75, US-76)
+Given a user is logged in with the role TEACHER
+* the user sees the menu item "My courses" and can open `/my-courses`;
+* the page shows only the courses of this teacher (the different subjects of their lessons, as in F2), not the
+  courses of other teachers; the teacher is found by the account of the logged-in user (`Teacher.user`), it is not
+  chosen on the page;
+* a teacher without lessons sees "You have no courses yet";
+* an account with the role TEACHER without a teacher profile sees "Your account is not linked to a teacher profile.
+  Contact the dean's office", and the page does not fail.
+
+Given a user is logged in without the role TEACHER (OWNER, ADMIN, STAFF, STUDENT)
+* the user does not see the menu item "My courses", and `/my-courses` gets 403 and the page "Access denied".
+
+### F7. Access by role (US-9)
+Given a user is logged in with the role TEACHER or STUDENT
+* the user sees the list and the teacher pages only: no "Create" button, no icon buttons, no "Actions" column and no
+  modal windows in the page;
+* direct requests to create, change or delete a teacher get 403 and the page "Access denied".
+
+Given a user is not logged in
+* every `/teachers` and `/my-courses` request redirects to the login page.
+
+Access is checked in three places: URL rules in `SecurityConfig`, annotations with `@PreAuthorize` on the methods of
+`TeacherController` and `MyCoursesController`, and hiding the buttons and the windows in the templates
+(`sec:authorize`).
+
+## Access by role
+
+| Action                    | OWNER    | ADMIN    | STAFF    | TEACHER  | STUDENT  |
+|---------------------------|----------|----------|----------|----------|----------|
+| List of teachers          | Yes      | Yes      | Yes      | Yes      | Yes      |
+| Teacher page with courses | Yes      | Yes      | Yes      | Yes      | Yes      |
+| Create a teacher          | Yes      | Yes      | Yes      | No (403) | No (403) |
+| Edit a teacher            | Yes      | Yes      | No (403) | No (403) | No (403) |
+| Delete a teacher          | Yes      | Yes      | No (403) | No (403) | No (403) |
+| My courses                | No (403) | No (403) | No (403) | Yes      | No (403) |
+
+A user with several roles gets the rights of all of them (SPEC section 2): for example, STAFF + TEACHER opens
+My courses.
+
+## Edge cases and their tests
+
+| Case                                               | Expected                                     |
+|----------------------------------------------------|----------------------------------------------|
+| No teachers                                        | message "There are no teachers yet"          |
+| Teacher without lessons (teacher page, My courses) | "No courses yet" / "You have no courses yet" |
+| Several lessons of one subject                     | the subject is shown once                    |
+| Lessons of another teacher                         | their subjects are not shown in My courses   |
+| Only cancelled lessons of a subject                | the subject is shown                         |
+| TEACHER account without a teacher profile          | message on My courses, not 500               |
+| Create with a taken email (other case of letters)  | error near the email                         |
+| Create or edit without a department                | error near the department                    |
+| Create with a department that does not exist       | 404, neither account nor teacher is saved    |
+| Edit keeps its own email                           | saved, not a duplicate                       |
+| Delete a teacher with lessons                      | not deleted, message on the list page        |
+| Delete a teacher with other roles                  | not deleted, message on the list page        |
+| Delete a teacher without lessons                   | profile and account deleted                  |
+| Teacher id that does not exist                     | 404                                          |
+
+## Not part of this feature
+
+* Assigning or reassigning a teacher to a course: there is no link "subject - teacher" (SPEC 3.2); it is done by
+  creating and changing lessons (US-22, US-27), a separate feature.
+* The schedule of a teacher (US-18, US-19): it belongs to the schedule feature.
+* Sending the one-time password by email (rule 15, US-51): there is no mail in the project yet.
+* Deactivating and activating teachers (US-46, US-47, US-49): it belongs to user management.
+* Adding and removing the role TEACHER in the admin panel (US-41, US-42, US-43).
+* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.

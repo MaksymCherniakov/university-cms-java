@@ -45,7 +45,7 @@ login pages.
 Who creates accounts:
 - a student registers by themselves and gets the role STUDENT;
 - STAFF, ADMIN or OWNER can also create a student account with the form "Create student" (US-64);
-- only ADMIN or OWNER has access to the form "Create teacher".
+- STAFF, ADMIN or OWNER creates a teacher account with the form "Create teacher" (US-33).
 
 Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not
 logged in":
@@ -74,7 +74,8 @@ ADMIN is the administrator of the system and has full rights:
 - can edit past lessons;
 - can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers,
   subjects, etc.); otherwise deleting is not possible;
-- can delete a student (the profile together with the account, US-68).
+- can delete a student (the profile together with the account, US-68);
+- changes the data of a teacher (US-73) and deletes a teacher who has no lessons (US-74).
 
 STAFF is a dean's office employee who makes the schedule:
 - sees the schedule of any group, teacher or room;
@@ -83,6 +84,8 @@ STAFF is a dean's office employee who makes the schedule:
   them;
 - sees the list of all students and creates student accounts (US-64, US-66), but does not change the data of a student
   (first name, last name, email) and does not delete students (only ADMIN and OWNER do it, US-50, US-68);
+- creates teacher accounts (US-33), but does not change the data of a teacher and does not delete teachers (only ADMIN
+  and OWNER do it, US-73, US-74);
 - creates and changes reference data and groups, but does not delete them (only ADMIN and OWNER delete, US-53);
 - does not edit past lessons.
 
@@ -90,6 +93,8 @@ TEACHER is a teacher:
 - sees their own schedule and the schedule of any group, teacher or room;
 - sees the list of subjects (read-only: no create, edit or delete);
 - sees the list of groups and the page of any group (read-only: no create, edit or delete);
+- sees the list of teachers and the page of any teacher with their subjects (read-only, US-70, US-71);
+- sees their own subjects on the page "My courses" (US-75);
 - cancels only their own lessons: one by one or all repeated lessons at once;
 - does not create or change lessons;
 - does not see the list of all students: the students of a group are shown on the page of the group.
@@ -98,6 +103,8 @@ STUDENT is a student:
 - sees the schedule of their group (it is set in the filter by default) and the schedule of any group;
 - sees the list of subjects (read-only: no create, edit or delete);
 - sees the list of groups and the page of any group (read-only: no create, edit or delete);
+- sees the list of teachers and the page of any teacher with their subjects (read-only, US-70, US-71), but not the
+  schedule of a teacher (US-17);
 - does not choose pairs: the schedule is linked to the group;
 - does not create or change lessons;
 - sees their own group on the home page (US-69), and does not see the list of all students: the students of a group
@@ -162,6 +169,12 @@ Lesson      // one lesson
   lesson".
 - Subjects of a group. The subjects ("courses") of a group are not stored: they are the different subjects of the
   lessons of this group (US-60).
+- Subjects of a teacher. The subjects ("courses") of a teacher are not stored either: they are the different subjects
+  of the lessons of this teacher, cancelled lessons included (US-71, US-75). A teacher gets a subject when STAFF
+  assigns a lesson of this subject to the teacher (US-22, US-27).
+- My courses. The page "My courses" finds the teacher profile by the account of the logged-in user (`Teacher.user`); the
+  teacher is never chosen by hand. An account with the role TEACHER has a profile (it is created together with the role,
+  US-33, US-41); if the profile is still missing, the page shows a message and does not fail (US-76).
 - Student's group. A student belongs to at most one group.
 - Groups and faculties. A group belongs to a faculty, not to a department. Group names are unique only inside a faculty,
   so "107" can exist in many faculties. They are told apart by the short name of the faculty ("FIT-107").
@@ -176,6 +189,11 @@ Lesson      // one lesson
   does not change. A student whose account has other roles too (for example, STAFF) is not deleted, because the account
   is still needed. To keep a student in the history (for example, after graduation), the student is deactivated
   instead (US-48).
+- Deleting a teacher. Lessons refer to a teacher, so a teacher who has lessons (past, future or cancelled) is not
+  deleted: the lessons are given to another teacher first (US-27), or the teacher is deactivated to keep the history
+  (US-46). A teacher without lessons is deleted by ADMIN or OWNER together with the account (with its roles), like a
+  student. A teacher whose account has other roles too (for example, STAFF) is not deleted, because the account is
+  still needed (US-74).
 - Subjects and teachers. There is no link "subject - teacher": STAFF assigns lessons, and any teacher can teach any
   subject. A subject can exist without a teacher (while there are no lessons), and a teacher can exist without lessons.
   For the same reason there is no link "subject - group". The teacher and the groups are chosen in a lesson (US-22),
@@ -467,6 +485,21 @@ US-60. View a group ✅
   without students shows "There are no students in this group yet"; a group without lessons shows "No subjects yet".
   A group that does not exist gives 404.
 
+US-70. View the list of teachers ✅
+- **Given** a logged-in user with any role,
+- **When** the user opens the page "Teachers",
+- **Then** the user sees all teachers (first name, last name, email, department, deactivated teachers are marked),
+  sorted by last name and first name; the name of a teacher is a link to the page of the teacher. The button "Create" is
+  shown to STAFF, ADMIN and OWNER, the buttons "Edit" and "Delete" only to ADMIN and OWNER. TEACHER and STUDENT see the
+  list only; a direct request to change a teacher without the right gets 403 (US-9).
+
+US-71. View a teacher ✅
+- **Given** a logged-in user with any role,
+- **When** the user opens the page of a teacher,
+- **Then** the user sees the name, the email, the department, the status and the subjects of the teacher (the different
+  subjects of their lessons) with code and department. A teacher without lessons shows "No courses yet". A teacher that
+  does not exist gives 404. The schedule of the teacher is not on this page (US-19).
+
 ### 4.3 STUDENT
 
 US-15. Student schedule ✅
@@ -516,6 +549,20 @@ US-21. Cancelling someone else's lesson ⚠️
 - **Given** there is a lesson taught by another teacher,
 - **When** a TEACHER tries to cancel it,
 - **Then** the system refuses: a teacher can cancel only their own lessons.
+
+US-75. My courses ✅
+- **Given** a user is logged in with the role TEACHER,
+- **When** the user opens the page "My courses",
+- **Then** the user sees only their own subjects (the different subjects of their lessons, US-71) with code and
+  department, sorted by name; the subjects of other teachers are not shown. A teacher without lessons sees
+  "You have no courses yet". The teacher is found by the account of the user and is not chosen. Users without the role
+  TEACHER get 403.
+
+US-76. Teacher account without a profile ⚠️
+- **Given** a user has the role TEACHER, but no teacher profile is linked to the account,
+- **When** the user opens the page "My courses",
+- **Then** the page does not fail and shows "Your account is not linked to a teacher profile. Contact the dean's
+  office".
 
 ### 4.5 STAFF
 
@@ -581,11 +628,11 @@ US-32. Room is too small ⚠️
 - **Then** the system shows the warning "The room has fewer seats than students", but the lesson is saved.
 
 US-33. Create a teacher (separate form) ✅
-- **Given** a user with the role ADMIN or STAFF,
+- **Given** a user with the role STAFF, ADMIN or OWNER,
 - **When** the user opens the separate form "Create teacher" and enters email, first name, last name and department,
 - **Then** an account with the role TEACHER and a teacher profile are created, and the system generates a one-time
-  password and sends it to the teacher's email (rule 15). The role TEACHER is assigned automatically and is not chosen
-  in the form.
+  password (rule 15). The role TEACHER is assigned automatically and is not chosen in the form. Sending the password by
+  email is not implemented yet, so the teacher can log in only when the email feature exists (US-51).
 
 US-34. Duplicate email ⚠️
 - **Given** a user with this email already exists,
@@ -616,6 +663,13 @@ US-38. Move the students of a group to the next year ✅
 - **Then** all active students of group A move to group B, the names of both groups do not change, and the past lessons
   of group A stay with it in the history; if group B is not from the next year or is from another faculty, the system
   refuses.
+
+US-72. Wrong teacher data ⚠️
+- **Given** STAFF, ADMIN or OWNER fills in the form "Create teacher" (or ADMIN or OWNER changes the data of a teacher,
+  US-73),
+- **When** the first name, the last name or the email is empty or too long, the email has a wrong format, a user with
+  this email already exists (US-34), or the department is not chosen,
+- **Then** the system shows an error near the field and does not save the teacher.
 
 US-61. Wrong group data ⚠️
 - **Given** STAFF or ADMIN fills in the form of a group (create or edit),
@@ -755,6 +809,19 @@ US-53. Delete a record without references ✅
 - **Given** nothing refers to a group, subject, room, department or faculty,
 - **When** ADMIN deletes it,
 - **Then** the record is deleted; STAFF does not have this right.
+
+US-73. Edit a teacher ✅
+- **Given** a user with the role ADMIN or OWNER, and there is a teacher with a mistake in their data,
+- **When** the user changes the first name, the last name, the email or the department of the teacher,
+- **Then** the changes are saved after the checks of US-72 (the teacher's own email is not counted as taken); the
+  lessons stay with the teacher. STAFF does not have this right (403).
+
+US-74. Delete a teacher ✅
+- **Given** a user with the role ADMIN or OWNER, and a teacher without lessons whose account has only the role TEACHER,
+- **When** the user deletes the teacher after a confirmation (a POST request),
+- **Then** the profile and the account are deleted. A teacher with lessons (past, future or cancelled) or whose account
+  has other roles too is not deleted, and the system explains why: the lessons must be given to another teacher first,
+  or the teacher can be deactivated (US-46). STAFF does not have this right (403).
 
 US-68. Delete a student ✅
 - **Given** a user with the role ADMIN or OWNER, and a student whose account has only the role STUDENT,

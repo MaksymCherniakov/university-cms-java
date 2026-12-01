@@ -13,6 +13,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import static com.university_cms.model.enums.RoleName.ADMIN;
 import static com.university_cms.model.enums.RoleName.OWNER;
 import static com.university_cms.model.enums.RoleName.STAFF;
+import static com.university_cms.model.enums.RoleName.TEACHER;
 
 /**
  * Security settings. Passwords are stored only as BCrypt hashes. The users come from the only UserDetailsService bean,
@@ -26,13 +27,15 @@ import static com.university_cms.model.enums.RoleName.STAFF;
 public class SecurityConfig {
 
     /** Expressions for @PreAuthorize; one role each, a method that two roles may call combines them with " or ". */
-    public static final String HAS_ROLE_STAFF = "hasRole('STAFF')";
-    public static final String HAS_ROLE_ADMIN = "hasRole('ADMIN')";
-    public static final String HAS_ROLE_OWNER = "hasRole('OWNER')";
+    public static final String HAS_ROLE_STAFF   = "hasRole('STAFF')";
+    public static final String HAS_ROLE_ADMIN   = "hasRole('ADMIN')";
+    public static final String HAS_ROLE_OWNER   = "hasRole('OWNER')";
+    public static final String HAS_ROLE_TEACHER = "hasRole('TEACHER')";
 
     private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login"};
-    private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*"};
-    private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete", "/students/*/delete"};
+    private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*", "/teachers", "/teachers/*"};
+    private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete", "/students/*/delete",
+            "/teachers/*/delete"};
     private static final String[] STAFF_PATHS     = {"/faculties/**", "/departments/**", "/subjects/**",
             "/groups/**", "/rooms/**", "/time-slots/**", "/teachers/**", "/students/**"};
 
@@ -73,6 +76,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, DELETE_PATHS).hasAnyRole(ADMIN.name(), OWNER.name())
                 // All other pages of reference data, groups and people
                 .requestMatchers(STAFF_PATHS).hasAnyRole(STAFF.name(), ADMIN.name(), OWNER.name())
+                // Own subjects of a teacher; ADMIN and OWNER have no own subjects without the role TEACHER
+                .requestMatchers("/my-courses").hasRole(TEACHER.name())
                 // Home page and schedule
                 .anyRequest().authenticated();
 

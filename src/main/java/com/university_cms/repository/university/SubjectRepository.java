@@ -12,10 +12,6 @@ import java.util.List;
 @Repository
 public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
-    /**
-     * All subjects in the given order, with their department.
-     * The entity graph loads the department in the same query, so there is no extra query per subject.
-     */
     @Override
     @EntityGraph(attributePaths = {"department"})
     List<Subject> findAll(Sort sort);
@@ -30,5 +26,15 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
             ORDER BY subject.name
             """)
     List<Subject> findAllByGroupId(Long groupId);
+
+    @Query("""
+            SELECT DISTINCT subject
+            FROM Lesson lesson
+                JOIN lesson.subject subject
+                JOIN FETCH subject.department department
+            WHERE lesson.teacher.id = :teacherId
+            ORDER BY subject.name
+            """)
+    List<Subject> findAllByTeacherId(Long teacherId);
 
 }

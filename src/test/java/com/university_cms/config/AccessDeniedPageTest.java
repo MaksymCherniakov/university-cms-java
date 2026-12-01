@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -29,7 +30,7 @@ class AccessDeniedPageTest {
     void errorPage_shouldShowAccessDeniedPage_whenStatusIsForbidden() throws Exception {
 
         mockMvc.perform(get("/error")
-                        .with(user("student@university.example").roles("STUDENT"))
+                        .with(user(currentUser("student@university.example", "STUDENT")))
                         .accept(MediaType.TEXT_HTML)
                         .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 403))
                 .andExpect(status().isForbidden())

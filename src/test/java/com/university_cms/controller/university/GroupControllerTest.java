@@ -1,6 +1,7 @@
 package com.university_cms.controller.university;
 
 import com.university_cms.config.SecurityConfig;
+import com.university_cms.controller.enums.message.GroupMessage;
 import com.university_cms.dto.form.university.GroupForm;
 import com.university_cms.dto.row.university.FacultyRow;
 import com.university_cms.dto.row.university.GroupRow;
@@ -28,6 +29,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.List;
 
+import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -895,7 +897,7 @@ class GroupControllerTest {
     }
 
     private static RequestPostProcessor loggedIn(String role) {
-        return user(USERNAME).roles(role);
+        return user(currentUser(USERNAME, role));
     }
 
     private static MockHttpServletRequestBuilder createRequest(GroupForm form) {

@@ -1,4 +1,4 @@
-package com.university_cms.controller.university;
+package com.university_cms.controller.enums.message;
 
 /**
  * The messages that the group list page shows after a redirect. The key is the key of messages.properties; an enum

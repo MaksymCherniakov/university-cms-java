@@ -157,12 +157,11 @@ class StudentServiceTest {
     @Test
     void findOwnGroup_shouldReturnGroupWithShortNameOfFaculty_whenStudentIsInGroup() {
 
-        String email = shevchenkoOlena.getUser().getEmail();
         group107.addStudent(shevchenkoOlena);
 
-        when(studentRepository.findWithGroupByUserEmail(email)).thenReturn(Optional.of(shevchenkoOlena));
+        when(studentRepository.findWithGroupByUserId(accountId)).thenReturn(Optional.of(shevchenkoOlena));
 
-        assertThat(studentService.findOwnGroup(email))
+        assertThat(studentService.findOwnGroup(accountId))
                 .contains(new GroupOption(group107.getId(), faculty.getShortName() + "-" + group107.getName()));
 
     }
@@ -170,22 +169,18 @@ class StudentServiceTest {
     @Test
     void findOwnGroup_shouldReturnEmpty_whenStudentHasNoGroup() {
 
-        String email = shevchenkoOlena.getUser().getEmail();
+        when(studentRepository.findWithGroupByUserId(accountId)).thenReturn(Optional.of(shevchenkoOlena));
 
-        when(studentRepository.findWithGroupByUserEmail(email)).thenReturn(Optional.of(shevchenkoOlena));
-
-        assertThat(studentService.findOwnGroup(email)).isEmpty();
+        assertThat(studentService.findOwnGroup(accountId)).isEmpty();
 
     }
 
     @Test
     void findOwnGroup_shouldReturnEmpty_whenAccountHasNoStudentProfile() {
 
-        String email = newAccount.getEmail();
+        when(studentRepository.findWithGroupByUserId(accountId)).thenReturn(Optional.empty());
 
-        when(studentRepository.findWithGroupByUserEmail(email)).thenReturn(Optional.empty());
-
-        assertThat(studentService.findOwnGroup(email)).isEmpty();
+        assertThat(studentService.findOwnGroup(accountId)).isEmpty();
 
     }
 

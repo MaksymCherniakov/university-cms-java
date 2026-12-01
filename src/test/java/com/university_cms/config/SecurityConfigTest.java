@@ -3,6 +3,7 @@ package com.university_cms.config;
 import com.university_cms.controller.enums.MenuSection;
 import com.university_cms.controller.user.LoginController;
 import com.university_cms.dto.view.university.GroupDetails;
+import com.university_cms.dto.view.university.TeacherWithSubjects;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.RoomService;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.util.EnumSet;
 import java.util.List;
 
+import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
@@ -51,12 +53,8 @@ class SecurityConfigTest {
 
     private static final String FACULTIES_URL = "/faculties";
 
-    /**
-     * Pages of reference data, teachers and students: STAFF, ADMIN and OWNER. The lists of subjects and groups are not
-     * here: every logged-in user can read them.
-     */
     private static final String[] STAFF_PAGES =
-            {FACULTIES_URL, "/departments", "/rooms", "/time-slots", "/teachers", "/students"};
+            {FACULTIES_URL, "/departments", "/rooms", "/time-slots", "/students"};
 
     private static final String USERNAME = "test";
 
@@ -77,6 +75,14 @@ class SecurityConfigTest {
     private static final String GROUPS_URL = "/groups";
     private static final String GROUP_URL  = GROUPS_URL + "/" + FIT_107.id();
     private static final String GROUP_DELETE_URL = GROUP_URL + "/delete";
+
+    private static final TeacherWithSubjects PETRENKO = new TeacherWithSubjects(1L, "Ivan", "Petrenko",
+            "ivan.petrenko@example.com", "Software Engineering", true, List.of());
+
+    private static final String TEACHERS_URL        = "/teachers";
+    private static final String TEACHER_URL         = TEACHERS_URL + "/" + PETRENKO.id();
+    private static final String TEACHER_DELETE_URL  = TEACHER_URL + "/delete";
+    private static final String MY_COURSES_URL      = "/my-courses";
 
     private static final String STUDENTS_URL       = "/students";
     private static final String STUDENT_URL        = STUDENTS_URL + "/1";
@@ -140,7 +146,7 @@ class SecurityConfigTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/lessons", "/faculties", "/departments", "/subjects", "/groups", "/rooms",
-            "/time-slots", "/teachers", "/students", "/admin/users"})
+            "/time-slots", "/teachers", "/students", "/admin/users", "/my-courses"})
     void page_shouldRedirectToLogin_whenUserIsAnonymous(String path) throws Exception {
 
         mockMvc.perform(get(path))
@@ -286,6 +292,79 @@ class SecurityConfigTest {
 
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void teachersList_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        mockMvc.perform(get(TEACHERS_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void teacherPage_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        when(teacherService.findWithSubjects(PETRENKO.id())).thenReturn(PETRENKO);
+
+        mockMvc.perform(get(TEACHER_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TEACHER", "STUDENT"})
+    void teachersCreate_shouldReturnForbidden_whenUserIsTeacherOrStudent(String role) throws Exception {
+
+        mockMvc.perform(post(TEACHERS_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @Test
+    void teachersDelete_shouldReturnForbidden_whenUserIsStaff() throws Exception {
+
+        mockMvc.perform(post(TEACHER_DELETE_URL).with(loggedIn(RoleName.STAFF.name())).with(csrf()))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void teachersDelete_shouldRedirectToList_whenUserIsAdminOrOwner(String role) throws Exception {
+
+        mockMvc.perform(post(TEACHER_DELETE_URL).with(loggedIn(role)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(TEACHERS_URL));
+
+    }
+
+    @Test
+    void myCourses_shouldBeAvailable_whenUserIsTeacher() throws Exception {
+
+        mockMvc.perform(get(MY_COURSES_URL).with(loggedIn(RoleName.TEACHER.name())))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "STUDENT"})
+    void myCourses_shouldReturnForbidden_whenUserIsNotTeacher(String role) throws Exception {
+
+        mockMvc.perform(get(MY_COURSES_URL).with(loggedIn(role)))
+                .andExpect(status().isForbidden());
+
+    }
+
+    @Test
+    void teacherPage_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(TEACHER_URL))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+    }
+
     // Students: STAFF, ADMIN and OWNER; TEACHER and STUDENT see the students of a group on its page only
 
     @ParameterizedTest
@@ -400,7 +479,7 @@ class SecurityConfigTest {
     }
 
     private static RequestPostProcessor loggedIn(String... roles) {
-        return user(USERNAME).roles(roles);
+        return user(currentUser(USERNAME, roles));
     }
 
 }

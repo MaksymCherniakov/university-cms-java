@@ -1,12 +1,24 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
 <head>
     <title th:text="#{teachers.title}">Teachers</title>
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{teachers.heading}">Teachers</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{teachers.heading}">Teachers</h1>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#teacherModal"
+                th:text="#{teachers.button.create}"
+                sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')">Create</button>
+    </div>
+
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}"
+         th:text="#{${errorMessageKey}}">The teacher cannot be deleted</div>
 
     <p class="text-muted" th:if="${#lists.isEmpty(teachers)}" th:text="#{teachers.empty}">
         There are no teachers yet.
@@ -21,12 +33,17 @@
                 <th scope="col" th:text="#{teachers.column.email}">Email</th>
                 <th scope="col" th:text="#{teachers.column.department}">Department</th>
                 <th scope="col" th:text="#{table.column.status}">Status</th>
+                <th scope="col" th:text="#{teachers.column.actions}"
+                    sec:authorize="hasAnyRole('ADMIN', 'OWNER')">Actions</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="teacher, teacherStat : ${teachers}">
                 <td th:text="${teacherStat.count}">1</td>
-                <td th:text="${teacher.lastName + ' ' + teacher.firstName}">Petrenko Ivan</td>
+                <td>
+                    <a th:href="@{/teachers/{id}(id=${teacher.id})}"
+                       th:text="${teacher.lastName + ' ' + teacher.firstName}">Petrenko Ivan</a>
+                </td>
                 <td th:text="${teacher.email}">ivan.petrenko@example.com</td>
                 <td th:text="${teacher.departmentName}">Software Engineering</td>
                 <td>
@@ -35,10 +52,130 @@
                     <span th:unless="${teacher.active}" class="badge text-bg-secondary"
                           th:text="#{status.inactive}">Inactive</span>
                 </td>
+                <td sec:authorize="hasAnyRole('ADMIN', 'OWNER')">
+                    <button class="btn btn-sm btn-outline-primary" type="button"
+                            data-bs-toggle="modal" data-bs-target="#teacherModal"
+                            th:attr="title=#{teachers.button.edit}, aria-label=#{teachers.button.edit},
+                                     data-edit-teacher-id=${teacher.id},
+                                     data-edit-teacher-first-name=${teacher.firstName},
+                                     data-edit-teacher-last-name=${teacher.lastName},
+                                     data-edit-teacher-email=${teacher.email},
+                                     data-edit-teacher-department-id=${teacher.departmentId}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                        </svg>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" type="button"
+                            data-bs-toggle="modal" data-bs-target="#teacherDeleteModal"
+                            th:attr="title=#{teachers.button.delete}, aria-label=#{teachers.button.delete},
+                                     data-delete-teacher-id=${teacher.id},
+                                     data-delete-teacher-name=${teacher.lastName + ' ' + teacher.firstName}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+                             viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                        </svg>
+                    </button>
+                </td>
             </tr>
             </tbody>
         </table>
     </div>
+
+    <!--/* After a failed save the server renders the window with the typed values and the errors and opens it
+            again ("openModal"). */-->
+    <div class="modal fade" id="teacherModal" tabindex="-1" aria-labelledby="teacherModalTitle" aria-hidden="true"
+         sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"
+         th:attr="data-open=${openModal},
+                  data-teachers-url=@{/teachers},
+                  data-create-title=#{teachers.create.heading},
+                  data-edit-title=#{teachers.edit.heading}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" novalidate th:object="${teacherForm}"
+                  th:action="${teacherId == null} ? @{/teachers} : @{/teachers/{id}(id=${teacherId})}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="teacherModalTitle"
+                        th:text="${teacherId == null} ? #{teachers.create.heading} : #{teachers.edit.heading}">
+                        New teacher
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="firstName"
+                               th:text="#{teachers.form.firstName}">First name</label>
+                        <input class="form-control" type="text" id="firstName" th:field="*{firstName}" maxlength="100"
+                               th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{firstName}">First name error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="lastName" th:text="#{teachers.form.lastName}">Last name</label>
+                        <input class="form-control" type="text" id="lastName" th:field="*{lastName}" maxlength="100"
+                               th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{lastName}">Last name error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="email" th:text="#{teachers.form.email}">Email</label>
+                        <input class="form-control" type="email" id="email" th:field="*{email}" maxlength="255"
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{email}">Email error</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="departmentId"
+                               th:text="#{teachers.form.department}">Department</label>
+                        <select class="form-select" id="departmentId" th:field="*{departmentId}"
+                                th:classappend="${#fields.hasErrors('departmentId')} ? 'is-invalid'">
+                            <option value="" th:text="#{teachers.form.department.choose}">Choose a department</option>
+                            <option th:each="department : ${departments}" th:value="${department.id}"
+                                    th:text="${department.facultyName + ' - ' + department.name}">Faculty - Department</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{departmentId}">Department error</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-primary" th:text="#{form.save}">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="teacherDeleteModal" tabindex="-1" aria-labelledby="teacherDeleteModalTitle"
+         aria-hidden="true" sec:authorize="hasAnyRole('ADMIN', 'OWNER')"
+         th:attr="data-teachers-url=@{/teachers}">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post" th:action="@{/teachers}">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="teacherDeleteModalTitle"
+                        th:text="#{teachers.delete.heading}">Delete teacher</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"
+                            th:attr="aria-label=#{form.cancel}"></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        <span th:text="#{teachers.delete.confirm}">Are you sure you want to delete the teacher</span>
+                        <strong id="teacherDeleteName"></strong>?
+                    </p>
+                    <p class="text-muted mb-0" th:text="#{teachers.delete.account}">
+                        The account of the teacher is deleted too.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                            th:text="#{form.cancel}">Cancel</button>
+                    <button type="submit" class="btn btn-danger" th:text="#{teachers.button.delete}">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script defer th:src="@{/js/teacher-modal.js}" sec:authorize="hasAnyRole('STAFF', 'ADMIN', 'OWNER')"></script>
 </main>
 </body>
 </html>
