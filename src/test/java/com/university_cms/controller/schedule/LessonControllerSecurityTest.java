@@ -8,6 +8,7 @@ import com.university_cms.service.schedule.TimeSlotService;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,7 +35,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-@SpringJUnitConfig(classes = {LessonController.class, LessonControllerSecurityTest.MethodSecurityConfig.class})
+@SpringJUnitConfig(classes = {LessonController.class, CurrentDate.class,
+        LessonControllerSecurityTest.MethodSecurityConfig.class})
 class LessonControllerSecurityTest {
 
     @Configuration

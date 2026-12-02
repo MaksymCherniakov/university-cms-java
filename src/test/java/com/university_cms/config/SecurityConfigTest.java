@@ -15,6 +15,7 @@ import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.StudentService;
 import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * they return empty lists, which is enough, because here only the status of the response matters.
  */
 @WebMvcTest
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CurrentDate.class})
 class SecurityConfigTest {
 
     private static final String FACULTIES_URL = "/faculties";

@@ -29,8 +29,10 @@ import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapperImpl;
 import com.university_cms.service.mapper.schedule.LessonMapper;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,15 +42,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TimeZone;
 
 import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -84,6 +89,9 @@ class LessonServiceTest {
     private static final String SECOND_GROUP_NAME = "108";
     private static final String NEXT_GROUP_NAME   = "207";
 
+    private static final ZoneId EARLIEST_ZONE = ZoneId.of("Pacific/Pago_Pago");
+    private static final ZoneId LATEST_ZONE   = ZoneId.of("Pacific/Kiritimati");
+
     private static final LocalDate  TODAY       = LocalDate.now();
     private static final LocalDate  PAST_DATE   = TODAY.minusDays(1);
     private static final LocalDate  LESSON_DATE = TODAY.plusDays(7);
@@ -109,6 +117,9 @@ class LessonServiceTest {
 
     @Spy
     private LessonMapper lessonMapper = new LessonMapperImpl();
+
+    @Spy
+    private CurrentDate currentDate = new CurrentDate();
 
     @InjectMocks
     private LessonService lessonService;
@@ -154,6 +165,8 @@ class LessonServiceTest {
             new HashSet<>(Set.of(group107)));
     private final Lesson todayLesson     = new Lesson(subject, teacher, room, timeSlot, TODAY, LESSON_TYPE,
             new HashSet<>(Set.of(group107)));
+    private final Lesson earliestZoneTodayLesson = new Lesson(subject, teacher, room, timeSlot,
+            LocalDate.now(EARLIEST_ZONE), LESSON_TYPE, new HashSet<>(Set.of(group107)));
     private final Lesson cancelledLesson = new Lesson(subject, teacher, room, timeSlot, LESSON_DATE, LESSON_TYPE,
             new HashSet<>(Set.of(group107)));
 
@@ -165,6 +178,11 @@ class LessonServiceTest {
 
     private final String teacherName = teacher.getUser().getLastName() + " " + teacher.getUser().getFirstName();
     private final String roomName    = room.getBuilding() + ", " + room.getName();
+
+    @AfterEach
+    void resetTimeZone() {
+        LocaleContextHolder.resetLocaleContext();
+    }
 
     @BeforeEach
     void setGeneratedIds() {
@@ -184,6 +202,7 @@ class LessonServiceTest {
         ReflectionTestUtils.setField(editedLesson       , "id", LESSON_ID);
         ReflectionTestUtils.setField(pastLesson         , "id", LESSON_ID);
         ReflectionTestUtils.setField(todayLesson        , "id", LESSON_ID);
+        ReflectionTestUtils.setField(earliestZoneTodayLesson, "id", LESSON_ID);
         ReflectionTestUtils.setField(cancelledLesson    , "id", LESSON_ID);
 
         cancelledLesson.setCancelled(true);
@@ -586,6 +605,29 @@ class LessonServiceTest {
         when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(pastLesson));
 
         assertThat(lessonService.cancel(LESSON_ID, owner).isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void cancel_shouldCancelLesson_whenLessonIsTodayInZoneOfUser() {
+
+        LocaleContextHolder.setTimeZone(TimeZone.getTimeZone(EARLIEST_ZONE));
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(earliestZoneTodayLesson));
+
+        assertThat(lessonService.cancel(LESSON_ID, staff).isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void cancel_shouldThrowLessonInPastException_whenLessonIsAlreadyYesterdayInZoneOfUser() {
+
+        LocaleContextHolder.setTimeZone(TimeZone.getTimeZone(LATEST_ZONE));
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(earliestZoneTodayLesson));
+
+        assertThatThrownBy(() -> lessonService.cancel(LESSON_ID, staff))
+                .isInstanceOf(LessonInPastException.class);
+
+        assertThat(earliestZoneTodayLesson.isCancelled()).isFalse();
 
     }
 

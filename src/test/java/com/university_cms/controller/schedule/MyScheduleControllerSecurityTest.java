@@ -2,6 +2,7 @@ package com.university_cms.controller.schedule;
 
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.ScheduleService;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.schedule.ScheduleView;
 import com.university_cms.service.user.CurrentUser;
 import org.junit.jupiter.api.Test;
@@ -27,7 +28,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-@SpringJUnitConfig(classes = {MyScheduleController.class, MyScheduleControllerSecurityTest.MethodSecurityConfig.class})
+@SpringJUnitConfig(classes = {MyScheduleController.class, CurrentDate.class,
+        MyScheduleControllerSecurityTest.MethodSecurityConfig.class})
 class MyScheduleControllerSecurityTest {
 
     @Configuration

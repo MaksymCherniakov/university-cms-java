@@ -27,13 +27,13 @@ import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapper;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -58,11 +58,12 @@ public class LessonService {
     private final TimeSlotRepository    timeSlotRepository;
     private final GroupRepository       groupRepository;
     private final LessonMapper          lessonMapper;
+    private final CurrentDate           currentDate;
 
     public LessonService(LessonRepository lessonRepository, SubjectRepository subjectRepository,
                          TeacherRepository teacherRepository, RoomRepository roomRepository,
                          TimeSlotRepository timeSlotRepository, GroupRepository groupRepository,
-                         LessonMapper lessonMapper) {
+                         LessonMapper lessonMapper, CurrentDate currentDate) {
 
         this.lessonRepository   = lessonRepository;
         this.subjectRepository  = subjectRepository;
@@ -71,6 +72,7 @@ public class LessonService {
         this.timeSlotRepository = timeSlotRepository;
         this.groupRepository    = groupRepository;
         this.lessonMapper       = lessonMapper;
+        this.currentDate        = currentDate;
 
     }
 
@@ -206,7 +208,7 @@ public class LessonService {
 
     }
 
-    private static Lesson cancel(Lesson lesson, CurrentUser currentUser) {
+    private Lesson cancel(Lesson lesson, CurrentUser currentUser) {
 
         if (lesson.isCancelled()) {
             return lesson;
@@ -249,20 +251,20 @@ public class LessonService {
         }
     }
 
-    private static void checkLessonIsNotPast(Lesson lesson, CurrentUser currentUser) {
+    private void checkLessonIsNotPast(Lesson lesson, CurrentUser currentUser) {
         if (isPast(lesson.getDate()) && !canChangePast(currentUser)) {
             throw new LessonInPastException(lesson.getId());
         }
     }
 
-    private static void checkDateIsNotPast(LocalDate date, CurrentUser currentUser) {
+    private void checkDateIsNotPast(LocalDate date, CurrentUser currentUser) {
         if (isPast(date) && !canChangePast(currentUser)) {
             throw new LessonDateInPastException(date);
         }
     }
 
-    private static boolean isPast(LocalDate date) {
-        return date.isBefore(LocalDate.now(ZoneId.systemDefault()));
+    private boolean isPast(LocalDate date) {
+        return date.isBefore(currentDate.today());
     }
 
     private static boolean canChangePast(CurrentUser currentUser) {

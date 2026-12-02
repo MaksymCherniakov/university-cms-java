@@ -14,6 +14,7 @@ import com.university_cms.exception.schedule.LessonNotOwnedException;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.ScheduleService;
 import com.university_cms.service.schedule.ScheduleView;
+import com.university_cms.service.time.CurrentDate;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,7 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(MyScheduleController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CurrentDate.class})
 class MyScheduleControllerTest {
 
     private static final String USERNAME         = "user@university.example";

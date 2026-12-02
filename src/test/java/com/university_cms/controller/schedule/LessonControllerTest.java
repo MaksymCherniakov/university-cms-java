@@ -20,6 +20,7 @@ import com.university_cms.service.schedule.TimeSlotService;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(LessonController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CurrentDate.class})
 class LessonControllerTest {
 
     private static final CurrentUser STAFF_USER = currentUser("staff@university.example", "STAFF");

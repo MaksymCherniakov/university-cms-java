@@ -440,7 +440,9 @@ There is no "schedule" entity: a schedule is the list of lessons of a group or a
 A lesson is never deleted: "delete" in the lesson management is "cancel" (SPEC section 3.2, rule 6).
 
 Every schedule page has the filter "Period": a date field and the list "Day" / "Month", sent as query parameters
-(`?date=2026-12-01&view=day`). By default the date is today and the period is "Day". The service turns them into the
+(`?date=2026-12-01&view=day`). By default the date is today and the period is "Day". "Today" is the day in the time zone
+of the browser of the user: `timezone.js` saves the zone in the cookie `timezone`, and `BrowserTimeZoneLocaleResolver`
+puts it to the request (`CurrentDate`); without the cookie the zone of the server is used. The service turns them into the
 first and the last day of the period: "Day" is the chosen date only, "Month" is from the first to the last day of the
 calendar month of the chosen date (both days included). The lessons are shown in a table grouped by days, sorted by
 date and pair number; the month shows only the days that have lessons, there is no calendar grid.

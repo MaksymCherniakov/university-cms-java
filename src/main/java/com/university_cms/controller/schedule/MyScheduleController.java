@@ -10,6 +10,7 @@ import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.ScheduleService;
 import com.university_cms.service.schedule.ScheduleView;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,7 +27,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -55,10 +55,13 @@ public class MyScheduleController {
 
     private final ScheduleService scheduleService;
     private final LessonService   lessonService;
+    private final CurrentDate     currentDate;
 
-    public MyScheduleController(ScheduleService scheduleService, LessonService lessonService) {
+    public MyScheduleController(ScheduleService scheduleService, LessonService lessonService,
+                                CurrentDate currentDate) {
         this.scheduleService = scheduleService;
         this.lessonService   = lessonService;
+        this.currentDate     = currentDate;
     }
 
     @CanViewMySchedule
@@ -134,7 +137,7 @@ public class MyScheduleController {
                 : scheduleService.findStudentSchedule(currentUser.getId(), date, view);
 
         model.addAttribute(DATE_ATTRIBUTE, date);
-        model.addAttribute(TODAY_ATTRIBUTE, LocalDate.now(ZoneId.systemDefault()));
+        model.addAttribute(TODAY_ATTRIBUTE, currentDate.today());
         model.addAttribute(VIEW_ATTRIBUTE, view);
         model.addAttribute(VIEWS_ATTRIBUTE, ScheduleView.values());
         model.addAttribute(TEACHER_ATTRIBUTE, teacher);
@@ -151,8 +154,8 @@ public class MyScheduleController {
 
     }
 
-    private static LocalDate dateOrToday(LocalDate date) {
-        return date == null ? LocalDate.now(ZoneId.systemDefault()) : date;
+    private LocalDate dateOrToday(LocalDate date) {
+        return date == null ? currentDate.today() : date;
     }
 
     private static String redirectToSchedule(LocalDate date, ScheduleView view, RedirectAttributes redirectAttributes) {

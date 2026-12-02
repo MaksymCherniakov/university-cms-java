@@ -16,6 +16,7 @@ import com.university_cms.service.schedule.TimeSlotService;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,7 +37,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Locale;
 
 @Controller
@@ -79,10 +79,12 @@ public class LessonController {
     private final RoomService     roomService;
     private final TimeSlotService timeSlotService;
     private final GroupService    groupService;
+    private final CurrentDate     currentDate;
 
     public LessonController(LessonService lessonService, SubjectService subjectService,
                             TeacherService teacherService, RoomService roomService,
-                            TimeSlotService timeSlotService, GroupService groupService) {
+                            TimeSlotService timeSlotService, GroupService groupService,
+                            CurrentDate currentDate) {
 
         this.lessonService   = lessonService;
         this.subjectService  = subjectService;
@@ -90,6 +92,7 @@ public class LessonController {
         this.roomService     = roomService;
         this.timeSlotService = timeSlotService;
         this.groupService    = groupService;
+        this.currentDate     = currentDate;
 
     }
 
@@ -263,8 +266,8 @@ public class LessonController {
 
     }
 
-    private static LocalDate dateOrToday(LocalDate date) {
-        return date == null ? LocalDate.now(ZoneId.systemDefault()) : date;
+    private LocalDate dateOrToday(LocalDate date) {
+        return date == null ? currentDate.today() : date;
     }
 
     private static String redirectToList(LocalDate date, ScheduleView view, RedirectAttributes redirectAttributes) {
