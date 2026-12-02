@@ -67,6 +67,7 @@ class SecurityConfigTest {
     private static final String LESSONS_URL        = "/lessons";
     private static final String ADMIN_USERS_URL    = "/admin/users";
 
+    private static final String COURSES_URL        = "/courses";
     private static final String SUBJECTS_URL       = "/subjects";
     private static final String SUBJECT_URL        = SUBJECTS_URL + "/1";
     private static final String SUBJECT_DELETE_URL = SUBJECT_URL + "/delete";
@@ -271,6 +272,54 @@ class SecurityConfigTest {
 
         mockMvc.perform(get(GROUP_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
+
+    }
+
+    @Test
+    void courses_shouldBeAvailable_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(COURSES_URL))
+                .andExpect(status().isOk());
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void courses_shouldRedirectToSubjects_whenUserHasAnyRole(String role) throws Exception {
+
+        mockMvc.perform(get(COURSES_URL).with(loggedIn(role)))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(SUBJECTS_URL));
+
+    }
+
+    @Test
+    void courses_shouldRedirectToLogin_whenAnonymousUserSendsPost() throws Exception {
+
+        mockMvc.perform(post(COURSES_URL).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {SUBJECTS_URL, SUBJECT_URL, SUBJECT_DELETE_URL})
+    void subjectsPost_shouldRedirectToLogin_whenUserIsAnonymous(String path) throws Exception {
+
+        mockMvc.perform(post(path).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+    }
+
+    @Test
+    void courses_shouldShowOnlyCoursesAndLoginInMenu_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(COURSES_URL))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + LOGIN_URL + "\"")))
+                .andExpect(content().string(not(containsString("nav-item dropdown"))))
+                .andExpect(content().string(not(containsString("action=\"" + LOGOUT_URL + "\""))));
 
     }
 

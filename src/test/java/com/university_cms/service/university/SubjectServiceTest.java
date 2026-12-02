@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
+import com.university_cms.dto.row.university.PublicCourseRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.model.university.Department;
@@ -73,6 +74,18 @@ class SubjectServiceTest {
 
         assertThat(subjectService.findAllRows())
                 .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_ID, DEPARTMENT_NAME));
+
+    }
+
+    @Test
+    void findAllPublicCourses_shouldReturnOnlyCodeNameAndDepartmentName_whenSubjectsExist() {
+
+        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department(DEPARTMENT_NAME));
+
+        when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
+
+        assertThat(subjectService.findAllPublicCourses())
+                .containsExactly(new PublicCourseRow(SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_NAME));
 
     }
 

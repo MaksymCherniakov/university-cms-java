@@ -68,8 +68,10 @@ public class SecurityConfig {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rules) {
 
         rules
-                // Anonymous user sees only the login page
+                // Anonymous user sees only the login page and the static files
                 .requestMatchers(PUBLIC_PATHS).permitAll()
+                // The only page with data that an anonymous user opens: code, name and department of courses
+                .requestMatchers(HttpMethod.GET, "/courses").permitAll()
                 // Users and roles
                 .requestMatchers("/admin/**").hasAnyRole(ADMIN.name(), OWNER.name())
                 // Pages that every logged-in user reads

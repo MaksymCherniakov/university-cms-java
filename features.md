@@ -678,7 +678,6 @@ it was), and the data of the page: the service method returns the DTO with the t
 | Page                   | Anonymous | STUDENT / TEACHER | STAFF / ADMIN / OWNER |
 |------------------------|-----------|-------------------|-----------------------|
 | `/courses`             | Yes       | redirect `/subjects` | redirect `/subjects` |
-| `/login`               | Yes       | redirect `/`      | redirect `/`          |
 | `/subjects`            | login     | Yes               | Yes                   |
 | `/groups`, `/teachers` | login     | Yes               | Yes                   |
 | `/lessons`, `/admin/**`, `/my-*` | login | by role (as before) | by role (as before) |

@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
+import com.university_cms.dto.row.university.PublicCourseRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.model.university.Department;
@@ -41,6 +42,16 @@ public class SubjectService {
         return subjectRepository.findAll(Sort.by("name")).stream()
                 .map(SubjectService::toRow)
                 .toList();
+    }
+
+    public List<PublicCourseRow> findAllPublicCourses() {
+        return subjectRepository.findAll(Sort.by("name")).stream()
+                .map(SubjectService::toPublicCourse)
+                .toList();
+    }
+
+    private static PublicCourseRow toPublicCourse(Subject subject) {
+        return new PublicCourseRow(subject.getCode(), subject.getName(), subject.getDepartment().getName());
     }
 
     static SubjectRow toRow(Subject subject) {

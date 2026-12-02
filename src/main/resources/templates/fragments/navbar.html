@@ -30,6 +30,16 @@
                 </li>
             </ul>
 
+            <!--/* An anonymous user sees only the public list of courses (US-79) and the login link. */-->
+            <ul class="navbar-nav me-auto" sec:authorize="!isAuthenticated()">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/courses}" th:text="#{navbar.courses}">Courses</a>
+                </li>
+            </ul>
+            <div class="d-flex ms-auto" sec:authorize="!isAuthenticated()">
+                <a class="btn btn-outline-light btn-sm" th:href="@{/login}" th:text="#{navbar.login}">Log in</a>
+            </div>
+
             <!--/* The logged-in user: the email, the roles and the logout button. Logout is a POST form: th:action
                     adds the CSRF token, and a link (GET) would not work with enabled CSRF protection. */-->
             <div class="d-flex align-items-center ms-auto" sec:authorize="isAuthenticated()">
