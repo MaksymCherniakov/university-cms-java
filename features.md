@@ -925,3 +925,5 @@ Source stories: US-5, US-8, US-9, US-10, US-46, US-47, US-49, US-51, US-55, US-5
 
 * A check in a real browser: the tests use MockMvc, so JavaScript (modal windows, the time zone cookie) is not run.
 * Sending the one-time password by email: the test sets a known password in place of the email.
+
+
