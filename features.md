@@ -461,7 +461,9 @@ teachers.
 Given a user is logged in with the role STAFF, ADMIN or OWNER
 * the user sees the button "Create", and it opens a modal window with the subject, the teacher, the room, the pair, the
   date, the type (lecture, practice, lab) and the groups (one or more);
-* only active teachers are offered (rule 11); all subjects, rooms, pairs and groups ("FIT-107") are offered;
+* only active teachers are offered (rule 11), and `LessonService` refuses a deactivated teacher too (error near the
+  teacher field); when a lesson is edited, its own teacher stays even if deactivated; all subjects, rooms, pairs and
+  groups ("FIT-107") are offered;
 * the lesson is saved with `cancelled = false` and appears in the schedules of the teacher and the groups;
 * if a field is empty or no group is chosen, the list page is shown again with the window open and the error near the
   field; nothing is saved and the typed values stay;

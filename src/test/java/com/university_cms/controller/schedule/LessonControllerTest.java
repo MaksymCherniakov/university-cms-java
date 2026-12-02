@@ -11,6 +11,7 @@ import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.TeacherInactiveException;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.RoomService;
@@ -281,6 +282,37 @@ class LessonControllerTest {
                 .andExpect(model().attribute(LessonController.OPEN_MODAL_ATTRIBUTE, true))
                 .andExpect(model().attributeHasFieldErrorCode(LessonController.FORM_ATTRIBUTE, "date",
                         LessonController.DATE_PAST_ERROR_CODE));
+
+    }
+
+    @Test
+    void create_shouldShowErrorNearTeacher_whenTeacherIsNotActive() throws Exception {
+
+        doThrow(new TeacherInactiveException(TEACHER_ID))
+                .when(lessonService).create(any(LessonForm.class), eq(STAFF_USER));
+
+        mockMvc.perform(validForm(post(LESSONS_URL)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(LessonController.LIST_VIEW))
+                .andExpect(model().attribute(LessonController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attributeHasFieldErrorCode(LessonController.FORM_ATTRIBUTE, "teacherId",
+                        LessonController.TEACHER_INACTIVE_ERROR_CODE));
+
+    }
+
+    @Test
+    void update_shouldShowErrorNearTeacher_whenTeacherIsNotActive() throws Exception {
+
+        doThrow(new TeacherInactiveException(TEACHER_ID))
+                .when(lessonService).update(eq(LESSON_ID), any(LessonForm.class), eq(STAFF_USER));
+
+        mockMvc.perform(validForm(post(LESSONS_URL + "/" + LESSON_ID)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(LessonController.LIST_VIEW))
+                .andExpect(model().attribute(LessonController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attribute(LessonController.LESSON_ID_ATTRIBUTE, LESSON_ID))
+                .andExpect(model().attributeHasFieldErrorCode(LessonController.FORM_ATTRIBUTE, "teacherId",
+                        LessonController.TEACHER_INACTIVE_ERROR_CODE));
 
     }
 

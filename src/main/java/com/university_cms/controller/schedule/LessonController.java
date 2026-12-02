@@ -7,6 +7,7 @@ import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.TeacherInactiveException;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.RoomService;
@@ -64,9 +65,11 @@ public class LessonController {
     public static final String DATE_PARAMETER = "date";
     public static final String VIEW_PARAMETER = "view";
 
-    public static final String DATE_PAST_ERROR_CODE = "lessons.form.date.past";
+    public static final String DATE_PAST_ERROR_CODE         = "lessons.form.date.past";
+    public static final String TEACHER_INACTIVE_ERROR_CODE  = "lessons.form.teacher.inactive";
 
     private static final String DATE_FIELD       = "date";
+    private static final String TEACHER_FIELD    = "teacherId";
     private static final String DEFAULT_VIEW     = "day";
     private static final String REDIRECT_TO_LIST = "redirect:/lessons";
 
@@ -122,6 +125,9 @@ public class LessonController {
         } catch (LessonDateInPastException _) {
             bindingResult.rejectValue(DATE_FIELD, DATE_PAST_ERROR_CODE);
             return listViewWithOpenModal(form, view, model, currentUser);
+        } catch (TeacherInactiveException _) {
+            bindingResult.rejectValue(TEACHER_FIELD, TEACHER_INACTIVE_ERROR_CODE);
+            return listViewWithOpenModal(form, view, model, currentUser);
         } catch (LessonConflictException exception) {
             model.addAttribute(CONFLICTS_ATTRIBUTE, exception.getConflicts());
             return listViewWithOpenModal(form, view, model, currentUser);
@@ -151,6 +157,9 @@ public class LessonController {
             lessonService.update(id, form, currentUser);
         } catch (LessonDateInPastException _) {
             bindingResult.rejectValue(DATE_FIELD, DATE_PAST_ERROR_CODE);
+            return editViewWithOpenModal(id, form, view, model, currentUser);
+        } catch (TeacherInactiveException _) {
+            bindingResult.rejectValue(TEACHER_FIELD, TEACHER_INACTIVE_ERROR_CODE);
             return editViewWithOpenModal(id, form, view, model, currentUser);
         } catch (LessonConflictException exception) {
             model.addAttribute(CONFLICTS_ATTRIBUTE, exception.getConflicts());

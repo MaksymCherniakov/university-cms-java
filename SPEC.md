@@ -344,7 +344,8 @@ classDiagram
     Other records (groups, subjects, rooms, etc.) are not deactivated. The state "active" is stored only in
     `User.active`, and is changed only there; student and teacher profiles have no state of their own.
     A deactivated user cannot log in and is not offered in selection forms, for example is not assigned to new lessons.
-    The user stays in already created lessons and in the history.
+    A lesson is not saved with a deactivated teacher: the service refuses it (when a lesson is changed, only if the
+    teacher is replaced). The user stays in already created lessons and in the history.
 12. In the filters of the schedule view, only groups that have at least one active student are shown.
     An active student is a student whose user has `active = true`; the role is not checked, and the profile and the
     group stay for history.

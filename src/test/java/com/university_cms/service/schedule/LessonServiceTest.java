@@ -10,6 +10,7 @@ import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
 import com.university_cms.exception.schedule.LessonNotOwnedException;
+import com.university_cms.exception.schedule.TeacherInactiveException;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -771,6 +772,51 @@ class LessonServiceTest {
 
     }
 
+    @Test
+    void create_shouldThrowTeacherInactiveExceptionAndSaveNothing_whenTeacherIsNotActive() {
+
+        otherTeacher.getUser().setActive(false);
+        mockReferencedRecordsWithTeacher(otherTeacher);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+        form.setTeacherId(OTHER_TEACHER_ID);
+
+        assertThatThrownBy(() -> lessonService.create(form, staff)).isInstanceOf(TeacherInactiveException.class);
+
+        verify(lessonRepository, never()).save(any(Lesson.class));
+
+    }
+
+    @Test
+    void update_shouldThrowTeacherInactiveExceptionAndChangeNothing_whenLessonIsGivenToNotActiveTeacher() {
+
+        otherTeacher.getUser().setActive(false);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+        mockReferencedRecordsWithTeacher(otherTeacher);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+        form.setTeacherId(OTHER_TEACHER_ID);
+
+        assertThatThrownBy(() -> lessonService.update(LESSON_ID, form, staff))
+                .isInstanceOf(TeacherInactiveException.class);
+
+        verify(lessonMapper, never()).update(any(), any(), any(), any(), any(), any(), any());
+
+    }
+
+    @Test
+    void update_shouldSaveChanges_whenTeacherOfTheLessonIsNotActiveAndStaysTheSame() {
+
+        teacher.getUser().setActive(false);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+        mockReferencedRecords();
+        mockBusyLessons(LESSON_DATE);
+
+        assertThat(lessonService.update(LESSON_ID, lessonForm(Set.of(FIRST_GROUP_ID)), staff).getTeacher())
+                .isSameAs(teacher);
+
+    }
+
     private void mockConflicts(LocalDate date, Lesson... busyLessons) {
 
         when(lessonRepository.findAllConflicting(date, TIME_SLOT_ID, TEACHER_ID, ROOM_ID,
@@ -783,6 +829,16 @@ class LessonServiceTest {
         when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID))).thenReturn(List.of(group107));
         when(lessonRepository.findAllConflicting(date, TIME_SLOT_ID, TEACHER_ID, ROOM_ID,
                 Set.of(FIRST_GROUP_ID))).thenReturn(List.of(busyLessons));
+
+    }
+
+    private void mockReferencedRecordsWithTeacher(Teacher chosenTeacher) {
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(teacherRepository.findById(chosenTeacher.getId())).thenReturn(Optional.of(chosenTeacher));
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.of(timeSlot));
+        when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID))).thenReturn(List.of(group107));
 
     }
 

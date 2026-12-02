@@ -11,6 +11,7 @@ import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
 import com.university_cms.exception.schedule.LessonNotOwnedException;
+import com.university_cms.exception.schedule.TeacherInactiveException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -134,6 +135,8 @@ public class LessonService {
         TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
         Set<Group> groups   = findGroups(form.getGroupIds());
 
+        checkTeacherIsActive(teacher);
+
         checkNoConflicts(null, teacher, room, timeSlot, form.getDate(), groups);
 
         return lessonRepository.save(new Lesson(subject, teacher, room, timeSlot, form.getDate(), form.getType(),
@@ -158,6 +161,10 @@ public class LessonService {
         Room       room     = findRoom(form.getRoomId());
         TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
         Set<Group> groups   = findGroups(form.getGroupIds());
+
+        if (!teacher.getId().equals(lesson.getTeacher().getId())) {
+            checkTeacherIsActive(teacher);
+        }
 
         checkNoConflicts(id, teacher, room, timeSlot, form.getDate(), groups);
 
@@ -233,6 +240,12 @@ public class LessonService {
     private static void checkLessonIsOwn(Lesson lesson, CurrentUser currentUser) {
         if (!currentUser.getId().equals(lesson.getTeacher().getUser().getId())) {
             throw new LessonNotOwnedException(lesson.getId());
+        }
+    }
+
+    private static void checkTeacherIsActive(Teacher teacher) {
+        if (!teacher.getUser().isActive()) {
+            throw new TeacherInactiveException(teacher.getId());
         }
     }
 
