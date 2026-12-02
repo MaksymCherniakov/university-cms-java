@@ -1,15 +1,19 @@
 package com.university_cms.service.user;
 
+import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.user.UserRepository;
+import com.university_cms.service.time.CurrentDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -37,7 +41,8 @@ import static org.mockito.Mockito.when;
 @SpringJUnitConfig(classes = {UserService.class, UserServiceSecurityTest.MethodSecurityConfig.class})
 class UserServiceSecurityTest {
 
-    private static final Long USER_ID = 1L;
+    private static final Long USER_ID       = 1L;
+    private static final Long OTHER_USER_ID = 2L;
 
     @Configuration
     @EnableMethodSecurity
@@ -46,6 +51,15 @@ class UserServiceSecurityTest {
 
     @MockitoBean
     private UserRepository userRepository;
+
+    @MockitoBean
+    private LessonRepository lessonRepository;
+
+    @MockitoBean
+    private SessionRegistry sessionRegistry;
+
+    @MockitoBean
+    private CurrentDate currentDate;
 
     @MockitoBean
     private RoleService roleService;
@@ -111,6 +125,53 @@ class UserServiceSecurityTest {
         UserDataForm form = new UserDataForm();
 
         assertThatThrownBy(() -> userService.updateData(USER_ID, form))
+                .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "STAFF")
+    void createStaffOrAdmin_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
+
+        NewUserForm form = new NewUserForm();
+
+        assertThatThrownBy(() -> userService.createStaffOrAdmin(form))
+                .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "STAFF")
+    void findDataForm_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
+
+        assertThatThrownBy(() -> userService.findDataForm(USER_ID))
+                .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "STAFF")
+    void deactivate_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
+
+        assertThatThrownBy(() -> userService.deactivate(USER_ID, OTHER_USER_ID))
+                .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "STAFF")
+    void activate_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
+
+        assertThatThrownBy(() -> userService.activate(USER_ID))
+                .isInstanceOf(AccessDeniedException.class);
+
+    }
+
+    @Test
+    @WithMockUser(roles = "STAFF")
+    void resetPassword_shouldThrowAccessDeniedException_whenUserIsNotAdminOrOwner() {
+
+        assertThatThrownBy(() -> userService.resetPassword(USER_ID, OTHER_USER_ID))
                 .isInstanceOf(AccessDeniedException.class);
 
     }

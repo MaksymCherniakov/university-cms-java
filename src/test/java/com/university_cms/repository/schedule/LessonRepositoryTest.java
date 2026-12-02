@@ -332,6 +332,35 @@ class LessonRepositoryTest {
                 teacher.getId(), room.getId(), Set.of(group107.getId())));
     }
 
+    @Test
+    void existsFutureByTeacherUserId_shouldReturnTrue_whenTeacherHasLessonOnTheGivenDay() {
+
+        boolean exists = lessonRepository.existsFutureByTeacherUserId(teacherUser.getId(), dayAfterLesson.getDate());
+
+        assertThat(exists).isTrue();
+
+    }
+
+    @Test
+    void existsFutureByTeacherUserId_shouldReturnFalse_whenAllLessonsOfTeacherArePast() {
+
+        boolean exists = lessonRepository.existsFutureByTeacherUserId(teacherUser.getId(),
+                dayAfterLesson.getDate().plusDays(1));
+
+        assertThat(exists).isFalse();
+
+    }
+
+    @Test
+    void existsFutureByTeacherUserId_shouldReturnFalse_whenOnlyAnotherTeacherHasFutureLessons() {
+
+        boolean exists = lessonRepository.existsFutureByTeacherUserId(otherTeacherUser.getId(),
+                otherTeacherLesson.getDate().plusDays(1));
+
+        assertThat(exists).isFalse();
+
+    }
+
     private static void assertLinkedRecordsLoaded(List<Lesson> lessons) {
 
         assertThat(lessons).isNotEmpty();

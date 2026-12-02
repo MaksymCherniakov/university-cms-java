@@ -777,3 +777,74 @@ Given a user who has already set their own password
 * Sending the one-time password by email.
 * Automatic login after the registration.
 * Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+
+---
+
+# Feature: user management (Admin users)
+
+Source stories: US-40, US-45, US-46, US-47, US-49, US-50, US-51, US-54, US-55, US-56; rules 5, 15.
+Adding and removing the roles STAFF and ADMIN (US-40) already works on `/admin/users`; this feature adds the rest of
+the admin panel. ADMIN and OWNER open it, other roles get 403.
+
+## Features to implement
+
+### F1. Create STAFF and ADMIN (US-45)
+Given a user with the role ADMIN or OWNER
+* the button "Create user" opens `/admin/users/new` with the first name, the last name, the email and the role (STAFF or
+  ADMIN);
+* the account is created with a generated one-time password (`passwordChangeRequired = true`); the password is not
+  shown to anybody;
+* the first name, the last name and the email follow the same rules as in the registration (required, 100, 100, 255,
+  valid email, not taken compared without case);
+* with an error the page is shown again with the error near the field; with success the list shows "The account is
+  created and a one-time password is generated."
+
+### F2. Edit the data of a user (US-50, US-55)
+Given ADMIN or OWNER
+* the button "Edit" opens `/admin/users/{id}/edit` with the first name, the last name and the email of the user;
+* the same checks as in F1; the own email of the user is not counted as taken;
+* the data of the OWNER cannot be changed by anybody: no button, and a direct request is refused with a message.
+
+### F3. Deactivate and activate (US-46, US-47, US-49, US-54, US-55, US-56)
+Given ADMIN or OWNER
+* "Deactivate" sets `active = false`; the user cannot log in any more, and the sessions that are open end at once; the
+  lessons and the profile stay;
+* "Activate" sets `active = true` again;
+* the refusals are shown on the list as a message: nobody deactivates themselves; the OWNER cannot be deactivated; a
+  user who is a teacher with lessons from today on (not cancelled) cannot be deactivated until the lessons are given to
+  another teacher.
+
+### F4. Reset a password (US-51)
+Given ADMIN or OWNER
+* "Reset password" asks for a confirmation, then saves a new random one-time password hash, sets
+  `passwordChangeRequired = true` and ends the open sessions of the user; the old password stops working;
+* ADMIN does not see the new password;
+* nobody resets their own password here (they use "Change password"), and the password of the OWNER is not reset.
+
+## Access by page
+
+| Action                                      | ADMIN, OWNER | STAFF, TEACHER, STUDENT | Anonymous |
+|---------------------------------------------|--------------|-------------------------|-----------|
+| `/admin/users` list, create, edit           | Yes          | 403                     | login     |
+| deactivate, activate, reset password (POST) | Yes          | 403                     | login     |
+
+## Edge cases and expected behavior
+
+| Situation                                          | Result                                             |
+|----------------------------------------------------|----------------------------------------------------|
+| Create with an email in other case that is taken   | error "A user with this email already exists"      |
+| Create with the role OWNER, TEACHER or STUDENT     | refused (not assignable in the admin panel)        |
+| Edit: change the email to the email of another user | error near the email, nothing saved               |
+| Edit or deactivate the OWNER                       | refused with a message                             |
+| Deactivate yourself                                | refused with a message                             |
+| Deactivate a teacher with a future lesson          | refused with a message                             |
+| Reset the password of yourself or of the OWNER     | refused with a message                             |
+| POST without the CSRF token                        | 403                                                |
+| Deactivated user has an open session               | the session ends, the next request goes to login   |
+
+## Not part of this feature
+
+* Sending the one-time password by email: there is no mail dependency and no mail server yet, so a created or reset
+  user cannot get the password until the sending is added (US-45, US-51 are done without the email part).
+* Ukrainian texts (US-6): the new texts go to `messages.properties`, translation is a separate task.
+* Deleting users in the admin panel (students and teachers are deleted on their own pages, US-68, US-74).

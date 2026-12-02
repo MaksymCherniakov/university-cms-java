@@ -802,7 +802,8 @@ US-45. Create STAFF and ADMIN ✅
 - **Given** a user with the role ADMIN,
 - **When** the user creates an account with the role STAFF or ADMIN,
 - **Then** the account is created, and the system generates a one-time password and sends it to the email of the new
-  user (rule 15); STAFF does not have this right.
+  user (rule 15); STAFF does not have this right. The sending of the email is not implemented yet, so the new user can
+  log in only when the email feature exists.
 
 US-46. Deactivate a user ✅
 - **Given** there is an active user who is not the OWNER and is not the ADMIN themselves,
@@ -834,7 +835,8 @@ US-51. Admin resets a password ✅
 - **Given** a user with the role ADMIN, and there is a user who forgot their password,
 - **When** ADMIN clicks "Reset password" next to this user,
 - **Then** the system generates a one-time password and sends it to the email of the user (rule 15), the old password
-  stops working, and ADMIN does not see the new password.
+  stops working, and ADMIN does not see the new password. The sending of the email is not implemented yet, so the user
+  can log in again only when the email feature exists. ADMIN cannot reset the password of the OWNER or their own one.
 
 US-52. Delete a record that is referenced ⚠️
 - **Given** other records refer to a group, subject, room, department or faculty (lessons, students, teachers,
