@@ -848,3 +848,49 @@ Given ADMIN or OWNER
   user cannot get the password until the sending is added (US-45, US-51 are done without the email part).
 * Other interface languages: out of scope, all texts stay in `messages.properties`.
 * Deleting users in the admin panel (students and teachers are deleted on their own pages, US-68, US-74).
+
+---
+
+# Feature: error pages and error handling (403, 404, 500)
+
+Source stories: US-9 (403); SPEC section 5 (server-side validation, errors in the layout).
+
+## Features to implement
+
+### F1. Pages of errors in the layout
+Given a user opens a page that ends with an error
+* status 403: the page "Access denied" (exists);
+* status 404 (unknown record or address): the page "Page not found" with a button to the home page;
+* status 500 (unexpected error): the page "Something went wrong" with a button to the home page; it does not show the
+  text of the exception or the stack trace, they stay in the log of the server;
+* other client errors (400, 405, a wrong value of a parameter such as `?view=abc` or `?date=abc`): the page "The
+  request cannot be processed" with the number of the status;
+* every page has the navbar and the footer of the layout; the menu is shown to a logged-in user only.
+
+### F2. One handler for a missing record
+* `GlobalExceptionHandler` turns `EntityNotFoundException` of every controller into the status 404, so the page of F1
+  is shown (before, six controllers had the same handler);
+* `/error` is open for everybody, so an anonymous user also sees the page of an error and not the login page.
+
+### F3. Validation of forms (review)
+* every form with `@Valid` has a `BindingResult`: an error is shown near the field and nothing is saved;
+* a form error that only the database can find (an email or a group name that is taken) is shown near the field too;
+* a wrong filter value does not give 500: `?page=-1` is shown as the first page, `?group=abc` gives 404.
+
+## Edge cases and expected behavior
+
+| Situation                                       | Result                                           |
+|-------------------------------------------------|--------------------------------------------------|
+| Logged-in user opens `/groups/999999`           | page "Page not found"                            |
+| Logged-in user opens an address that is unknown | page "Page not found"                            |
+| Anonymous user opens an address that is unknown | redirect to the login page (the rule of US-5)    |
+| `/lessons?view=abc`                             | page "The request cannot be processed", 400      |
+| An unexpected error in a service                | page "Something went wrong", no details          |
+| Anonymous user, an unexpected error on `/courses` | page "Something went wrong"                    |
+| POST without the CSRF token                     | 403 page                                         |
+
+## Not part of this feature
+
+* Ukrainian texts: out of scope (SPEC section 6).
+* A custom page for the statuses 5xx other than 500.
+* Sending the errors to a monitoring system.

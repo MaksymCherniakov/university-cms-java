@@ -12,20 +12,16 @@ import com.university_cms.service.schedule.ScheduleService;
 import com.university_cms.service.schedule.ScheduleView;
 import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
-import jakarta.persistence.EntityNotFoundException;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -120,12 +116,6 @@ public class MyScheduleController {
 
         return redirectToSchedule(dateOrToday(date), view, redirectAttributes);
 
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public void handleNotFound(EntityNotFoundException exception,
-                               HttpServletResponse response) throws IOException {
-        response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
     }
 
     private String scheduleView(LocalDate date, ScheduleView view, Model model, CurrentUser currentUser) {

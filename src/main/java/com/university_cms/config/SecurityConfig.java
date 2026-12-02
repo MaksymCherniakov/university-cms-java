@@ -38,7 +38,8 @@ public class SecurityConfig {
     public static final String HAS_ROLE_TEACHER = "hasRole('TEACHER')";
     public static final String HAS_ROLE_STUDENT = "hasRole('STUDENT')";
 
-    private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login", "/register"};
+    private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login", "/register",
+            "/error"};
     private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*", "/teachers", "/teachers/*"};
     private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete", "/students/*/delete",
             "/teachers/*/delete"};
@@ -86,7 +87,7 @@ public class SecurityConfig {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rules) {
 
         rules
-                // Anonymous user sees only the login page and the static files
+                // Anonymous user sees only the login page, the static files and the error page
                 .requestMatchers(PUBLIC_PATHS).permitAll()
                 // The only page with data that an anonymous user opens: code, name and department of courses
                 .requestMatchers(HttpMethod.GET, "/courses").permitAll()

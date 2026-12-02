@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{error.title}">Error</title>
+</head>
+<body>
+<main>
+    <!--/* Spring Boot shows this page for the other statuses that have no page of their own (for example 400 and 405):
+            a wrong parameter of the address, a wrong method. Only the number of the status is shown. */-->
+    <h1 class="mb-3" th:text="#{error.heading}">The request cannot be processed</h1>
+    <p class="lead" th:text="#{error.message}">The request is wrong.</p>
+    <p class="text-muted" th:if="${status}" th:text="#{error.status(${status})}">Status: 400</p>
+    <a class="btn btn-primary" th:href="@{/}" th:text="#{error.home}">Go to the home page</a>
+</main>
+</body>
+</html>
