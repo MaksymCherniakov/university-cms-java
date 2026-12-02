@@ -637,3 +637,66 @@ pages. An account with STUDENT and TEACHER sees the schedule of the teacher on M
 * A calendar grid for the month and links to the previous and the next period.
 * Deleting lessons: a lesson is only cancelled (SPEC section 3.2).
 * Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+
+---
+
+# Feature: anonymous access (Public courses)
+
+In this project a "course" is a `Subject` (SPEC section 3.2). Source stories: US-5, US-79.
+
+## Features to implement
+
+### F1. Public list of courses (US-79)
+Given an anonymous user D
+* D can open `/courses` and see all courses with code, name and department, sorted by name;
+* D does not see the schedule, teachers, groups or students, links to their pages, or any buttons "Create", "Edit"
+  and "Delete";
+* the page shows "There are no courses yet" when there are no subjects.
+
+The page is a separate view of the data: it has its own controller, its own template and its own DTO with only
+`code`, `name` and the name of the department. It is not the page `/subjects` with hidden columns.
+
+### F2. Menu and login page
+Given an anonymous user D
+* the navbar and the login page have a link "Courses" to `/courses`;
+* the navbar shows nothing else except the login link.
+
+### F3. The rest of the application stays closed (US-5)
+Given an anonymous user D
+* every other request (`/`, `/subjects`, `/groups`, `/teachers`, `/lessons`, `/my-schedule`, `/admin/**`, ...)
+  redirects to the login page;
+* a POST request to any path gets the login page or 403 and changes nothing.
+
+Given a logged-in user with any role
+* `/courses` redirects to `/subjects`.
+
+Access is checked in two places: the URL rule in `SecurityConfig` (`GET /courses` is `permitAll`, everything else stays as
+it was), and the data of the page: the service method returns the DTO with the three fields only.
+
+## Access by page
+
+| Page                   | Anonymous | STUDENT / TEACHER | STAFF / ADMIN / OWNER |
+|------------------------|-----------|-------------------|-----------------------|
+| `/courses`             | Yes       | redirect `/subjects` | redirect `/subjects` |
+| `/login`               | Yes       | redirect `/`      | redirect `/`          |
+| `/subjects`            | login     | Yes               | Yes                   |
+| `/groups`, `/teachers` | login     | Yes               | Yes                   |
+| `/lessons`, `/admin/**`, `/my-*` | login | by role (as before) | by role (as before) |
+
+## Edge cases and expected behavior
+
+| Situation                                      | Result                                     |
+|------------------------------------------------|--------------------------------------------|
+| Anonymous opens `/courses`                     | the list, 200                              |
+| No subjects                                    | "There are no courses yet"                 |
+| Anonymous opens `/subjects`                    | redirect to the login page                 |
+| Anonymous sends POST to `/subjects` or `/courses` | no access, nothing changes              |
+| Response of `/courses` contains a teacher, a group, a student or a lesson | never (checked by a test) |
+| Logged-in user opens `/courses`                | redirect to `/subjects`                    |
+| Rules of 4.4-4.9 for every role                | do not change; their tests stay green      |
+
+## Not part of this feature
+
+* Registration, login, password change (US-1...US-12): they are separate features.
+* A public schedule, public teachers or groups: SPEC does not allow them.
+* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.

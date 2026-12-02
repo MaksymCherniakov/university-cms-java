@@ -30,6 +30,7 @@ Key features:
 - creating, editing and cancelling lessons, with conflict checks;
 - personal schedule (teacher, student) and schedule of a group or a room;
 - self-registration of students;
+- public list of courses for anonymous users;
 - repeated lessons (series), and cancelling lessons by the teacher.
 
 ## 2. Roles
@@ -40,7 +41,7 @@ If a user has the role ADMIN or OWNER, the user gets access to everything, no ma
 are stored in the table `Role`, but this table only has the names of the roles.
 The rights of each role are defined in the application code. So a new role does nothing until the code is changed.
 A user sees only the pages that are allowed for their roles. A user who is not logged in sees only the registration and
-login pages.
+login pages and the public list of courses (US-79).
 
 Who creates accounts:
 - a student registers by themselves and gets the role STUDENT;
@@ -49,9 +50,10 @@ Who creates accounts:
 
 Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not
 logged in":
-- sees only the registration and login pages;
+- sees only the registration and login pages and the public list of courses (US-79);
 - can register as a student or log in;
-- does not see any schedule or other data;
+- sees in the list of courses only the code, the name and the department of a subject; does not see any schedule,
+  teachers, groups, students or other data;
 - is redirected to the login page when opening any other page (US-5).
 
 OWNER is the owner of the system. The OWNER has the same rights as ADMIN, and also:
@@ -167,6 +169,10 @@ Lesson      // one lesson
 - Students and lessons. A student does not choose which pairs to attend: all lessons are assigned to groups, and every
   student of a group attends all lessons of their group. There is no direct link "student - subject" or "student -
   lesson".
+- Public courses. An anonymous user gets the courses from a separate service method and a separate DTO with only
+  `code`, `name` and the name of the department. The entity `Subject` and the pages of the logged-in users are not used
+  for it, so a field that is not allowed cannot appear on the page by mistake. The URL rule that opens `/courses` is the
+  only rule that gives an anonymous user a page with data.
 - Subjects of a group. The subjects ("courses") of a group are not stored: they are the different subjects of the
   lessons of this group (US-60).
 - Subjects of a teacher. The subjects ("courses") of a teacher are not stored either: they are the different subjects
@@ -409,7 +415,7 @@ US-4. Failed login ⚠️
 
 US-5. Page protection ⚠️
 - **Given** a user is not logged in,
-- **When** the user opens any page except registration and login,
+- **When** the user opens any page except registration, login and the public list of courses (US-79),
 - **Then** the user is redirected to the login page.
 
 US-6. Change interface language ✅
@@ -417,6 +423,15 @@ US-6. Change interface language ✅
 - **When** the user chooses a language in the language drop-down list on the page ("English" or "Українська"),
 - **Then** all interface texts are shown in the chosen language, the choice is remembered for next visits, and English
   is selected by default.
+
+US-79. Public list of courses ✅
+- **Given** a person is not logged in,
+- **When** the person opens the page "Courses" (`/courses`), which is linked in the menu and on the login page,
+- **Then** the person sees all courses (subjects) with code, name and department, sorted by name. The page is a separate
+  view of the data, not the page "Subjects" without some columns: it has no schedule, teachers, groups or students, no
+  links to their pages and no buttons "Create", "Edit" and "Delete". If there are no subjects, the page shows "There
+  are no courses yet". A logged-in user who opens `/courses` is redirected to the page "Subjects" (US-57). The pages
+  "Subjects" (`/subjects`), "Groups", "Teachers" and all other pages stay closed to an anonymous user (US-5).
 
 ### 4.2 All authenticated users
 
