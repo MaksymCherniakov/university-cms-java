@@ -8,6 +8,25 @@
 <main>
     <h1 class="mb-4" th:text="#{mySchedule.heading}">My schedule</h1>
 
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}"
+         th:text="#{${errorMessageKey}}">The lesson cannot be changed</div>
+
+    <div class="alert alert-danger" role="alert" th:if="${restoreConflicts != null}">
+        <p class="mb-1" th:text="#{lessons.restore.conflict.heading}">The lesson cannot be restored.</p>
+        <ul class="mb-0">
+            <li th:each="conflict : ${restoreConflicts}"
+                th:text="#{${'lessons.conflict.' + conflict.kind}(${conflict.busyName},
+                          ${#temporals.format(conflict.busyLesson.date, 'dd.MM.yyyy')},
+                          ${conflict.busyLesson.pairNumber}, ${conflict.busyLesson.subjectName},
+                          ${#strings.listJoin(conflict.busyLesson.groupNames, ', ')})}">
+                The teacher is busy.
+            </li>
+        </ul>
+    </div>
+
     <div class="alert alert-warning" role="alert" th:if="${noGroup}" th:text="#{mySchedule.noGroup}">
         You are not in a group yet. Contact the dean's office.
     </div>
@@ -56,6 +75,7 @@
                         <th scope="col" th:text="#{lessons.column.room}">Room</th>
                         <th scope="col" th:text="#{lessons.column.groups}">Groups</th>
                         <th scope="col" th:text="#{table.column.status}">Status</th>
+                        <th scope="col" th:if="${teacherSchedule}" th:text="#{lessons.column.actions}">Actions</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -77,12 +97,95 @@
                             <span th:unless="${lesson.cancelled}" class="badge text-bg-success"
                                   th:text="#{status.scheduled}">Scheduled</span>
                         </td>
+                        <td th:if="${teacherSchedule}">
+                            <th:block th:unless="${day.date.isBefore(today)}">
+                                <button class="btn btn-sm btn-outline-danger" type="button"
+                                        th:unless="${lesson.cancelled}"
+                                        data-bs-toggle="modal" data-bs-target="#lessonCancelModal"
+                                        th:attr="data-cancel-lesson-id=${lesson.id},
+                                                 data-cancel-lesson-name=${#temporals.format(lesson.date, 'dd.MM.yyyy') + ', ' + lesson.pairNumber + ', ' + lesson.subjectName}"
+                                        th:text="#{lessons.button.cancel}">Cancel lesson</button>
+                                <button class="btn btn-sm btn-outline-success" type="button"
+                                        th:if="${lesson.cancelled}"
+                                        data-bs-toggle="modal" data-bs-target="#lessonRestoreModal"
+                                        th:attr="data-restore-lesson-id=${lesson.id},
+                                                 data-restore-lesson-name=${#temporals.format(lesson.date, 'dd.MM.yyyy') + ', ' + lesson.pairNumber + ', ' + lesson.subjectName}"
+                                        th:text="#{lessons.button.restore}">Restore lesson</button>
+                            </th:block>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
             </div>
         </section>
 
+    </th:block>
+
+    <!--/* The confirmation windows of a teacher; lesson-modal.js fills them and sets the address of the form. */-->
+    <th:block th:if="${days != null and teacherSchedule}">
+        <div class="modal fade" id="lessonCancelModal" tabindex="-1" aria-labelledby="lessonCancelModalTitle"
+             aria-hidden="true" th:attr="data-lessons-url=@{/my-schedule/lessons}">
+            <div class="modal-dialog">
+                <form class="modal-content" method="post" th:action="@{/my-schedule/lessons}">
+                    <input type="hidden" name="date" th:value="${date}">
+                    <input type="hidden" name="view" th:value="${#strings.toLowerCase(view.name())}">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="lessonCancelModalTitle"
+                            th:text="#{lessons.cancel.heading}">Cancel lesson</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                th:attr="aria-label=#{form.cancel}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            <span th:text="#{lessons.cancel.confirm}">Are you sure you want to cancel the lesson</span>
+                            <strong class="lesson-name"></strong>?
+                        </p>
+                        <p class="text-muted mb-0" th:text="#{lessons.cancel.info}">
+                            The lesson stays in the list with the mark "Cancelled", and its pair becomes free.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                                th:text="#{form.cancel}">Cancel</button>
+                        <button type="submit" class="btn btn-danger"
+                                th:text="#{lessons.button.cancel}">Cancel lesson</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="lessonRestoreModal" tabindex="-1" aria-labelledby="lessonRestoreModalTitle"
+             aria-hidden="true" th:attr="data-lessons-url=@{/my-schedule/lessons}">
+            <div class="modal-dialog">
+                <form class="modal-content" method="post" th:action="@{/my-schedule/lessons}">
+                    <input type="hidden" name="date" th:value="${date}">
+                    <input type="hidden" name="view" th:value="${#strings.toLowerCase(view.name())}">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="lessonRestoreModalTitle"
+                            th:text="#{lessons.restore.heading}">Restore lesson</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                th:attr="aria-label=#{form.cancel}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            <span th:text="#{lessons.restore.confirm}">Are you sure you want to restore the lesson</span>
+                            <strong class="lesson-name"></strong>?
+                        </p>
+                        <p class="text-muted mb-0" th:text="#{lessons.restore.info}">
+                            The lesson becomes active again if the teacher, the room and the groups are free.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"
+                                th:text="#{form.cancel}">Cancel</button>
+                        <button type="submit" class="btn btn-success"
+                                th:text="#{lessons.button.restore}">Restore lesson</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script defer th:src="@{/js/lesson-modal.js}"></script>
     </th:block>
 </main>
 </body>

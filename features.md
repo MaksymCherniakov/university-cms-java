@@ -433,8 +433,8 @@ My courses.
 
 # Feature: schedule (Lessons and My schedule)
 
-Source stories: US-9, US-13, US-14, US-15, US-16, US-18, US-22, US-25, US-26, US-27, US-28, US-30, US-31, US-44,
-US-76, US-77; rules 1, 2, 3, 6, 7, 11, 14.
+Source stories: US-9, US-13, US-14, US-15, US-16, US-18, US-20, US-21, US-22, US-25, US-26, US-27, US-28, US-30,
+US-31, US-44, US-76, US-77, US-78; rules 1, 2, 3, 6, 7, 11, 14.
 A lesson links a date and a pair (`TimeSlot`), a subject, a teacher, a room and one or more groups (SPEC section 3.1).
 There is no "schedule" entity: a schedule is the list of lessons of a group or a teacher for a period.
 A lesson is never deleted: "delete" in the lesson management is "cancel" (SPEC section 3.2, rule 6).
@@ -540,15 +540,49 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
   current week only;
 * the lessons of one week do not conflict with each other (teacher, room, group), and a test checks it.
 
+### F9. Restore a cancelled lesson (US-78; rules 1, 2, 3, 6, 7)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees an icon button (tooltip "Restore lesson") in the row of a cancelled lesson; it opens a confirmation
+  window with the date, the pair and the subject, and the lesson is restored with a POST request;
+* the lesson gets `cancelled = false` and is shown in the schedules as a normal lesson;
+* the conflicts of F3 are checked again, because the pair could be taken while the lesson was cancelled: if the
+  teacher, the room or one of the groups is busy, nothing is saved, the list page shows the message that says what is
+  busy and which lesson it is;
+* restoring a lesson that is not cancelled changes nothing; a lesson that does not exist gives 404.
+
+Given a user is logged in with the role STAFF
+* a past lesson has no restore button, and a direct request shows a message on the list page. ADMIN and OWNER can
+  restore past lessons.
+
+### F10. Teacher cancels and restores own lessons (US-20, US-21, US-78)
+Given a user is logged in with the role TEACHER (and has a teacher profile)
+* on `/my-schedule` the user sees the button "Cancel lesson" in the row of own lesson that is not cancelled and is not
+  past, and the button "Restore lesson" in the row of own cancelled lesson that is not past; both open a confirmation
+  window and work with a POST request;
+* cancelling and restoring use the same rules as F5 and F9 (a cancelled lesson stays in the history, the conflicts are
+  checked on restoring);
+* a teacher cannot cancel or restore a lesson of another teacher: a direct request is refused, nothing changes, and the
+  page shows a message;
+* a past lesson has no buttons, and a direct request is refused with a message;
+* a teacher can change nothing else: the lesson cannot be created, edited or moved.
+
+Given a user is logged in with the role STUDENT
+* the user sees no buttons in My schedule; a direct request of cancelling or restoring is refused like a request for a
+  lesson of another teacher: the account teaches no lessons, so nothing changes.
+
+A user with the roles TEACHER and STAFF cancels and restores any lesson on `/lessons`, and only own lessons on
+`/my-schedule`.
+
 ## Access by role
 
-| Action          | OWNER    | ADMIN    | STAFF                | TEACHER  | STUDENT  |
-|-----------------|----------|----------|----------------------|----------|----------|
-| List of lessons | Yes      | Yes      | Yes                  | No (403) | No (403) |
-| Create a lesson | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
-| Edit a lesson   | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
-| Cancel a lesson | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
-| My schedule     | No (403) | No (403) | No (403)             | Yes      | Yes      |
+| Action                  | OWNER    | ADMIN    | STAFF                | TEACHER                         | STUDENT  |
+|-------------------------|----------|----------|----------------------|---------------------------------|----------|
+| List of lessons         | Yes      | Yes      | Yes                  | No (403)                        | No (403) |
+| Create a lesson         | Yes      | Yes      | Yes, not in the past | No (403)                        | No (403) |
+| Edit a lesson           | Yes      | Yes      | Yes, not in the past | No (403)                        | No (403) |
+| Cancel a lesson         | Yes      | Yes      | Yes, not in the past | Only own, not in the past       | No        |
+| Restore a lesson        | Yes      | Yes      | Yes, not in the past | Only own, not in the past       | No        |
+| My schedule             | No (403) | No (403) | No (403)             | Yes                             | Yes      |
 
 A user with several roles gets the rights of all of them (SPEC section 2): for example, STAFF + TEACHER opens both
 pages. An account with STUDENT and TEACHER sees the schedule of the teacher on My schedule (SPEC section 3.2).
@@ -577,6 +611,16 @@ pages. An account with STUDENT and TEACHER sees the schedule of the teacher on M
 | Today's lesson whose time is gone                       | not past: STAFF can change it                 |
 | Edit a cancelled lesson                                 | not changed, message on the list page         |
 | Cancel a cancelled lesson                               | nothing changes                               |
+| Restore a cancelled lesson, its pair is still free      | `cancelled = false`                           |
+| Restore a lesson, teacher, room or group is busy now    | not restored, message about the conflict      |
+| Restore a lesson that is not cancelled                  | nothing changes                               |
+| STAFF restores a past lesson                            | not restored, message on the list page        |
+| ADMIN or OWNER restores a past lesson                   | restored                                      |
+| Teacher cancels or restores own lesson                  | saved                                         |
+| Teacher cancels or restores a lesson of another teacher | refused, message, nothing changes             |
+| Teacher cancels or restores a past lesson               | refused, message, nothing changes             |
+| TEACHER account without a teacher profile               | cannot cancel or restore anything             |
+| Student sends cancel or restore                         | refused as not own lesson, nothing changes    |
 | No group chosen in the form                             | error near the groups                         |
 | Lesson, subject, teacher, room, pair or group not found | 404                                           |
 
@@ -585,7 +629,6 @@ pages. An account with STUDENT and TEACHER sees the schedule of the teacher on M
 * The schedule of another group for a student, and the schedule of any group, teacher or room for TEACHER and STAFF
   (US-17, US-19): a separate feature. Because of it, My schedule has no group filter yet.
 * Series of repeated lessons and cancelling a series (US-23, US-24, US-29).
-* Cancelling own lessons by a teacher (US-20, US-21).
 * The warning "The room has fewer seats than students" (US-32).
 * A calendar grid for the month and links to the previous and the next period.
 * Deleting lessons: a lesson is only cancelled (SPEC section 3.2).

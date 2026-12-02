@@ -90,7 +90,7 @@ class LessonControllerTest {
 
     private static final LessonManageRow OPEN_ROW      = new LessonManageRow(DATABASES_LECTURE, true, SUBJECT_ID,
             TEACHER_ID, ROOM_ID, TIME_SLOT_ID, List.of(FIRST_GROUP_ID, SECOND_GROUP_ID));
-    private static final LessonManageRow CANCELLED_ROW = new LessonManageRow(ALGORITHMS_LAB, false, SUBJECT_ID,
+    private static final LessonManageRow CANCELLED_ROW = new LessonManageRow(ALGORITHMS_LAB, true, SUBJECT_ID,
             TEACHER_ID, ROOM_ID, TIME_SLOT_ID, List.of(FIRST_GROUP_ID));
 
     private static final LessonConflict BUSY_TEACHER = new LessonConflict(LessonConflictKind.TEACHER,
@@ -120,7 +120,7 @@ class LessonControllerTest {
     private GroupService groupService;
 
     @Test
-    void list_shouldShowLessonsOfTodayAndHideButtonsOfCancelledLesson_whenNoParametersAreGiven() throws Exception {
+    void list_shouldShowRestoreInsteadOfEditAndCancelButtons_whenLessonIsCancelled() throws Exception {
 
         LocalDate today = LocalDate.now();
 
@@ -143,6 +143,8 @@ class LessonControllerTest {
                 .andExpect(content().string(containsString("Cancelled")))
                 .andExpect(content().string(not(containsString("data-edit-lesson-id=\"" + ALGORITHMS_LAB.id() + "\""))))
                 .andExpect(content().string(not(containsString("data-cancel-lesson-id=\"" + ALGORITHMS_LAB.id() + "\""))))
+                .andExpect(content().string(containsString("data-restore-lesson-id=\"" + ALGORITHMS_LAB.id() + "\"")))
+                .andExpect(content().string(not(containsString("data-restore-lesson-id=\"" + DATABASES_LECTURE.id() + "\""))))
                 .andExpect(content().string(not(containsString(EMPTY_MESSAGE))));
 
     }
@@ -384,6 +386,60 @@ class LessonControllerTest {
     }
 
     @Test
+    void restore_shouldRestoreLessonAndRedirectToPeriodWithMessage_whenLessonExists() throws Exception {
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore")
+                        .param("date", OTHER_DATE.toString()).param("view", "month")
+                        .with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LESSONS_URL + "?date=" + OTHER_DATE + "&view=month"))
+                .andExpect(flash().attribute(LessonController.SUCCESS_ATTRIBUTE, LessonMessage.RESTORED.getKey()));
+
+        verify(lessonService).restore(LESSON_ID, STAFF_USER);
+
+    }
+
+    @Test
+    void restore_shouldRedirectWithErrorMessage_whenLessonIsPastAndUserIsStaff() throws Exception {
+
+        doThrow(new LessonInPastException(LESSON_ID)).when(lessonService).restore(LESSON_ID, STAFF_USER);
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore")
+                        .param("date", OTHER_DATE.toString())
+                        .with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LESSONS_URL + "?date=" + OTHER_DATE + "&view=day"))
+                .andExpect(flash().attribute(LessonController.ERROR_ATTRIBUTE, LessonMessage.IS_PAST.getKey()));
+
+    }
+
+    @Test
+    void restore_shouldShowBusyLessonsOnListPage_whenPairIsTakenInTheMeantime() throws Exception {
+
+        doThrow(new LessonConflictException(List.of(BUSY_TEACHER))).when(lessonService)
+                .restore(LESSON_ID, STAFF_USER);
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore")
+                        .param("date", OTHER_DATE.toString())
+                        .with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name(LessonController.LIST_VIEW))
+                .andExpect(model().attribute(LessonController.RESTORE_CONFLICTS_ATTRIBUTE, List.of(BUSY_TEACHER)))
+                .andExpect(content().string(containsString(BUSY_TEACHER.busyName())));
+
+    }
+
+    @Test
+    void restore_shouldReturnNotFound_whenLessonDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("Lesson not found")).when(lessonService).restore(LESSON_ID, STAFF_USER);
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore").with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @Test
     void cancel_shouldReturnNotFound_whenLessonDoesNotExist() throws Exception {
 
         doThrow(new EntityNotFoundException("Lesson not found")).when(lessonService).cancel(LESSON_ID, STAFF_USER);
@@ -403,6 +459,8 @@ class LessonControllerTest {
         mockMvc.perform(validForm(post(LESSONS_URL + "/" + LESSON_ID), currentUser))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/cancel").with(user(currentUser)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore").with(user(currentUser)).with(csrf()))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(lessonService);

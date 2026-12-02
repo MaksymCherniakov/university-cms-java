@@ -322,7 +322,8 @@ classDiagram
 5. The email of a user is unique and must be valid (correct email format, for example `name@example.com`). The email is
    compared without regard to case and is stored in lower case. The password is stored only as a hash.
 6. A cancelled lesson (`cancelled = true`) is not deleted and stays in the history. For rules 1-3 it does not count, so
-   its pair is free.
+   its pair is free. A cancelled lesson can be restored (`cancelled = false`); then rules 1-3 are checked again, because
+   the pair could be taken in the meantime.
 7. Only ADMIN or OWNER can create, change and cancel lessons with a past date. For other roles, past lessons are
    read-only.
    A lesson is past if its date is earlier than today. A lesson today is still not past, even if its time has already
@@ -554,7 +555,7 @@ US-20. Teacher cancels a lesson ✅
 US-21. Cancelling someone else's lesson ⚠️
 - **Given** there is a lesson taught by another teacher,
 - **When** a TEACHER tries to cancel it,
-- **Then** the system refuses: a teacher can cancel only their own lessons.
+- **Then** the system refuses: a teacher can cancel and restore only their own lessons.
 
 US-75. My courses ✅
 - **Given** a user is logged in with the role TEACHER,
@@ -617,6 +618,14 @@ US-28. Cancel a lesson ✅
 - **Given** there is a lesson whose date is not past,
 - **When** STAFF or ADMIN cancels it,
 - **Then** the lesson gets `cancelled = true`, and its slot is free for new lessons.
+
+US-78. Restore a cancelled lesson ✅
+- **Given** there is a cancelled lesson whose date is not past,
+- **When** STAFF, ADMIN or OWNER restores it, or the teacher of the lesson restores it on "My schedule",
+- **Then** the lesson gets `cancelled = false` and appears in the schedules again, if the teacher, the room and the
+  groups are free at that date and pair; otherwise nothing is saved and the system says what is busy (rules 1-3).
+  Restoring a lesson that is not cancelled changes nothing. A past lesson is restored only by ADMIN or OWNER (rule 7).
+  A teacher cannot restore the lesson of another teacher (see US-21).
 
 US-29. Cancel a whole series ✅
 - **Given** there is a series of repeated lessons with future dates,

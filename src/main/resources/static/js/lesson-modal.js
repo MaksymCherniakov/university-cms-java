@@ -1,6 +1,6 @@
 /*
  * The windows of the list of lessons (templates/lessons/list.html): #lessonModal for creating and editing, and
- * #lessonCancelModal for the confirmation of cancelling.
+ * #lessonCancelModal and #lessonRestoreModal for the confirmation of cancelling and restoring.
  *
  * - Opened by the "Create" button: the form is emptied, also after an earlier failed save, the date is the date of the
  *   filter, and the form posts to /lessons.
@@ -8,27 +8,30 @@
  *   /lessons/{id}.
  * - Opened by the server (data-open="true") after a failed save: the form already has the typed values, the errors and
  *   the busy lessons, so the script does not touch it.
+ * - Opened by the cancel or the restore button of a row: the window shows the lesson and posts to
+ *   /lessons/{id}/cancel or /lessons/{id}/restore.
  */
 document.addEventListener('DOMContentLoaded', () => {
     setUpFormModal(document.getElementById('lessonModal'));
-    setUpCancelModal(document.getElementById('lessonCancelModal'));
+    setUpConfirmModal(document.getElementById('lessonCancelModal'), 'cancel');
+    setUpConfirmModal(document.getElementById('lessonRestoreModal'), 'restore');
 });
 
-function setUpCancelModal(modalElement) {
+function setUpConfirmModal(modalElement, action) {
 
     if (modalElement === null) {
         return;
     }
 
     const form = modalElement.querySelector('form');
-    const lessonName = modalElement.querySelector('#lessonCancelName');
+    const lessonName = modalElement.querySelector('.lesson-name');
 
     modalElement.addEventListener('show.bs.modal', event => {
 
         const trigger = event.relatedTarget;
 
-        lessonName.textContent = trigger.dataset.cancelLessonName;
-        form.action = modalElement.dataset.lessonsUrl + '/' + trigger.dataset.cancelLessonId + '/cancel';
+        lessonName.textContent = trigger.dataset[action + 'LessonName'];
+        form.action = modalElement.dataset.lessonsUrl + '/' + trigger.dataset[action + 'LessonId'] + '/' + action;
 
     });
 

@@ -9,6 +9,7 @@ import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.LessonNotOwnedException;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -69,7 +70,8 @@ class LessonServiceTest {
     private static final Long ROOM_ID      = 30L;
     private static final Long TIME_SLOT_ID = 40L;
 
-    private static final Long OTHER_TEACHER_ID = 21L;
+    private static final Long OTHER_TEACHER_ID      = 21L;
+    private static final Long OTHER_TEACHER_USER_ID = 22L;
     private static final Long OTHER_ROOM_ID    = 31L;
     private static final Long OTHER_LESSON_ID  = 2L;
 
@@ -158,6 +160,8 @@ class LessonServiceTest {
     private final CurrentUser admin = currentUser("admin@test.example", "ADMIN");
     private final CurrentUser owner = currentUser("owner@test.example", "OWNER");
 
+    private final CurrentUser teacherUser = currentUser(teacher.getUser().getEmail(), "TEACHER");
+
     private final String teacherName = teacher.getUser().getLastName() + " " + teacher.getUser().getFirstName();
     private final String roomName    = room.getBuilding() + ", " + room.getName();
 
@@ -167,6 +171,8 @@ class LessonServiceTest {
         ReflectionTestUtils.setField(subject        , "id", SUBJECT_ID);
         ReflectionTestUtils.setField(teacher        , "id", TEACHER_ID);
         ReflectionTestUtils.setField(otherTeacher   , "id", OTHER_TEACHER_ID);
+        ReflectionTestUtils.setField(teacher.getUser()     , "id", teacherUser.getId());
+        ReflectionTestUtils.setField(otherTeacher.getUser(), "id", OTHER_TEACHER_USER_ID);
         ReflectionTestUtils.setField(room           , "id", ROOM_ID);
         ReflectionTestUtils.setField(otherRoom      , "id", OTHER_ROOM_ID);
         ReflectionTestUtils.setField(timeSlot       , "id", TIME_SLOT_ID);
@@ -204,13 +210,13 @@ class LessonServiceTest {
     }
 
     @Test
-    void findManageRows_shouldNotAllowChange_whenLessonIsCancelled() {
+    void findManageRows_shouldAllowChange_whenLessonIsCancelledAndNotPast() {
 
         when(lessonRepository.findAllInPeriod(LESSON_DATE, LESSON_DATE)).thenReturn(List.of(cancelledLesson));
 
-        assertThat(lessonService.findManageRows(LESSON_DATE, ScheduleView.DAY, admin))
+        assertThat(lessonService.findManageRows(LESSON_DATE, ScheduleView.DAY, staff))
                 .extracting(LessonManageRow::canChange)
-                .containsExactly(false);
+                .containsExactly(true);
 
     }
 
@@ -589,6 +595,186 @@ class LessonServiceTest {
 
         assertThat(lessonService.cancel(LESSON_ID, staff)).isSameAs(cancelledLesson);
         assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void restore_shouldRestoreLesson_whenItsPairIsStillFree() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE);
+
+        assertThat(lessonService.restore(LESSON_ID, staff).isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonConflictExceptionAndKeepLessonCancelled_whenTeacherIsBusyNow() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameTeacherLesson);
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception -> assertThat(exception.getConflicts())
+                        .extracting(LessonConflict::kind, LessonConflict::busyName)
+                        .containsExactly(tuple(LessonConflictKind.TEACHER, teacherName)));
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonConflictExceptionAndKeepLessonCancelled_whenRoomIsBusyNow() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameRoomLesson);
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception -> assertThat(exception.getConflicts())
+                        .extracting(LessonConflict::kind, LessonConflict::busyName)
+                        .containsExactly(tuple(LessonConflictKind.ROOM, roomName)));
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonConflictExceptionAndKeepLessonCancelled_whenGroupIsBusyNow() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameGroupLesson);
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception -> assertThat(exception.getConflicts())
+                        .extracting(LessonConflict::kind, LessonConflict::busyName)
+                        .containsExactly(tuple(LessonConflictKind.GROUP, group107Name)));
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void restore_shouldChangeNothingAndNotCheckConflicts_whenLessonIsNotCancelled() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+
+        assertThat(lessonService.restore(LESSON_ID, staff)).isSameAs(editedLesson);
+
+        verify(lessonRepository, never()).findAllConflicting(any(), any(), any(), any(), any());
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonInPastExceptionAndKeepLessonCancelled_whenStaffRestoresPastLesson() {
+
+        pastLesson.setCancelled(true);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(pastLesson));
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOf(LessonInPastException.class);
+
+        assertThat(pastLesson.isCancelled()).isTrue();
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void restore_shouldRestorePastLesson_whenAdminOrOwnerRestores(String role) {
+
+        pastLesson.setCancelled(true);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(pastLesson));
+        mockConflicts(PAST_DATE);
+
+        assertThat(lessonService.restore(LESSON_ID, currentUser("user@test.example", role)).isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restore_shouldThrowEntityNotFoundException_whenLessonDoesNotExist() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void cancelOwn_shouldCancelLesson_whenTeacherCancelsOwnLesson() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+
+        assertThat(lessonService.cancelOwn(LESSON_ID, teacherUser).isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void cancelOwn_shouldThrowLessonNotOwnedExceptionAndKeepLesson_whenLessonBelongsToAnotherTeacher() {
+
+        ReflectionTestUtils.setField(sameRoomLesson, "id", LESSON_ID);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(sameRoomLesson));
+
+        assertThatThrownBy(() -> lessonService.cancelOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonNotOwnedException.class);
+
+        assertThat(sameRoomLesson.isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void cancelOwn_shouldThrowLessonInPastExceptionAndKeepLesson_whenTeacherCancelsPastLesson() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(pastLesson));
+
+        assertThatThrownBy(() -> lessonService.cancelOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonInPastException.class);
+
+        assertThat(pastLesson.isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restoreOwn_shouldRestoreLesson_whenTeacherRestoresOwnLesson() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE);
+
+        assertThat(lessonService.restoreOwn(LESSON_ID, teacherUser).isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restoreOwn_shouldThrowLessonNotOwnedExceptionAndKeepLessonCancelled_whenLessonBelongsToAnotherTeacher() {
+
+        ReflectionTestUtils.setField(sameRoomLesson, "id", LESSON_ID);
+        sameRoomLesson.setCancelled(true);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(sameRoomLesson));
+
+        assertThatThrownBy(() -> lessonService.restoreOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonNotOwnedException.class);
+
+        assertThat(sameRoomLesson.isCancelled()).isTrue();
+        verify(lessonRepository, never()).findAllConflicting(any(), any(), any(), any(), any());
+
+    }
+
+    @Test
+    void restoreOwn_shouldThrowLessonConflictException_whenOwnPairIsTakenInTheMeantime() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameGroupLesson);
+
+        assertThatThrownBy(() -> lessonService.restoreOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonConflictException.class);
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    private void mockConflicts(LocalDate date, Lesson... busyLessons) {
+
+        when(lessonRepository.findAllConflicting(date, TIME_SLOT_ID, TEACHER_ID, ROOM_ID,
+                Set.of(FIRST_GROUP_ID))).thenReturn(List.of(busyLessons));
 
     }
 

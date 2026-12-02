@@ -10,6 +10,7 @@ import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.LessonNotOwnedException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -40,8 +41,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Basic lesson CRUD. A lesson is not deleted, it is cancelled.
- * A lesson is not saved when its teacher, room or a group is busy at that time (rules 1, 2, 3).
+ * Basic lesson CRUD. A lesson is not deleted, it is cancelled, and a cancelled lesson can be restored.
+ * A lesson is not saved or restored when its teacher, room or a group is busy at that time (rules 1, 2, 3).
+ * A teacher cancels and restores only own lessons ({@code cancelOwn}, {@code restoreOwn}).
  * Only ADMIN and OWNER create, change or cancel lessons of past days; a cancelled lesson is not changed.
  */
 @Service
@@ -88,7 +90,7 @@ public class LessonService {
                     .sorted()
                     .toList();
 
-            boolean canChange = !lesson.isCancelled() && (!isPast(lesson.getDate()) || canChangePast(currentUser));
+            boolean canChange = !isPast(lesson.getDate()) || canChangePast(currentUser);
 
             rows.add(new LessonManageRow(toRow(lesson), canChange, lesson.getSubject().getId(),
                     lesson.getTeacher().getId(), lesson.getRoom().getId(), lesson.getTimeSlot().getId(), groupIds));
@@ -167,8 +169,37 @@ public class LessonService {
 
     @Transactional
     public Lesson cancel(Long id, CurrentUser currentUser) {
+        return cancel(findById(id), currentUser);
+    }
+
+    @Transactional
+    public Lesson cancelOwn(Long id, CurrentUser currentUser) {
 
         Lesson lesson = findById(id);
+
+        checkLessonIsOwn(lesson, currentUser);
+
+        return cancel(lesson, currentUser);
+
+    }
+
+    @Transactional
+    public Lesson restore(Long id, CurrentUser currentUser) {
+        return restore(findById(id), currentUser);
+    }
+
+    @Transactional
+    public Lesson restoreOwn(Long id, CurrentUser currentUser) {
+
+        Lesson lesson = findById(id);
+
+        checkLessonIsOwn(lesson, currentUser);
+
+        return restore(lesson, currentUser);
+
+    }
+
+    private static Lesson cancel(Lesson lesson, CurrentUser currentUser) {
 
         if (lesson.isCancelled()) {
             return lesson;
@@ -180,6 +211,29 @@ public class LessonService {
 
         return lesson;
 
+    }
+
+    private Lesson restore(Lesson lesson, CurrentUser currentUser) {
+
+        if (!lesson.isCancelled()) {
+            return lesson;
+        }
+
+        checkLessonIsNotPast(lesson, currentUser);
+
+        checkNoConflicts(lesson.getId(), lesson.getTeacher(), lesson.getRoom(), lesson.getTimeSlot(),
+                lesson.getDate(), lesson.getGroups());
+
+        lesson.setCancelled(false);
+
+        return lesson;
+
+    }
+
+    private static void checkLessonIsOwn(Lesson lesson, CurrentUser currentUser) {
+        if (!currentUser.getId().equals(lesson.getTeacher().getUser().getId())) {
+            throw new LessonNotOwnedException(lesson.getId());
+        }
     }
 
     private static void checkLessonIsNotPast(Lesson lesson, CurrentUser currentUser) {

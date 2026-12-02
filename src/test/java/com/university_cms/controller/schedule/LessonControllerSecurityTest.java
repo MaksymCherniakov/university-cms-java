@@ -87,6 +87,8 @@ class LessonControllerSecurityTest {
                 redirectAttributes, currentUser)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> lessonController.cancel(LESSON_ID, DATE, ScheduleView.DAY, redirectAttributes,
                 currentUser)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> lessonController.restore(LESSON_ID, DATE, ScheduleView.DAY, model,
+                redirectAttributes, currentUser)).isInstanceOf(AccessDeniedException.class);
 
         verifyNoInteractions(lessonService);
 
@@ -113,6 +115,8 @@ class LessonControllerSecurityTest {
                 .doesNotThrowAnyException();
         assertThatCode(() -> lessonController.cancel(LESSON_ID, DATE, ScheduleView.DAY, redirectAttributes,
                 currentUser)).doesNotThrowAnyException();
+        assertThatCode(() -> lessonController.restore(LESSON_ID, DATE, ScheduleView.DAY, model,
+                redirectAttributes, currentUser)).doesNotThrowAnyException();
 
     }
 

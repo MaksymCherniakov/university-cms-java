@@ -45,7 +45,7 @@ users, so you do not have to type the email.
 | OWNER   | `owner@university.example`             | `Password1` | everything, like ADMIN; the account cannot be changed or deactivated |
 | ADMIN   | `olha.romanenko@university.example`    | `Password1` | everything, including the admin panel `/admin/users`                 |
 | STAFF   | `oleh.didenko@university.example`      | `Password1` | reference data, groups, teachers, students, lessons                  |
-| TEACHER | `ivan.petrenko@university.example`     | `Password1` | My schedule (`/my-schedule`) and My courses (`/my-courses`)          |
+| TEACHER | `ivan.petrenko@university.example`     | `Password1` | My schedule (`/my-schedule`, cancels and restores own lessons) and My courses (`/my-courses`) |
 | STUDENT | `olena.shevchenko@university.example`  | `Password1` | My schedule (`/my-schedule`), the schedule of their group            |
 
 The users of the roles ADMIN, STAFF, TEACHER and STUDENT are created by the sample data. Without the profile

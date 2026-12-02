@@ -1,5 +1,6 @@
 package com.university_cms.controller.schedule;
 
+import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.ScheduleService;
 import com.university_cms.service.schedule.ScheduleView;
 import com.university_cms.service.user.CurrentUser;
@@ -42,6 +43,9 @@ class MyScheduleControllerSecurityTest {
 
     @MockitoBean
     private ScheduleService scheduleService;
+
+    @MockitoBean
+    private LessonService lessonService;
 
     @Autowired
     private MyScheduleController myScheduleController;
