@@ -894,3 +894,31 @@ Given a user opens a page that ends with an error
 * Ukrainian texts: out of scope (SPEC section 6).
 * A custom page for the statuses 5xx other than 500.
 * Sending the errors to a monitoring system.
+
+---
+
+# Feature: check of all roles together (integration tests)
+
+Source stories: US-5, US-8, US-9, US-10, US-46, US-47, US-49, US-51, US-55, US-56; the roles of SPEC section 2.
+
+## Features to implement
+
+### F1. Ended sessions go to the login page
+* when the session of a user is ended (the user was deactivated, the password was reset, or the password was changed on
+  another device), the next request goes to `/login?expired`, which shows "Your session has ended. Log in again.";
+* before, the user got a plain text answer of Spring Security.
+
+### F2. Tests of the whole application (no mocks, real PostgreSQL, real login with the form)
+* `RoleAccessIntegrationTest`: every role (anonymous, STUDENT, TEACHER, STAFF, ADMIN, OWNER) opens every page with real
+  data, and the status is the one of the access table (200, 403 or redirect to login); the menu of every role has
+  only its links; the pages of a group, a teacher, the schedule and the lessons show the records; a missing record
+  gives 404;
+* `AccountFlowsIntegrationTest`: registration and the first login, creating STAFF with a one-time password and the
+  forced change of it, ending of the other sessions, deactivation and activation, the protection of the OWNER and of
+  the own account, a teacher with a future lesson, the reset of a password, and the lesson that STAFF creates, the
+  student and the teacher see and the teacher cancels (a teacher cannot cancel a lesson of another teacher).
+
+## Not part of this feature
+
+* A check in a real browser: the tests use MockMvc, so JavaScript (modal windows, the time zone cookie) is not run.
+* Sending the one-time password by email: the test sets a known password in place of the email.

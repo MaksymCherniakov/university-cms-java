@@ -21,6 +21,9 @@
             </div>
             <div class="alert alert-success" role="alert" th:if="${param.registered}"
                  th:text="#{login.registered}">Your account has been created. Log in.</div>
+            <div class="alert alert-warning" role="alert" th:if="${param.expired}" th:text="#{login.expired}">
+                Your session has ended. Log in again.
+            </div>
 
             <!--/* th:action adds the CSRF token to the form automatically */-->
             <form method="post" th:action="@{/login}">

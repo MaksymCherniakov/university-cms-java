@@ -69,6 +69,7 @@ public class SecurityConfig {
                 .addFilterAfter(new PasswordChangeRequiredFilter(), AnonymousAuthenticationFilter.class)
                 .sessionManagement(session -> session
                         .maximumSessions(-1)
+                        .expiredUrl("/login?expired")
                         .sessionRegistry(sessionRegistry))
                 .formLogin(form -> form
                         .loginPage("/login")
