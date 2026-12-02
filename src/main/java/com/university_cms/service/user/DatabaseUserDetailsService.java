@@ -38,7 +38,8 @@ public class DatabaseUserDetailsService implements UserDetailsService {
                 .<GrantedAuthority>map(roleName -> new SimpleGrantedAuthority(ROLE_PREFIX + roleName))
                 .toList();
 
-        return new CurrentUser(user.getId(), user.getEmail(), user.getPasswordHash(), authorities, user.isActive());
+        return new CurrentUser(user.getId(), user.getEmail(), user.getPasswordHash(), authorities, user.isActive(),
+                user.isPasswordChangeRequired());
 
     }
 

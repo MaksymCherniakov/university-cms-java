@@ -699,3 +699,81 @@ it was), and the data of the page: the service method returns the DTO with the t
 * Registration, login, password change (US-1...US-12): they are separate features.
 * A public schedule, public teachers or groups: SPEC does not allow them.
 * Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+
+---
+
+# Feature: registration and passwords (Register, Change password)
+
+Source stories: US-1, US-2, US-4, US-10, US-11, US-12; rules 5, 9, 15.
+The sending of one-time passwords by email (US-51) and the creation of such passwords by ADMIN are not part of this
+feature: the service already creates a user with `passwordChangeRequired = true` (US-33, US-64).
+
+## Features to implement
+
+### F1. Student registration (US-1, US-2)
+Given an anonymous user D
+* D can open `/register` and fill in the first name, the last name, the email, the password and the repeated password;
+* the account gets the role STUDENT and a student profile without a group; `passwordChangeRequired` is `false`;
+* D is redirected to the login page with the message "Your account has been created. Log in."; after the login the home
+  page shows "You are not in a group yet" (US-16, US-69);
+* the first name, the last name and the email are required, the names and the email are not longer than the columns
+  (100, 100, 255), the email has a valid format and is not taken (compared without case);
+* the password follows rule 9: 8 to 72 characters (72 is the limit of BCrypt), at least one letter, at least one
+  digit; the repeated password must be the same;
+* with an error the page is shown again with the error near the field; nothing is saved, the typed values stay except
+  the passwords.
+
+Given a logged-in user
+* `/register` redirects to the home page.
+
+### F2. Change own password (US-10)
+Given a logged-in user with any role
+* the user can open `/password` (a link in the navbar) and enter the current password, the new password and the
+  repeated new password;
+* the current password must be correct; the new password follows rule 9 and differs from the current one;
+* the password is saved as a BCrypt hash, `passwordChangeRequired` becomes `false`, and the other sessions of the user
+  (other devices) end, the current session stays;
+* the user is redirected to the home page with the message "The password has been changed."
+
+### F3. One-time password (US-11, US-12)
+Given a user with `passwordChangeRequired = true` who has logged in
+* every page except `/password`, `/logout` and the static files redirects to `/password`, which shows the message that
+  the user must set their own password;
+* the user can log out; the one-time password stays valid until the user has set their own (rule 15);
+* after the change the user works as usual.
+
+Given a user who has already set their own password
+* the one-time password does not work: the login shows "Wrong email or password" (US-12; this is already true, because
+  the old hash is replaced).
+
+## Access by page
+
+| Page                 | Anonymous       | Logged in, password is set | Logged in, one-time password |
+|----------------------|-----------------|----------------------------|------------------------------|
+| `/register`          | Yes             | redirect `/`               | redirect `/password`         |
+| `/password`          | login           | Yes                        | Yes                          |
+| every other page     | as before       | as before                  | redirect `/password`         |
+
+## Edge cases and expected behavior
+
+| Situation                                              | Result                                          |
+|--------------------------------------------------------|-------------------------------------------------|
+| Registration with an email in other case               | error "A user with this email already exists"   |
+| Registration, password shorter than 8                  | error near the password                         |
+| Registration, password without a digit or a letter     | error near the password                         |
+| Registration, repeated password is different           | error near the repeated password                |
+| Registration, empty or too long name or email          | error near the field                            |
+| Change password, wrong current password                | error near the current password, nothing saved  |
+| Change password, new password equals the current one   | error near the new password, nothing saved      |
+| Change password, weak new password                     | error near the new password                     |
+| Change password on one device                          | other devices are sent to the login page        |
+| Anonymous opens `/password`                            | redirect to the login page                      |
+| One-time user opens `/subjects`                        | redirect to `/password`                         |
+| One-time user sends POST to another page               | redirect to `/password`, nothing changes        |
+
+## Not part of this feature
+
+* Password recovery by email (SPEC section 6) and the reset of a password by ADMIN (US-51).
+* Sending the one-time password by email.
+* Automatic login after the registration.
+* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.

@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.StudentForm;
+import com.university_cms.dto.form.user.RegistrationForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.StudentRow;
@@ -64,6 +65,8 @@ class StudentServiceTest {
 
     private final StudentForm formWithoutGroup = studentForm(newAccount, null);
     private final StudentForm formWithGroup    = studentForm(newAccount, groupId);
+
+    private final RegistrationForm registrationForm = registrationForm(newAccount);
 
     private final Long studentId = 11L;
     private final Long accountId = 21L;
@@ -241,6 +244,21 @@ class StudentServiceTest {
     }
 
     @Test
+    void register_shouldCreateAccountWithOwnPasswordAndSaveStudentWithoutGroup_whenFormIsValid() {
+
+        when(userService.createWithPassword(registrationForm.getFirstName(), registrationForm.getLastName(),
+                registrationForm.getEmail(), registrationForm.getPassword(), RoleName.STUDENT)).thenReturn(newAccount);
+        when(studentRepository.save(any(Student.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Student registeredStudent = studentService.register(registrationForm);
+
+        assertThat(registeredStudent.getUser()).isSameAs(newAccount);
+        assertThat(registeredStudent.getGroup()).isNull();
+        verify(userService, never()).createWithOneTimePassword(any(), any(), any(), any());
+
+    }
+
+    @Test
     void create_shouldPutNewStudentIntoGroup_whenGroupIsChosen() {
 
         when(groupRepository.findById(groupId)).thenReturn(Optional.of(group107));
@@ -359,6 +377,21 @@ class StudentServiceTest {
     private void stubAccountCreation() {
         when(userService.createWithOneTimePassword(newAccount.getFirstName(), newAccount.getLastName(),
                 newAccount.getEmail(), RoleName.STUDENT)).thenReturn(newAccount);
+    }
+
+    private static RegistrationForm registrationForm(User account) {
+
+        String password = "Secret123";
+
+        RegistrationForm form = new RegistrationForm();
+        form.setFirstName(account.getFirstName());
+        form.setLastName(account.getLastName());
+        form.setEmail(account.getEmail());
+        form.setPassword(password);
+        form.setPasswordRepeat(password);
+
+        return form;
+
     }
 
     private static StudentForm studentForm(User account, Long groupId) {

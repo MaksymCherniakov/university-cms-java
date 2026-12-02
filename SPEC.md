@@ -395,7 +395,8 @@ An anonymous user is a person who is not logged in.
 US-1. Student registration ✅
 - **Given** a person does not have an account yet,
 - **When** the person enters email, first name, last name and password on the registration page,
-- **Then** an account with the role STUDENT and a student profile are created (no confirmation), and the student sees
+- **Then** an account with the role STUDENT and a student profile are created (no confirmation), the person is
+  redirected to the login page with the message "Your account has been created", and after the login the student sees
   the message "You are not in a group yet".
 
 US-2. Registration errors ⚠️

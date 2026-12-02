@@ -17,6 +17,7 @@ import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
 import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.UserService;
+import com.university_cms.service.user.PasswordService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -67,6 +68,8 @@ class SecurityConfigTest {
     private static final String LESSONS_URL        = "/lessons";
     private static final String ADMIN_USERS_URL    = "/admin/users";
 
+    private static final String REGISTER_URL       = "/register";
+    private static final String PASSWORD_URL       = "/password";
     private static final String COURSES_URL        = "/courses";
     private static final String SUBJECTS_URL       = "/subjects";
     private static final String SUBJECT_URL        = SUBJECTS_URL + "/1";
@@ -106,6 +109,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private LessonService lessonService;
+
+    @MockitoBean
+    private PasswordService passwordService;
 
     @MockitoBean
     private RoomService roomService;
@@ -271,6 +277,32 @@ class SecurityConfigTest {
         when(groupService.findDetails(FIT_107.id())).thenReturn(FIT_107);
 
         mockMvc.perform(get(GROUP_URL).with(loggedIn(role)))
+                .andExpect(status().isOk());
+
+    }
+
+    @Test
+    void register_shouldBeAvailable_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(REGISTER_URL))
+                .andExpect(status().isOk());
+
+    }
+
+    @Test
+    void password_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(PASSWORD_URL))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OWNER", "ADMIN", "STAFF", "TEACHER", "STUDENT"})
+    void password_shouldBeAvailable_whenUserHasAnyRole(String role) throws Exception {
+
+        mockMvc.perform(get(PASSWORD_URL).with(loggedIn(role)))
                 .andExpect(status().isOk());
 
     }

@@ -8,6 +8,9 @@
 <body>
 <main>
     <h1 class="mb-3" th:text="#{home.heading}">Welcome</h1>
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
     <p class="lead mb-4" th:text="#{home.lead}">Choose a section.</p>
 
     <!--/* Only for a student: their own group with a link to its page, or a message when there is no group yet. */-->

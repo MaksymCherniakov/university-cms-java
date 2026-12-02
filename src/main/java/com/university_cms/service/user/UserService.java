@@ -88,12 +88,23 @@ public class UserService {
 
     @Transactional
     public User createWithOneTimePassword(String firstName, String lastName, String email, RoleName roleName) {
+        return create(firstName, lastName, email, generateOneTimePassword(), roleName, true);
+    }
+
+    @Transactional
+    public User createWithPassword(String firstName, String lastName, String email, String password,
+                                   RoleName roleName) {
+        return create(firstName, lastName, email, password, roleName, false);
+    }
+
+    private User create(String firstName, String lastName, String email, String password, RoleName roleName,
+                        boolean passwordChangeRequired) {
 
         Role role = roleService.findByName(roleName.name());
 
-        User user = new User(firstName, lastName, email, passwordEncoder.encode(generateOneTimePassword()),
+        User user = new User(firstName, lastName, email, passwordEncoder.encode(password),
                 new HashSet<>(Set.of(role)));
-        user.setPasswordChangeRequired(true);
+        user.setPasswordChangeRequired(passwordChangeRequired);
 
         try {
             return userRepository.saveAndFlush(user);

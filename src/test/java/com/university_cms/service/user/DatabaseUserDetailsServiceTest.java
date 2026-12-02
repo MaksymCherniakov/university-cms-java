@@ -26,6 +26,11 @@ class DatabaseUserDetailsServiceTest {
     private static final String PASSWORD_HASH = "hash";
     private static final Long   ACCOUNT_ID    = 7L;
 
+    private final User userWithOneTimePassword = userWithOneTimePassword();
+
+    private final User userWithOwnPassword =
+            new User("Olha", "Romanenko", STORED_EMAIL, PASSWORD_HASH, new HashSet<>());
+
     @Mock
     private UserRepository userRepository;
 
@@ -52,6 +57,28 @@ class DatabaseUserDetailsServiceTest {
     }
 
     @Test
+    void loadUserByUsername_shouldReturnUserThatMustChangePassword_whenUserHasOneTimePassword() {
+
+        when(userRepository.findByEmailWithRoles(STORED_EMAIL)).thenReturn(Optional.of(userWithOneTimePassword));
+
+        CurrentUser currentUser = databaseUserDetailsService.loadUserByUsername(STORED_EMAIL);
+
+        assertThat(currentUser.isPasswordChangeRequired()).isTrue();
+
+    }
+
+    @Test
+    void loadUserByUsername_shouldReturnUserThatDoesNotChangePassword_whenUserHasOwnPassword() {
+
+        when(userRepository.findByEmailWithRoles(STORED_EMAIL)).thenReturn(Optional.of(userWithOwnPassword));
+
+        CurrentUser currentUser = databaseUserDetailsService.loadUserByUsername(STORED_EMAIL);
+
+        assertThat(currentUser.isPasswordChangeRequired()).isFalse();
+
+    }
+
+    @Test
     void loadUserByUsername_shouldReturnDisabledUser_whenUserIsDeactivated() {
 
         User user = new User("Olha", "Romanenko", STORED_EMAIL, PASSWORD_HASH, new HashSet<>());
@@ -71,6 +98,15 @@ class DatabaseUserDetailsServiceTest {
 
         assertThatThrownBy(() -> databaseUserDetailsService.loadUserByUsername(STORED_EMAIL))
                 .isInstanceOf(UsernameNotFoundException.class);
+
+    }
+
+    private static User userWithOneTimePassword() {
+
+        User user = new User("Olha", "Romanenko", STORED_EMAIL, PASSWORD_HASH, new HashSet<>());
+        user.setPasswordChangeRequired(true);
+
+        return user;
 
     }
 

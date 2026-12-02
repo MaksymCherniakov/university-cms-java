@@ -37,6 +37,8 @@
                 </li>
             </ul>
             <div class="d-flex ms-auto" sec:authorize="!isAuthenticated()">
+                <a class="btn btn-link btn-sm text-white me-2" th:href="@{/register}"
+                   th:text="#{navbar.register}">Register</a>
                 <a class="btn btn-outline-light btn-sm" th:href="@{/login}" th:text="#{navbar.login}">Log in</a>
             </div>
 
@@ -51,6 +53,8 @@
                             th:text="#{${'role.' + #strings.substringAfter(authority.authority, 'ROLE_')}}">Role</th:block><th:block
                             th:unless="${authorityStat.last}">, </th:block></th:block>)</small>
                 </span>
+                <a class="btn btn-link btn-sm text-white me-2" th:href="@{/password}"
+                   th:text="#{navbar.password}">Change password</a>
                 <form th:action="@{/logout}" method="post">
                     <!--/* Only an icon: the text for screen readers and the tooltip are in aria-label and title. */-->
                     <button class="btn btn-outline-light btn-sm" type="submit"

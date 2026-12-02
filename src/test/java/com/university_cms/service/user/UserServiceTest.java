@@ -45,6 +45,9 @@ class UserServiceTest {
 
     private static final String ONE_TIME_PASSWORD_HASH = "one-time-password-hash";
 
+    private static final String OWN_PASSWORD      = "Secret123";
+    private static final String OWN_PASSWORD_HASH = "own-password-hash";
+
     private final String emailConstraint = "uq_users_email_lower";
     private final String otherConstraint = "ck_users_email_normalized";
 
@@ -82,6 +85,39 @@ class UserServiceTest {
         assertThat(createdUser.isPasswordChangeRequired()).isTrue();
         assertThat(createdUser.isActive()).isTrue();
         assertThat(createdUser.getRoles()).containsExactly(studentRole);
+
+    }
+
+    @Test
+    void createWithPassword_shouldSaveUserWithHashOfGivenPasswordThatIsNotToBeChanged_whenEmailIsFree() {
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(passwordEncoder.encode(OWN_PASSWORD)).thenReturn(OWN_PASSWORD_HASH);
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdUser = userService.createWithPassword(FIRST_NAME, LAST_NAME, EMAIL_AS_TYPED, OWN_PASSWORD,
+                RoleName.STUDENT);
+
+        assertThat(createdUser.getEmail()).isEqualTo(NORMALIZED_EMAIL);
+        assertThat(createdUser.getPasswordHash()).isEqualTo(OWN_PASSWORD_HASH);
+        assertThat(createdUser.isPasswordChangeRequired()).isFalse();
+        assertThat(createdUser.isActive()).isTrue();
+        assertThat(createdUser.getRoles()).containsExactly(studentRole);
+
+    }
+
+    @Test
+    void createWithPassword_shouldThrowEmailTakenException_whenDatabaseRejectsDuplicateEmail() {
+
+        DataIntegrityViolationException duplicate = violationOf(emailConstraint);
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(userRepository.saveAndFlush(any(User.class))).thenThrow(duplicate);
+
+        assertThatThrownBy(() -> userService.createWithPassword(FIRST_NAME, LAST_NAME, NORMALIZED_EMAIL,
+                OWN_PASSWORD, RoleName.STUDENT))
+                .isInstanceOf(EmailTakenException.class)
+                .hasCause(duplicate);
 
     }
 
