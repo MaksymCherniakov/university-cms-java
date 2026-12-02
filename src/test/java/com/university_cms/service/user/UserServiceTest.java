@@ -3,8 +3,8 @@ package com.university_cms.service.user;
 import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.exception.user.EmailTakenException;
-import com.university_cms.exception.user.RoleChangeNotAllowedException;
 import com.university_cms.exception.user.UserChangeNotAllowedException;
+import com.university_cms.exception.user.UserChangeNotAllowedException.Reason;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
@@ -298,32 +298,35 @@ class UserServiceTest {
 
     @ParameterizedTest
     @EnumSource(value = RoleName.class, names = {"OWNER", "TEACHER", "STUDENT"})
-    void addRole_shouldThrowRoleChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
+    void addRole_shouldThrowUserChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
 
         assertThatThrownBy(() -> userService.addRole(USER_ID, roleName))
-                .isInstanceOf(RoleChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.ROLE_NOT_ASSIGNABLE);
 
     }
 
     @Test
-    void addRole_shouldThrowRoleChangeNotAllowedException_whenUserIsOwner() {
+    void addRole_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
 
         User owner = new User("Main", "Owner", "owner@test.example", "hash", new HashSet<>(Set.of(role("OWNER"))));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(owner));
 
         assertThatThrownBy(() -> userService.addRole(USER_ID, RoleName.ADMIN))
-                .isInstanceOf(RoleChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_ROLES);
 
     }
 
     @Test
-    void removeRole_shouldThrowRoleChangeNotAllowedException_whenUserIsOwner() {
+    void removeRole_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
 
         User owner = new User("Main", "Owner", "owner@test.example", "hash", new HashSet<>(Set.of(role("OWNER"))));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(owner));
 
         assertThatThrownBy(() -> userService.removeRole(USER_ID, RoleName.STAFF))
-                .isInstanceOf(RoleChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_ROLES);
 
     }
 
@@ -346,10 +349,11 @@ class UserServiceTest {
 
     @ParameterizedTest
     @EnumSource(value = RoleName.class, names = {"OWNER", "TEACHER", "STUDENT"})
-    void createStaffOrAdmin_shouldThrowRoleChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
+    void createStaffOrAdmin_shouldThrowUserChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
 
         assertThatThrownBy(() -> userService.createStaffOrAdmin(newUserForm(roleName)))
-                .isInstanceOf(RoleChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.ROLE_NOT_ASSIGNABLE);
 
         verify(userRepository, never()).saveAndFlush(any(User.class));
 
@@ -374,7 +378,8 @@ class UserServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(ownerUser));
 
         assertThatThrownBy(() -> userService.findDataForm(USER_ID))
-                .isInstanceOf(UserChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
 
     }
 
@@ -386,7 +391,8 @@ class UserServiceTest {
         UserDataForm form = userDataForm("new.owner@test.example");
 
         assertThatThrownBy(() -> userService.updateData(USER_ID, form))
-                .isInstanceOf(UserChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
 
         assertThat(ownerUser.getEmail()).isNotEqualTo(form.getEmail());
 
@@ -414,7 +420,8 @@ class UserServiceTest {
     void deactivate_shouldThrowUserChangeNotAllowedException_whenUserDeactivatesThemselves() {
 
         assertThatThrownBy(() -> userService.deactivate(USER_ID, USER_ID))
-                .isInstanceOf(UserChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.SELF_DEACTIVATION);
 
         assertThat(userToChange.isActive()).isTrue();
 
@@ -426,7 +433,8 @@ class UserServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(ownerUser));
 
         assertThatThrownBy(() -> userService.deactivate(USER_ID, actorId))
-                .isInstanceOf(UserChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
 
         assertThat(ownerUser.isActive()).isTrue();
 
@@ -440,7 +448,8 @@ class UserServiceTest {
         when(lessonRepository.existsFutureByTeacherUserId(USER_ID, today)).thenReturn(true);
 
         assertThatThrownBy(() -> userService.deactivate(USER_ID, actorId))
-                .isInstanceOf(UserChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.TEACHER_HAS_LESSONS);
 
         assertThat(userToChange.isActive()).isTrue();
 
@@ -478,7 +487,8 @@ class UserServiceTest {
     void resetPassword_shouldThrowUserChangeNotAllowedException_whenUserResetsOwnPassword() {
 
         assertThatThrownBy(() -> userService.resetPassword(USER_ID, USER_ID))
-                .isInstanceOf(UserChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.SELF_PASSWORD_RESET);
 
         verify(passwordEncoder, never()).encode(anyString());
 
@@ -490,7 +500,8 @@ class UserServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(ownerUser));
 
         assertThatThrownBy(() -> userService.resetPassword(USER_ID, actorId))
-                .isInstanceOf(UserChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
 
         verify(passwordEncoder, never()).encode(anyString());
 

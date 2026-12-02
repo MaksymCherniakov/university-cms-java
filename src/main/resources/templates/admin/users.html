@@ -15,7 +15,7 @@
          th:text="#{${successMessageKey}}">Saved</div>
 
     <!--/* The message of a refused change comes from the controller as a flash attribute (one request only). */-->
-    <div class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}">
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}" th:text="#{${errorMessageKey}}">
         The roles of the OWNER cannot be changed
     </div>
 

@@ -1,12 +1,13 @@
 package com.university_cms.controller.user;
 
 import com.university_cms.config.SecurityConfig;
+import com.university_cms.controller.enums.message.UserMessage;
 import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.user.UserRow;
 import com.university_cms.exception.user.EmailTakenException;
-import com.university_cms.exception.user.RoleChangeNotAllowedException;
 import com.university_cms.exception.user.UserChangeNotAllowedException;
+import com.university_cms.exception.user.UserChangeNotAllowedException.Reason;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.security.TestCurrentUsers;
 import com.university_cms.security.WithCurrentUser;
@@ -147,14 +148,14 @@ class AdminUserControllerTest {
     @Test
     void addRole_shouldRedirectWithErrorMessage_whenRoleChangeIsNotAllowed() throws Exception {
 
-        doThrow(new RoleChangeNotAllowedException("The roles of the OWNER cannot be changed"))
+        doThrow(new UserChangeNotAllowedException(Reason.OWNER_ROLES))
                 .when(userService).addRole(USER_ID, RoleName.STAFF);
 
         mockMvc.perform(post("/admin/users/{id}/roles/{role}", USER_ID, "STAFF").with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute(AdminUserController.ERROR_ATTRIBUTE,
-                        "The roles of the OWNER cannot be changed"));
+                        UserMessage.OWNER_ROLES.getKey()));
 
     }
 
@@ -241,7 +242,7 @@ class AdminUserControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute(AdminUserController.SUCCESS_ATTRIBUTE,
-                        AdminUserController.USER_CREATED_MESSAGE));
+                        UserMessage.CREATED.getKey()));
 
         ArgumentCaptor<NewUserForm> form = ArgumentCaptor.forClass(NewUserForm.class);
         verify(userService).createStaffOrAdmin(form.capture());
@@ -311,12 +312,13 @@ class AdminUserControllerTest {
     void editForm_shouldRedirectWithErrorMessage_whenUserIsOwner() throws Exception {
 
         when(userService.findDataForm(USER_ID))
-                .thenThrow(new UserChangeNotAllowedException("The OWNER cannot be changed"));
+                .thenThrow(new UserChangeNotAllowedException(Reason.OWNER_LOCKED));
 
         mockMvc.perform(get("/admin/users/{id}/edit", USER_ID))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
-                .andExpect(flash().attribute(AdminUserController.ERROR_ATTRIBUTE, "The OWNER cannot be changed"));
+                .andExpect(flash().attribute(AdminUserController.ERROR_ATTRIBUTE,
+                        UserMessage.OWNER_LOCKED.getKey()));
 
     }
 
@@ -327,7 +329,7 @@ class AdminUserControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute(AdminUserController.SUCCESS_ATTRIBUTE,
-                        AdminUserController.USER_UPDATED_MESSAGE));
+                        UserMessage.UPDATED.getKey()));
 
         ArgumentCaptor<UserDataForm> form = ArgumentCaptor.forClass(UserDataForm.class);
         verify(userService).updateData(eq(USER_ID), form.capture());
@@ -373,7 +375,7 @@ class AdminUserControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute(AdminUserController.SUCCESS_ATTRIBUTE,
-                        AdminUserController.USER_DEACTIVATED_MESSAGE));
+                        UserMessage.DEACTIVATED.getKey()));
 
         verify(userService).deactivate(USER_ID, TestCurrentUsers.ID);
 
@@ -382,14 +384,14 @@ class AdminUserControllerTest {
     @Test
     void deactivate_shouldRedirectWithErrorMessage_whenDeactivationIsNotAllowed() throws Exception {
 
-        doThrow(new UserChangeNotAllowedException("Nobody can deactivate themselves")).when(userService)
+        doThrow(new UserChangeNotAllowedException(Reason.SELF_DEACTIVATION)).when(userService)
                 .deactivate(USER_ID, TestCurrentUsers.ID);
 
         mockMvc.perform(post("/admin/users/{id}/deactivate", USER_ID).with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute(AdminUserController.ERROR_ATTRIBUTE,
-                        "Nobody can deactivate themselves"));
+                        UserMessage.SELF_DEACTIVATION.getKey()));
 
     }
 
@@ -400,7 +402,7 @@ class AdminUserControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute(AdminUserController.SUCCESS_ATTRIBUTE,
-                        AdminUserController.USER_ACTIVATED_MESSAGE));
+                        UserMessage.ACTIVATED.getKey()));
 
         verify(userService).activate(USER_ID);
 
@@ -413,7 +415,7 @@ class AdminUserControllerTest {
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute(AdminUserController.SUCCESS_ATTRIBUTE,
-                        AdminUserController.PASSWORD_RESET_MESSAGE));
+                        UserMessage.PASSWORD_RESET.getKey()));
 
         verify(userService).resetPassword(USER_ID, TestCurrentUsers.ID);
 

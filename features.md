@@ -62,7 +62,7 @@ OWNER has the same rights as ADMIN (SPEC section 2). An anonymous user is redire
 * Assigning a teacher or groups to a subject. There is no link "subject - teacher" and "subject - group" in the model
   (SPEC 3.2). The teacher and the groups are chosen in a lesson (US-22, US-27), so this is covered by the lessons.
 * A unique subject code: the code is not unique.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ## Steps
 
@@ -171,7 +171,7 @@ and hiding the buttons, forms and windows in the templates (`sec:authorize`).
 
 * Moving all students of a group to the next year (US-38): a separate feature.
 * The schedule of a group (US-17, US-19): it belongs to the schedule feature.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -299,7 +299,7 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
 * Self-registration of a student (US-1, US-2): a separate feature.
 * Deactivating and activating students (US-46, US-47, US-48): it belongs to user management.
 * Moving all students of a group to the next year (US-38): a separate feature.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -427,7 +427,7 @@ My courses.
 * Sending the one-time password by email (rule 15, US-51): there is no mail in the project yet.
 * Deactivating and activating teachers (US-46, US-47, US-49): it belongs to user management.
 * Adding and removing the role TEACHER in the admin panel (US-41, US-42, US-43).
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -636,7 +636,7 @@ pages. An account with STUDENT and TEACHER sees the schedule of the teacher on M
 * The warning "The room has fewer seats than students" (US-32).
 * A calendar grid for the month and links to the previous and the next period.
 * Deleting lessons: a lesson is only cancelled (SPEC section 3.2).
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -698,7 +698,7 @@ it was), and the data of the page: the service method returns the DTO with the t
 
 * Registration, login, password change (US-1...US-12): they are separate features.
 * A public schedule, public teachers or groups: SPEC does not allow them.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -776,7 +776,7 @@ Given a user who has already set their own password
 * Password recovery by email (SPEC section 6) and the reset of a password by ADMIN (US-51).
 * Sending the one-time password by email.
 * Automatic login after the registration.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -846,5 +846,5 @@ Given ADMIN or OWNER
 
 * Sending the one-time password by email: there is no mail dependency and no mail server yet, so a created or reset
   user cannot get the password until the sending is added (US-45, US-51 are done without the email part).
-* Ukrainian texts (US-6): the new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 * Deleting users in the admin panel (students and teachers are deleted on their own pages, US-68, US-74).

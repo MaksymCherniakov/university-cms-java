@@ -419,12 +419,6 @@ US-5. Page protection ⚠️
 - **When** the user opens any page except registration, login and the public list of courses (US-79),
 - **Then** the user is redirected to the login page.
 
-US-6. Change interface language ✅
-- **Given** any user, including an anonymous one,
-- **When** the user chooses a language in the language drop-down list on the page ("English" or "Українська"),
-- **Then** all interface texts are shown in the chosen language, the choice is remembered for next visits, and English
-  is selected by default.
-
 US-79. Public list of courses ✅
 - **Given** a person is not logged in,
 - **When** the person opens the page "Courses" (`/courses`), which is linked in the menu and on the login page,
@@ -908,7 +902,7 @@ US-56. Self-deactivation ⚠️
 Constraints:
 - Internationalization (i18n): all interface texts (labels, menus, error and warning messages) come from message files.
   There are no hard-coded texts in code or templates.
-  Two languages are supported: English (default) and Ukrainian; the language is chosen in a drop-down list.
+  The interface is in English only; a second language and a language drop-down list are out of scope (section 6).
   Data that users type (names of faculties, subjects, people, etc.) is not translated.
 - Architecture: `controller → service → repository`; entities are not returned from controllers directly, only DTOs.
 - Secrets (database passwords, keys) are not stored in the repository; configuration is done with environment variables.
@@ -924,6 +918,8 @@ Constraints:
 - Closing a room for repair or other blocking: there is no special feature. It is planned to do this when needed with
   group changes or by manual editing.
 - Password recovery by email.
+- Choosing the interface language (the former US-6): the interface is in English, the texts are kept in message files,
+  so a translation can be added later.
 - Grades, attendance journal, homework, exams, exam sheets.
 - Complex repeat rules (single weekdays, holiday exceptions) and changing a whole series at once: a series can only be
   created and cancelled, and lessons are changed one by one.

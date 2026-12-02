@@ -1,9 +1,9 @@
 package com.university_cms.controller.user;
 
+import com.university_cms.controller.enums.message.UserMessage;
 import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.exception.user.EmailTakenException;
-import com.university_cms.exception.user.RoleChangeNotAllowedException;
 import com.university_cms.exception.user.UserChangeNotAllowedException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.service.user.CurrentUser;
@@ -37,14 +37,8 @@ public class AdminUserController {
     public static final String CURRENT_USER_ID_ATTRIBUTE  = "currentUserId";
     public static final String FORM_ATTRIBUTE             = "form";
     public static final String USER_ID_ATTRIBUTE          = "userId";
-    public static final String ERROR_ATTRIBUTE            = "errorMessage";
+    public static final String ERROR_ATTRIBUTE            = "errorMessageKey";
     public static final String SUCCESS_ATTRIBUTE          = "successMessageKey";
-
-    public static final String USER_CREATED_MESSAGE     = "admin.users.created";
-    public static final String USER_UPDATED_MESSAGE     = "admin.users.updated";
-    public static final String USER_DEACTIVATED_MESSAGE = "admin.users.deactivated";
-    public static final String USER_ACTIVATED_MESSAGE   = "admin.users.activated";
-    public static final String PASSWORD_RESET_MESSAGE   = "admin.users.passwordReset";
 
     public static final String EMAIL_TAKEN_ERROR_CODE = "admin.users.email.taken";
 
@@ -96,7 +90,7 @@ public class AdminUserController {
             return FORM_VIEW;
         }
 
-        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, USER_CREATED_MESSAGE);
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, UserMessage.CREATED.getKey());
 
         return REDIRECT_TO_LIST;
 
@@ -132,7 +126,7 @@ public class AdminUserController {
             return FORM_VIEW;
         }
 
-        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, USER_UPDATED_MESSAGE);
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, UserMessage.UPDATED.getKey());
 
         return REDIRECT_TO_LIST;
 
@@ -145,7 +139,7 @@ public class AdminUserController {
 
         userService.deactivate(id, currentUser.getId());
 
-        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, USER_DEACTIVATED_MESSAGE);
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, UserMessage.DEACTIVATED.getKey());
 
         return REDIRECT_TO_LIST;
 
@@ -156,7 +150,7 @@ public class AdminUserController {
 
         userService.activate(id);
 
-        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, USER_ACTIVATED_MESSAGE);
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, UserMessage.ACTIVATED.getKey());
 
         return REDIRECT_TO_LIST;
 
@@ -169,7 +163,7 @@ public class AdminUserController {
 
         userService.resetPassword(id, currentUser.getId());
 
-        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, PASSWORD_RESET_MESSAGE);
+        redirectAttributes.addFlashAttribute(SUCCESS_ATTRIBUTE, UserMessage.PASSWORD_RESET.getKey());
 
         return REDIRECT_TO_LIST;
 
@@ -195,13 +189,24 @@ public class AdminUserController {
 
     }
 
-    @ExceptionHandler({RoleChangeNotAllowedException.class, UserChangeNotAllowedException.class})
-    public String handleNotAllowed(RuntimeException exception, RedirectAttributes redirectAttributes) {
+    @ExceptionHandler(UserChangeNotAllowedException.class)
+    public String handleNotAllowed(UserChangeNotAllowedException exception, RedirectAttributes redirectAttributes) {
 
-        redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, exception.getMessage());
+        redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, messageOf(exception.getReason()).getKey());
 
         return REDIRECT_TO_LIST;
 
+    }
+
+    private static UserMessage messageOf(UserChangeNotAllowedException.Reason reason) {
+        return switch (reason) {
+            case ROLE_NOT_ASSIGNABLE -> UserMessage.ROLE_NOT_ASSIGNABLE;
+            case OWNER_ROLES         -> UserMessage.OWNER_ROLES;
+            case OWNER_LOCKED        -> UserMessage.OWNER_LOCKED;
+            case SELF_DEACTIVATION   -> UserMessage.SELF_DEACTIVATION;
+            case TEACHER_HAS_LESSONS -> UserMessage.TEACHER_HAS_LESSONS;
+            case SELF_PASSWORD_RESET -> UserMessage.SELF_PASSWORD_RESET;
+        };
     }
 
 }

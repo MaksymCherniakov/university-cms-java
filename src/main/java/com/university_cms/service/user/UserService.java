@@ -9,8 +9,8 @@ import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.user.UserRow;
 import com.university_cms.exception.user.EmailTakenException;
-import com.university_cms.exception.user.RoleChangeNotAllowedException;
 import com.university_cms.exception.user.UserChangeNotAllowedException;
+import com.university_cms.exception.user.UserChangeNotAllowedException.Reason;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
@@ -110,8 +110,7 @@ public class UserService {
     public User createStaffOrAdmin(NewUserForm form) {
 
         if (!ASSIGNABLE_ROLES.contains(form.getRole())) {
-            throw new RoleChangeNotAllowedException(
-                    "The role %s cannot be given in the admin panel".formatted(form.getRole()));
+            throw new UserChangeNotAllowedException(Reason.ROLE_NOT_ASSIGNABLE);
         }
 
         return createWithOneTimePassword(form.getFirstName(), form.getLastName(), form.getEmail(), form.getRole());
@@ -181,14 +180,13 @@ public class UserService {
     public void deactivate(Long id, Long actorId) {
 
         if (id.equals(actorId)) {
-            throw new UserChangeNotAllowedException("Nobody can deactivate themselves");
+            throw new UserChangeNotAllowedException(Reason.SELF_DEACTIVATION);
         }
 
         User user = findChangeableUser(id);
 
         if (lessonRepository.existsFutureByTeacherUserId(id, currentDate.today())) {
-            throw new UserChangeNotAllowedException(
-                    "The teacher has future lessons: give them to another teacher first");
+            throw new UserChangeNotAllowedException(Reason.TEACHER_HAS_LESSONS);
         }
 
         user.setActive(false);
@@ -207,7 +205,7 @@ public class UserService {
     public void resetPassword(Long id, Long actorId) {
 
         if (id.equals(actorId)) {
-            throw new UserChangeNotAllowedException("Use \"Change password\" to change your own password");
+            throw new UserChangeNotAllowedException(Reason.SELF_PASSWORD_RESET);
         }
 
         User user = findChangeableUser(id);
@@ -234,7 +232,7 @@ public class UserService {
         User user = findById(id);
 
         if (hasRole(user, RoleName.OWNER)) {
-            throw new UserChangeNotAllowedException("The OWNER cannot be changed");
+            throw new UserChangeNotAllowedException(Reason.OWNER_LOCKED);
         }
 
         return user;
@@ -289,14 +287,13 @@ public class UserService {
     private User findChangeableUser(Long id, RoleName roleName) {
 
         if (!ASSIGNABLE_ROLES.contains(roleName)) {
-            throw new RoleChangeNotAllowedException(
-                    "The role %s cannot be added or removed in the admin panel".formatted(roleName));
+            throw new UserChangeNotAllowedException(Reason.ROLE_NOT_ASSIGNABLE);
         }
 
         User user = findById(id);
 
         if (hasRole(user, RoleName.OWNER)) {
-            throw new RoleChangeNotAllowedException("The roles of the OWNER cannot be changed");
+            throw new UserChangeNotAllowedException(Reason.OWNER_ROLES);
         }
 
         return user;
