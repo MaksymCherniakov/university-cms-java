@@ -37,11 +37,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -251,6 +253,17 @@ class LessonControllerTest {
                         "teacherId", "roomId", "timeSlotId", "date", "type", "groupIds"));
 
         verify(lessonService, never()).create(any(), any());
+
+    }
+
+    @Test
+    void create_shouldKeepDateInIsoFormatForDateInput_whenTeacherIsBusy() throws Exception {
+
+        doThrow(new LessonConflictException(List.of(BUSY_TEACHER)))
+                .when(lessonService).create(any(LessonForm.class), eq(STAFF_USER));
+
+        mockMvc.perform(validForm(post(LESSONS_URL)).locale(Locale.US))
+                .andExpect(content().string(matchesPattern("(?s).*<input[^>]*id=\"date\"[^>]*value=\"" + LESSON_DATE + "\".*")));
 
     }
 

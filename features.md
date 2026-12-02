@@ -170,7 +170,7 @@ and hiding the buttons, forms and windows in the templates (`sec:authorize`).
 ## Not part of this feature
 
 * Moving all students of a group to the next year (US-38): a separate feature.
-* The schedule of a group (US-17, US-19): it belongs to the schedule feature.
+* The schedule of a group (US-17, US-19): not implemented, out of scope (SPEC section 6).
 * Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
@@ -423,7 +423,7 @@ My courses.
 
 * Assigning or reassigning a teacher to a course: there is no link "subject - teacher" (SPEC 3.2); it is done by
   creating and changing lessons (US-22, US-27), a separate feature.
-* The schedule of a teacher (US-18, US-19): it belongs to the schedule feature.
+* The schedule of a teacher on the page of a teacher (US-19): not implemented, out of scope (SPEC section 6).
 * Sending the one-time password by email (rule 15, US-51): there is no mail in the project yet.
 * Deactivating and activating teachers (US-46, US-47, US-49): it belongs to user management.
 * Adding and removing the role TEACHER in the admin panel (US-41, US-42, US-43).
@@ -631,9 +631,10 @@ pages. An account with STUDENT and TEACHER sees the schedule of the teacher on M
 ## Not part of this feature
 
 * The schedule of another group for a student, and the schedule of any group, teacher or room for TEACHER and STAFF
-  (US-17, US-19): a separate feature. Because of it, My schedule has no group filter yet.
-* Series of repeated lessons and cancelling a series (US-23, US-24, US-29).
-* The warning "The room has fewer seats than students" (US-32).
+  (US-17, US-19): not implemented, out of scope (SPEC section 6). My schedule has no group filter.
+* Series of repeated lessons and cancelling a series (US-23, US-24, US-29): not implemented, out of scope (SPEC
+  section 6).
+* The warning "The room has fewer seats than students" (US-32): not implemented, out of scope (SPEC section 6).
 * A calendar grid for the month and links to the previous and the next period.
 * Deleting lessons: a lesson is only cancelled (SPEC section 3.2).
 * Other interface languages: out of scope, all texts stay in `messages.properties`.
@@ -876,6 +877,8 @@ Given a user opens a page that ends with an error
 * every form with `@Valid` has a `BindingResult`: an error is shown near the field and nothing is saved;
 * a form error that only the database can find (an email or a group name that is taken) is shown near the field too;
 * a wrong filter value does not give 500: `?page=-1` is shown as the first page, `?group=abc` gives 404.
+* the typed values stay in the form after an error, also the date of a lesson (it is sent to the page in the ISO format,
+  because the field of the type `date` does not accept the format of the language of the browser).
 
 ## Edge cases and expected behavior
 
