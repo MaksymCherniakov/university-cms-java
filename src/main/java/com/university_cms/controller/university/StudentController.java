@@ -12,13 +12,10 @@ import com.university_cms.exception.university.StudentInactiveException;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.StudentService;
-import jakarta.persistence.EntityNotFoundException;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
 
 import static com.university_cms.service.university.StudentService.ALL_GROUPS;
 
@@ -202,12 +198,6 @@ public class StudentController {
 
         return redirectToList(group, page, redirectAttributes);
 
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public void handleNotFound(EntityNotFoundException exception,
-                               HttpServletResponse response) throws IOException {
-        response.sendError(HttpServletResponse.SC_NOT_FOUND, exception.getMessage());
     }
 
     private String editViewWithOpenModal(Long id, String group, int page, Model model) {

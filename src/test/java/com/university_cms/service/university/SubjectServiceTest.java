@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
+import com.university_cms.dto.row.university.PublicCourseRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.model.university.Department;
@@ -62,17 +63,24 @@ class SubjectServiceTest {
     private SubjectService subjectService;
 
     @Test
-    void findAllRows_shouldTurnSubjectsIntoRowsWithDepartmentIdAndName_whenSubjectsExist() {
+    void findAllRows_shouldReturnRowsFromRepository_whenSubjectsExist() {
 
-        Department department = department(DEPARTMENT_NAME);
-        ReflectionTestUtils.setField(department, "id", DEPARTMENT_ID);
+        SubjectRow row = new SubjectRow(SUBJECT_ID, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_ID, DEPARTMENT_NAME);
 
-        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department);
+        when(subjectRepository.findAllSubjectRowBy(any(Sort.class))).thenReturn(List.of(row));
 
-        when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
+        assertThat(subjectService.findAllRows()).containsExactly(row);
 
-        assertThat(subjectService.findAllRows())
-                .containsExactly(new SubjectRow(null, SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_ID, DEPARTMENT_NAME));
+    }
+
+    @Test
+    void findAllPublicCourses_shouldReturnRowsFromRepository_whenSubjectsExist() {
+
+        PublicCourseRow row = new PublicCourseRow(SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_NAME);
+
+        when(subjectRepository.findAllPublicCourseRowBy(any(Sort.class))).thenReturn(List.of(row));
+
+        assertThat(subjectService.findAllPublicCourses()).containsExactly(row);
 
     }
 

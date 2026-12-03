@@ -30,7 +30,8 @@ Key features:
 - creating, editing and cancelling lessons, with conflict checks;
 - personal schedule (teacher, student) and schedule of a group or a room;
 - self-registration of students;
-- repeated lessons (series), and cancelling lessons by the teacher.
+- public list of courses for anonymous users;
+- cancelling and restoring lessons by the teacher.
 
 ## 2. Roles
 
@@ -40,7 +41,7 @@ If a user has the role ADMIN or OWNER, the user gets access to everything, no ma
 are stored in the table `Role`, but this table only has the names of the roles.
 The rights of each role are defined in the application code. So a new role does nothing until the code is changed.
 A user sees only the pages that are allowed for their roles. A user who is not logged in sees only the registration and
-login pages.
+login pages and the public list of courses (US-79).
 
 Who creates accounts:
 - a student registers by themselves and gets the role STUDENT;
@@ -49,9 +50,10 @@ Who creates accounts:
 
 Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not
 logged in":
-- sees only the registration and login pages;
+- sees only the registration and login pages and the public list of courses (US-79);
 - can register as a student or log in;
-- does not see any schedule or other data;
+- sees in the list of courses only the code, the name and the department of a subject; does not see any schedule,
+  teachers, groups, students or other data;
 - is redirected to the login page when opening any other page (US-5).
 
 OWNER is the owner of the system. The OWNER has the same rights as ADMIN, and also:
@@ -69,7 +71,8 @@ ADMIN is the administrator of the system and has full rights:
 - creates users; together with the OWNER, is the only one who adds and removes roles; deactivates any users except the
   OWNER and themselves, and activates them again;
 - changes data of any user: first name, last name, email; and resets the password of a user (the system generates a
-  one-time password itself and sends it to the user's email), ADMIN does not enter or see the password;
+  one-time password itself; delivering it to the user is out of scope, section 6), ADMIN does not enter or see the
+  password;
 - manages reference data, groups and lessons in the same way as STAFF;
 - can edit past lessons;
 - can delete reference data records and groups, but only if nothing else refers to them (lessons, students, teachers,
@@ -79,7 +82,7 @@ ADMIN is the administrator of the system and has full rights:
 
 STAFF is a dean's office employee who makes the schedule:
 - sees the schedule of any group, teacher or room;
-- creates, changes and cancels lessons and series of repeated lessons;
+- creates, changes and cancels lessons (one by one);
 - manages reference data (faculties, departments, subjects, rooms, pairs) and groups; adds students to groups and moves
   them;
 - sees the list of all students and creates student accounts (US-64, US-66), but does not change the data of a student
@@ -95,7 +98,7 @@ TEACHER is a teacher:
 - sees the list of groups and the page of any group (read-only: no create, edit or delete);
 - sees the list of teachers and the page of any teacher with their subjects (read-only, US-70, US-71);
 - sees their own subjects on the page "My courses" (US-75);
-- cancels only their own lessons: one by one or all repeated lessons at once;
+- cancels and restores only their own lessons, one by one;
 - does not create or change lessons;
 - does not see the list of all students: the students of a group are shown on the page of the group.
 
@@ -104,7 +107,7 @@ STUDENT is a student:
 - sees the list of subjects (read-only: no create, edit or delete);
 - sees the list of groups and the page of any group (read-only: no create, edit or delete);
 - sees the list of teachers and the page of any teacher with their subjects (read-only, US-70, US-71), but not the
-  schedule of a teacher (US-17);
+  schedule of a teacher;
 - does not choose pairs: the schedule is linked to the group;
 - does not create or change lessons;
 - sees their own group on the home page (US-69), and does not see the list of all students: the students of a group
@@ -167,6 +170,10 @@ Lesson      // one lesson
 - Students and lessons. A student does not choose which pairs to attend: all lessons are assigned to groups, and every
   student of a group attends all lessons of their group. There is no direct link "student - subject" or "student -
   lesson".
+- Public courses. An anonymous user gets the courses from a separate service method and a separate DTO with only
+  `code`, `name` and the name of the department. The entity `Subject` and the pages of the logged-in users are not used
+  for it, so a field that is not allowed cannot appear on the page by mistake. The URL rule that opens `/courses` is the
+  only rule that gives an anonymous user a page with data.
 - Subjects of a group. The subjects ("courses") of a group are not stored: they are the different subjects of the
   lessons of this group (US-60).
 - Subjects of a teacher. The subjects ("courses") of a teacher are not stored either: they are the different subjects
@@ -207,8 +214,8 @@ Lesson      // one lesson
 - Subject code. The `code` of a subject is not unique: two subjects may have the same code. Only the name and the code
   are required, together with the department.
 - Required lesson fields. A lesson always has a subject, a teacher, a room, a pair (`TimeSlot`), a date, a type and at
-  least one group. A lesson has exactly one teacher. The link to a series is optional, and `cancelled` is `false` by
-  default.
+  least one group. A lesson has exactly one teacher. The link to a series is optional (the application does not create series, see section 6), and `cancelled` is
+  `false` by default.
 - Terms. What the task calls a "course" (a school subject) is called `Subject` in this document. The words "year of
   study" mean the year of a group (the first digit of its name).
 - Deleting. A record can be deleted only if nothing else refers to it (for example, a group has no students and no
@@ -322,7 +329,8 @@ classDiagram
 5. The email of a user is unique and must be valid (correct email format, for example `name@example.com`). The email is
    compared without regard to case and is stored in lower case. The password is stored only as a hash.
 6. A cancelled lesson (`cancelled = true`) is not deleted and stays in the history. For rules 1-3 it does not count, so
-   its pair is free.
+   its pair is free. A cancelled lesson can be restored (`cancelled = false`); then rules 1-3 are checked again, because
+   the pair could be taken in the meantime.
 7. Only ADMIN or OWNER can create, change and cancel lessons with a past date. For other roles, past lessons are
    read-only.
    A lesson is past if its date is earlier than today. A lesson today is still not past, even if its time has already
@@ -343,7 +351,8 @@ classDiagram
     Other records (groups, subjects, rooms, etc.) are not deactivated. The state "active" is stored only in
     `User.active`, and is changed only there; student and teacher profiles have no state of their own.
     A deactivated user cannot log in and is not offered in selection forms, for example is not assigned to new lessons.
-    The user stays in already created lessons and in the history.
+    A lesson is not saved with a deactivated teacher: the service refuses it (when a lesson is changed, only if the
+    teacher is replaced). The user stays in already created lessons and in the history.
 12. In the filters of the schedule view, only groups that have at least one active student are shown.
     An active student is a student whose user has `active = true`; the role is not checked, and the profile and the
     group stay for history.
@@ -356,7 +365,7 @@ classDiagram
     is not renamed to move its students to the next year: they are moved to another group (US-38).
 14. Everywhere in the application a group is shown in the format "short faculty name-group name", for example "FIT-107".
 15. Passwords that are created or reset for other people are not typed by a person: the system generates a one-time
-    password and sends it to the email of the user.
+    password. Delivering it to the user (for example by email) is out of scope (section 6).
     A one-time password has no expiry time. It is considered used only when the user has set their own password.
     If the user logged in but did not finish changing the password, the one-time password can be used again. Nobody,
     including ADMIN and OWNER, can see this password.
@@ -375,7 +384,8 @@ Every story is written in this form:
 - **When** - what the user does;
 - **Then** - what must happen as a result.
 
-Marks: ✅ - a normal successful scenario, ⚠️ - an exception or an error (for example, an empty schedule or a conflict).
+Marks: ✅ - a normal successful scenario, ⚠️ - an exception or an error (for example, an empty schedule or a conflict),
+⏸ - not implemented, out of scope (section 6).
 
 Every schedule page has a drop-down list "Period" with the values "Day" and "Month", and a date field. "Day" shows the
 chosen date, "Month" shows the calendar month of the chosen date. By default "Day" and today's date are selected.
@@ -387,7 +397,8 @@ An anonymous user is a person who is not logged in.
 US-1. Student registration ✅
 - **Given** a person does not have an account yet,
 - **When** the person enters email, first name, last name and password on the registration page,
-- **Then** an account with the role STUDENT and a student profile are created (no confirmation), and the student sees
+- **Then** an account with the role STUDENT and a student profile are created (no confirmation), the person is
+  redirected to the login page with the message "Your account has been created", and after the login the student sees
   the message "You are not in a group yet".
 
 US-2. Registration errors ⚠️
@@ -407,14 +418,17 @@ US-4. Failed login ⚠️
 
 US-5. Page protection ⚠️
 - **Given** a user is not logged in,
-- **When** the user opens any page except registration and login,
+- **When** the user opens any page except registration, login and the public list of courses (US-79),
 - **Then** the user is redirected to the login page.
 
-US-6. Change interface language ✅
-- **Given** any user, including an anonymous one,
-- **When** the user chooses a language in the language drop-down list on the page ("English" or "Українська"),
-- **Then** all interface texts are shown in the chosen language, the choice is remembered for next visits, and English
-  is selected by default.
+US-79. Public list of courses ✅
+- **Given** a person is not logged in,
+- **When** the person opens the page "Courses" (`/courses`), which is linked in the menu and on the login page,
+- **Then** the person sees all courses (subjects) with code, name and department, sorted by name. The page is a separate
+  view of the data, not the page "Subjects" without some columns: it has no schedule, teachers, groups or students, no
+  links to their pages and no buttons "Create", "Edit" and "Delete". If there are no subjects, the page shows "There
+  are no courses yet". A logged-in user who opens `/courses` is redirected to the page "Subjects" (US-57). The pages
+  "Subjects" (`/subjects`), "Groups", "Teachers" and all other pages stay closed to an anonymous user (US-5).
 
 ### 4.2 All authenticated users
 
@@ -442,7 +456,7 @@ US-10. Change password ✅
 - **Then** the password is changed, and active sessions on other devices end.
 
 US-11. Login with a one-time password ✅
-- **Given** a user got a one-time password by email,
+- **Given** a user got a one-time password,
 - **When** the user logs in with this password,
 - **Then** the system requires the user to set their own password by rule 9, and other pages are not available until the
   user does it.
@@ -504,7 +518,7 @@ US-71. View a teacher ✅
 - **When** the user opens the page of a teacher,
 - **Then** the user sees the name, the email, the department, the status and the subjects of the teacher (the different
   subjects of their lessons) with code and department. A teacher without lessons shows "No courses yet". A teacher that
-  does not exist gives 404. The schedule of the teacher is not on this page (US-19).
+  does not exist gives 404. The schedule of the teacher is not on this page.
 
 ### 4.3 STUDENT
 
@@ -519,7 +533,7 @@ US-16. Student without a group ⚠️
 - **When** the student opens the schedule,
 - **Then** the student sees the message "You are not in a group yet. Contact the dean's office".
 
-US-17. Schedule of another group for a student ✅
+US-17. Schedule of another group for a student ⏸
 - **Given** a user is logged in with the role STUDENT,
 - **When** the user chooses in the filter a year of study (the first digit of the group name), another group, and "Day"
   or "Month" in the "Period" list,
@@ -540,7 +554,7 @@ US-18. Teacher schedule ✅
 - **When** the user opens "My schedule" and chooses "Day" or "Month" in the "Period" list,
 - **Then** the user sees their own lessons, sorted by date and pair number, with subject, room and groups.
 
-US-19. Schedule of a group, teacher or room ✅
+US-19. Schedule of a group, teacher or room ⏸
 - **Given** a user is logged in with the role TEACHER, STAFF or ADMIN,
 - **When** the user chooses a group, teacher or room, and "Day" or "Month" in the "Period" list (groups in the list are
   shown with the short faculty name, for example "FIT-107"),
@@ -554,7 +568,7 @@ US-20. Teacher cancels a lesson ✅
 US-21. Cancelling someone else's lesson ⚠️
 - **Given** there is a lesson taught by another teacher,
 - **When** a TEACHER tries to cancel it,
-- **Then** the system refuses: a teacher can cancel only their own lessons.
+- **Then** the system refuses: a teacher can cancel and restore only their own lessons.
 
 US-75. My courses ✅
 - **Given** a user is logged in with the role TEACHER,
@@ -587,13 +601,13 @@ US-22. Create a lesson ✅
   saves,
 - **Then** the lesson is created (`cancelled = false`) and appears in the schedules of the teacher and the groups.
 
-US-23. Create repeated lessons ✅
+US-23. Create repeated lessons ⏸
 - **Given** a user with the role STAFF or ADMIN is creating a lesson,
 - **When** the user turns on repeating (every week or every two weeks) and gives an end date,
 - **Then** the system creates a separate lesson for every date of the series, and each of them can be changed or
   cancelled separately.
 
-US-24. Conflict in a series ⚠️
+US-24. Conflict in a series ⏸
 - **Given** on one or more dates of the series the teacher, the room or a group is already busy,
 - **When** STAFF or ADMIN saves the series,
 - **Then** the system creates no lessons at all and shows the list of dates with conflicts.
@@ -618,7 +632,15 @@ US-28. Cancel a lesson ✅
 - **When** STAFF or ADMIN cancels it,
 - **Then** the lesson gets `cancelled = true`, and its slot is free for new lessons.
 
-US-29. Cancel a whole series ✅
+US-78. Restore a cancelled lesson ✅
+- **Given** there is a cancelled lesson whose date is not past,
+- **When** STAFF, ADMIN or OWNER restores it, or the teacher of the lesson restores it on "My schedule",
+- **Then** the lesson gets `cancelled = false` and appears in the schedules again, if the teacher, the room and the
+  groups are free at that date and pair; otherwise nothing is saved and the system says what is busy (rules 1-3).
+  Restoring a lesson that is not cancelled changes nothing. A past lesson is restored only by ADMIN or OWNER (rule 7).
+  A teacher cannot restore the lesson of another teacher (see US-21).
+
+US-29. Cancel a whole series ⏸
 - **Given** there is a series of repeated lessons with future dates,
 - **When** STAFF, ADMIN or a teacher cancels the series (a teacher cancels only the lessons of the series that they
   teach themselves),
@@ -632,10 +654,10 @@ US-30. Lesson in the past ⚠️
 
 US-31. Create a lesson with a past date ⚠️
 - **Given** a user with the role STAFF,
-- **When** the user tries to create a lesson (or a series) with a date that is already past,
+- **When** the user tries to create a lesson with a date that is already past,
 - **Then** the system does not allow saving; only ADMIN can create such a lesson.
 
-US-32. Room is too small ⚠️
+US-32. Room is too small ⏸
 - **Given** the number of active students in the groups is bigger than the capacity of the room,
 - **When** STAFF or ADMIN saves the lesson,
 - **Then** the system shows the warning "The room has fewer seats than students", but the lesson is saved.
@@ -644,8 +666,8 @@ US-33. Create a teacher (separate form) ✅
 - **Given** a user with the role STAFF, ADMIN or OWNER,
 - **When** the user opens the separate form "Create teacher" and enters email, first name, last name and department,
 - **Then** an account with the role TEACHER and a teacher profile are created, and the system generates a one-time
-  password (rule 15). The role TEACHER is assigned automatically and is not chosen in the form. Sending the password by
-  email is not implemented yet, so the teacher can log in only when the email feature exists (US-51).
+  password (rule 15). The role TEACHER is assigned automatically and is not chosen in the form. Delivering the password
+  to the teacher is out of scope (section 6).
 
 US-34. Duplicate email ⚠️
 - **Given** a user with this email already exists,
@@ -705,8 +727,8 @@ US-64. Create a student (separate form) ✅
 - **Given** a user with the role STAFF, ADMIN or OWNER,
 - **When** the user opens the form "Create student" and enters email, first name, last name and, if needed, a group,
 - **Then** an account with the role STUDENT and a student profile are created; the role STUDENT is assigned
-  automatically and is not chosen in the form. The system generates a one-time password (rule 15). Sending it by email
-  is not implemented yet, so the student can log in only when the email feature exists (US-51).
+  automatically and is not chosen in the form. The system generates a one-time password (rule 15). Delivering it to
+  the student is out of scope (section 6).
 
 US-65. Wrong student data ⚠️
 - **Given** STAFF, ADMIN or OWNER fills in the form "Create student" (or ADMIN or OWNER changes the data of a student,
@@ -775,8 +797,8 @@ US-44. Admin edits a past lesson ✅
 US-45. Create STAFF and ADMIN ✅
 - **Given** a user with the role ADMIN,
 - **When** the user creates an account with the role STAFF or ADMIN,
-- **Then** the account is created, and the system generates a one-time password and sends it to the email of the new
-  user (rule 15); STAFF does not have this right.
+- **Then** the account is created, and the system generates a one-time password (rule 15); STAFF does not have
+  this right. Delivering the password to the new user is out of scope (section 6).
 
 US-46. Deactivate a user ✅
 - **Given** there is an active user who is not the OWNER and is not the ADMIN themselves,
@@ -807,8 +829,9 @@ US-50. Admin changes user data ✅
 US-51. Admin resets a password ✅
 - **Given** a user with the role ADMIN, and there is a user who forgot their password,
 - **When** ADMIN clicks "Reset password" next to this user,
-- **Then** the system generates a one-time password and sends it to the email of the user (rule 15), the old password
-  stops working, and ADMIN does not see the new password.
+- **Then** the system generates a one-time password (rule 15), the old password
+  stops working, and ADMIN does not see the new password. Delivering the password to the user is out of scope
+  (section 6). ADMIN cannot reset the password of the OWNER or their own one.
 
 US-52. Delete a record that is referenced ⚠️
 - **Given** other records refer to a group, subject, room, department or faculty (lessons, students, teachers,
@@ -880,12 +903,12 @@ US-56. Self-deactivation ⚠️
 Constraints:
 - Internationalization (i18n): all interface texts (labels, menus, error and warning messages) come from message files.
   There are no hard-coded texts in code or templates.
-  Two languages are supported: English (default) and Ukrainian; the language is chosen in a drop-down list.
+  The interface is in English only; a second language and a language drop-down list are out of scope (section 6).
   Data that users type (names of faculties, subjects, people, etc.) is not translated.
 - Architecture: `controller → service → repository`; entities are not returned from controllers directly, only DTOs.
 - Secrets (database passwords, keys) are not stored in the repository; configuration is done with environment variables.
 - Server-side input validation (Bean Validation) is required.
-- Emails with one-time passwords are sent through SMTP; for development, a test mail server runs in Docker Compose.
+- The application does not send emails: delivering one-time passwords is out of scope (section 6).
 - Initial data (OWNER, the pair grid) is created by a Flyway migration. The email and the password of the OWNER come
   from the environment variables OWNER_EMAIL and OWNER_PASSWORD. Only for development, `application.yaml` has default
   values (`owner@university.example`, `Password1`); in any other environment they must be set by the variables, and the
@@ -896,11 +919,23 @@ Constraints:
 - Closing a room for repair or other blocking: there is no special feature. It is planned to do this when needed with
   group changes or by manual editing.
 - Password recovery by email.
+- Delivering one-time passwords to users (sending an email through SMTP, a test mail server in Docker Compose): the
+  system generates the password and stores only its hash, but nobody receives it, so an account that was created or
+  reset by another person cannot log in until the delivery is added.
+- Choosing the interface language (the former US-6): the interface is in English, the texts are kept in message files,
+  so a translation can be added later.
 - Grades, attendance journal, homework, exams, exam sheets.
-- Complex repeat rules (single weekdays, holiday exceptions) and changing a whole series at once: a series can only be
-  created and cancelled, and lessons are changed one by one.
+- Not implemented user stories, which are kept in section 4 with the mark ⏸ as a plan:
+  - the schedule of any group for a student, and the schedule of a group, teacher or room for a teacher, STAFF and ADMIN
+    (US-17, US-19): the schedule of a person is on "My schedule", and the lists of lessons of STAFF and ADMIN show all
+    lessons of a day or a month; a filter by a group, a teacher or a room is not made;
+  - repeated lessons: creating a series, the conflicts in a series and cancelling a whole series (US-23, US-24, US-29):
+    lessons are created, changed and cancelled one by one; the model has an optional link to a series, but the
+    application does not create series;
+  - the warning "The room has fewer seats than students" (US-32): the capacity of a room is not compared with the number
+    of students.
 - Import/export (Excel, iCal, PDF), integrations with Google Calendar.
-- Notifications about schedule changes (email, push, messengers). Email is used only to send one-time passwords.
+- Notifications about schedule changes (email, push, messengers). The application sends no email.
 - Several universities, several campuses and several time zones.
 - Login with external providers (SSO, OAuth).
 

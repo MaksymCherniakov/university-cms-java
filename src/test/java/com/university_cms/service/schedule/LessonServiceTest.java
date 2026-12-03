@@ -9,6 +9,8 @@ import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.LessonNotOwnedException;
+import com.university_cms.exception.schedule.TeacherInactiveException;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -27,8 +29,10 @@ import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapperImpl;
 import com.university_cms.service.mapper.schedule.LessonMapper;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,15 +42,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TimeZone;
 
 import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -69,7 +76,8 @@ class LessonServiceTest {
     private static final Long ROOM_ID      = 30L;
     private static final Long TIME_SLOT_ID = 40L;
 
-    private static final Long OTHER_TEACHER_ID = 21L;
+    private static final Long OTHER_TEACHER_ID      = 21L;
+    private static final Long OTHER_TEACHER_USER_ID = 22L;
     private static final Long OTHER_ROOM_ID    = 31L;
     private static final Long OTHER_LESSON_ID  = 2L;
 
@@ -80,6 +88,9 @@ class LessonServiceTest {
     private static final String FIRST_GROUP_NAME  = "107";
     private static final String SECOND_GROUP_NAME = "108";
     private static final String NEXT_GROUP_NAME   = "207";
+
+    private static final ZoneId EARLIEST_ZONE = ZoneId.of("Pacific/Pago_Pago");
+    private static final ZoneId LATEST_ZONE   = ZoneId.of("Pacific/Kiritimati");
 
     private static final LocalDate  TODAY       = LocalDate.now();
     private static final LocalDate  PAST_DATE   = TODAY.minusDays(1);
@@ -106,6 +117,9 @@ class LessonServiceTest {
 
     @Spy
     private LessonMapper lessonMapper = new LessonMapperImpl();
+
+    @Spy
+    private CurrentDate currentDate = new CurrentDate();
 
     @InjectMocks
     private LessonService lessonService;
@@ -151,6 +165,8 @@ class LessonServiceTest {
             new HashSet<>(Set.of(group107)));
     private final Lesson todayLesson     = new Lesson(subject, teacher, room, timeSlot, TODAY, LESSON_TYPE,
             new HashSet<>(Set.of(group107)));
+    private final Lesson earliestZoneTodayLesson = new Lesson(subject, teacher, room, timeSlot,
+            LocalDate.now(EARLIEST_ZONE), LESSON_TYPE, new HashSet<>(Set.of(group107)));
     private final Lesson cancelledLesson = new Lesson(subject, teacher, room, timeSlot, LESSON_DATE, LESSON_TYPE,
             new HashSet<>(Set.of(group107)));
 
@@ -158,8 +174,15 @@ class LessonServiceTest {
     private final CurrentUser admin = currentUser("admin@test.example", "ADMIN");
     private final CurrentUser owner = currentUser("owner@test.example", "OWNER");
 
+    private final CurrentUser teacherUser = currentUser(teacher.getUser().getEmail(), "TEACHER");
+
     private final String teacherName = teacher.getUser().getLastName() + " " + teacher.getUser().getFirstName();
     private final String roomName    = room.getBuilding() + ", " + room.getName();
+
+    @AfterEach
+    void resetTimeZone() {
+        LocaleContextHolder.resetLocaleContext();
+    }
 
     @BeforeEach
     void setGeneratedIds() {
@@ -167,6 +190,8 @@ class LessonServiceTest {
         ReflectionTestUtils.setField(subject        , "id", SUBJECT_ID);
         ReflectionTestUtils.setField(teacher        , "id", TEACHER_ID);
         ReflectionTestUtils.setField(otherTeacher   , "id", OTHER_TEACHER_ID);
+        ReflectionTestUtils.setField(teacher.getUser()     , "id", teacherUser.getId());
+        ReflectionTestUtils.setField(otherTeacher.getUser(), "id", OTHER_TEACHER_USER_ID);
         ReflectionTestUtils.setField(room           , "id", ROOM_ID);
         ReflectionTestUtils.setField(otherRoom      , "id", OTHER_ROOM_ID);
         ReflectionTestUtils.setField(timeSlot       , "id", TIME_SLOT_ID);
@@ -177,6 +202,7 @@ class LessonServiceTest {
         ReflectionTestUtils.setField(editedLesson       , "id", LESSON_ID);
         ReflectionTestUtils.setField(pastLesson         , "id", LESSON_ID);
         ReflectionTestUtils.setField(todayLesson        , "id", LESSON_ID);
+        ReflectionTestUtils.setField(earliestZoneTodayLesson, "id", LESSON_ID);
         ReflectionTestUtils.setField(cancelledLesson    , "id", LESSON_ID);
 
         cancelledLesson.setCancelled(true);
@@ -204,13 +230,13 @@ class LessonServiceTest {
     }
 
     @Test
-    void findManageRows_shouldNotAllowChange_whenLessonIsCancelled() {
+    void findManageRows_shouldAllowChange_whenLessonIsCancelledAndNotPast() {
 
         when(lessonRepository.findAllInPeriod(LESSON_DATE, LESSON_DATE)).thenReturn(List.of(cancelledLesson));
 
-        assertThat(lessonService.findManageRows(LESSON_DATE, ScheduleView.DAY, admin))
+        assertThat(lessonService.findManageRows(LESSON_DATE, ScheduleView.DAY, staff))
                 .extracting(LessonManageRow::canChange)
-                .containsExactly(false);
+                .containsExactly(true);
 
     }
 
@@ -583,6 +609,29 @@ class LessonServiceTest {
     }
 
     @Test
+    void cancel_shouldCancelLesson_whenLessonIsTodayInZoneOfUser() {
+
+        LocaleContextHolder.setTimeZone(TimeZone.getTimeZone(EARLIEST_ZONE));
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(earliestZoneTodayLesson));
+
+        assertThat(lessonService.cancel(LESSON_ID, staff).isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void cancel_shouldThrowLessonInPastException_whenLessonIsAlreadyYesterdayInZoneOfUser() {
+
+        LocaleContextHolder.setTimeZone(TimeZone.getTimeZone(LATEST_ZONE));
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(earliestZoneTodayLesson));
+
+        assertThatThrownBy(() -> lessonService.cancel(LESSON_ID, staff))
+                .isInstanceOf(LessonInPastException.class);
+
+        assertThat(earliestZoneTodayLesson.isCancelled()).isFalse();
+
+    }
+
+    @Test
     void cancel_shouldChangeNothing_whenLessonIsAlreadyCancelled() {
 
         when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
@@ -592,11 +641,246 @@ class LessonServiceTest {
 
     }
 
+    @Test
+    void restore_shouldRestoreLesson_whenItsPairIsStillFree() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE);
+
+        assertThat(lessonService.restore(LESSON_ID, staff).isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonConflictExceptionAndKeepLessonCancelled_whenTeacherIsBusyNow() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameTeacherLesson);
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception -> assertThat(exception.getConflicts())
+                        .extracting(LessonConflict::kind, LessonConflict::busyName)
+                        .containsExactly(tuple(LessonConflictKind.TEACHER, teacherName)));
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonConflictExceptionAndKeepLessonCancelled_whenRoomIsBusyNow() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameRoomLesson);
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception -> assertThat(exception.getConflicts())
+                        .extracting(LessonConflict::kind, LessonConflict::busyName)
+                        .containsExactly(tuple(LessonConflictKind.ROOM, roomName)));
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonConflictExceptionAndKeepLessonCancelled_whenGroupIsBusyNow() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameGroupLesson);
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOfSatisfying(LessonConflictException.class, exception -> assertThat(exception.getConflicts())
+                        .extracting(LessonConflict::kind, LessonConflict::busyName)
+                        .containsExactly(tuple(LessonConflictKind.GROUP, group107Name)));
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void restore_shouldChangeNothingAndNotCheckConflicts_whenLessonIsNotCancelled() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+
+        assertThat(lessonService.restore(LESSON_ID, staff)).isSameAs(editedLesson);
+
+        verify(lessonRepository, never()).findAllConflicting(any(), any(), any(), any(), any());
+
+    }
+
+    @Test
+    void restore_shouldThrowLessonInPastExceptionAndKeepLessonCancelled_whenStaffRestoresPastLesson() {
+
+        pastLesson.setCancelled(true);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(pastLesson));
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOf(LessonInPastException.class);
+
+        assertThat(pastLesson.isCancelled()).isTrue();
+
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OWNER"})
+    void restore_shouldRestorePastLesson_whenAdminOrOwnerRestores(String role) {
+
+        pastLesson.setCancelled(true);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(pastLesson));
+        mockConflicts(PAST_DATE);
+
+        assertThat(lessonService.restore(LESSON_ID, currentUser("user@test.example", role)).isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restore_shouldThrowEntityNotFoundException_whenLessonDoesNotExist() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> lessonService.restore(LESSON_ID, staff))
+                .isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void cancelOwn_shouldCancelLesson_whenTeacherCancelsOwnLesson() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+
+        assertThat(lessonService.cancelOwn(LESSON_ID, teacherUser).isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void cancelOwn_shouldThrowLessonNotOwnedExceptionAndKeepLesson_whenLessonBelongsToAnotherTeacher() {
+
+        ReflectionTestUtils.setField(sameRoomLesson, "id", LESSON_ID);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(sameRoomLesson));
+
+        assertThatThrownBy(() -> lessonService.cancelOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonNotOwnedException.class);
+
+        assertThat(sameRoomLesson.isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void cancelOwn_shouldThrowLessonInPastExceptionAndKeepLesson_whenTeacherCancelsPastLesson() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(pastLesson));
+
+        assertThatThrownBy(() -> lessonService.cancelOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonInPastException.class);
+
+        assertThat(pastLesson.isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restoreOwn_shouldRestoreLesson_whenTeacherRestoresOwnLesson() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE);
+
+        assertThat(lessonService.restoreOwn(LESSON_ID, teacherUser).isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restoreOwn_shouldThrowLessonNotOwnedExceptionAndKeepLessonCancelled_whenLessonBelongsToAnotherTeacher() {
+
+        ReflectionTestUtils.setField(sameRoomLesson, "id", LESSON_ID);
+        sameRoomLesson.setCancelled(true);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(sameRoomLesson));
+
+        assertThatThrownBy(() -> lessonService.restoreOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonNotOwnedException.class);
+
+        assertThat(sameRoomLesson.isCancelled()).isTrue();
+        verify(lessonRepository, never()).findAllConflicting(any(), any(), any(), any(), any());
+
+    }
+
+    @Test
+    void restoreOwn_shouldThrowLessonConflictException_whenOwnPairIsTakenInTheMeantime() {
+
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(cancelledLesson));
+        mockConflicts(LESSON_DATE, sameGroupLesson);
+
+        assertThatThrownBy(() -> lessonService.restoreOwn(LESSON_ID, teacherUser))
+                .isInstanceOf(LessonConflictException.class);
+
+        assertThat(cancelledLesson.isCancelled()).isTrue();
+
+    }
+
+    @Test
+    void create_shouldThrowTeacherInactiveExceptionAndSaveNothing_whenTeacherIsNotActive() {
+
+        otherTeacher.getUser().setActive(false);
+        mockReferencedRecordsWithTeacher(otherTeacher);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+        form.setTeacherId(OTHER_TEACHER_ID);
+
+        assertThatThrownBy(() -> lessonService.create(form, staff)).isInstanceOf(TeacherInactiveException.class);
+
+        verify(lessonRepository, never()).save(any(Lesson.class));
+
+    }
+
+    @Test
+    void update_shouldThrowTeacherInactiveExceptionAndChangeNothing_whenLessonIsGivenToNotActiveTeacher() {
+
+        otherTeacher.getUser().setActive(false);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+        mockReferencedRecordsWithTeacher(otherTeacher);
+
+        LessonForm form = lessonForm(Set.of(FIRST_GROUP_ID));
+        form.setTeacherId(OTHER_TEACHER_ID);
+
+        assertThatThrownBy(() -> lessonService.update(LESSON_ID, form, staff))
+                .isInstanceOf(TeacherInactiveException.class);
+
+        verify(lessonMapper, never()).update(any(), any(), any(), any(), any(), any(), any());
+
+    }
+
+    @Test
+    void update_shouldSaveChanges_whenTeacherOfTheLessonIsNotActiveAndStaysTheSame() {
+
+        teacher.getUser().setActive(false);
+        when(lessonRepository.findById(LESSON_ID)).thenReturn(Optional.of(editedLesson));
+        mockReferencedRecords();
+        mockBusyLessons(LESSON_DATE);
+
+        assertThat(lessonService.update(LESSON_ID, lessonForm(Set.of(FIRST_GROUP_ID)), staff).getTeacher())
+                .isSameAs(teacher);
+
+    }
+
+    private void mockConflicts(LocalDate date, Lesson... busyLessons) {
+
+        when(lessonRepository.findAllConflicting(date, TIME_SLOT_ID, TEACHER_ID, ROOM_ID,
+                Set.of(FIRST_GROUP_ID))).thenReturn(List.of(busyLessons));
+
+    }
+
     private void mockBusyLessons(LocalDate date, Lesson... busyLessons) {
 
         when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID))).thenReturn(List.of(group107));
         when(lessonRepository.findAllConflicting(date, TIME_SLOT_ID, TEACHER_ID, ROOM_ID,
                 Set.of(FIRST_GROUP_ID))).thenReturn(List.of(busyLessons));
+
+    }
+
+    private void mockReferencedRecordsWithTeacher(Teacher chosenTeacher) {
+
+        when(subjectRepository.findById(SUBJECT_ID)).thenReturn(Optional.of(subject));
+        when(teacherRepository.findById(chosenTeacher.getId())).thenReturn(Optional.of(chosenTeacher));
+        when(roomRepository.findById(ROOM_ID)).thenReturn(Optional.of(room));
+        when(timeSlotRepository.findById(TIME_SLOT_ID)).thenReturn(Optional.of(timeSlot));
+        when(groupRepository.findAllById(Set.of(FIRST_GROUP_ID))).thenReturn(List.of(group107));
 
     }
 

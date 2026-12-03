@@ -95,6 +95,18 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
             SELECT EXISTS (
                 SELECT 1
                 FROM Lesson lesson
+                    JOIN lesson.teacher teacher
+                WHERE teacher.user.id = :userId
+                    AND lesson.date >= :today
+                    AND lesson.cancelled = FALSE
+            )
+            """)
+    boolean existsFutureByTeacherUserId(Long userId, LocalDate today);
+
+    @Query("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM Lesson lesson
                     JOIN lesson.groups lessonGroup
                 WHERE lessonGroup.id = :groupId
             )

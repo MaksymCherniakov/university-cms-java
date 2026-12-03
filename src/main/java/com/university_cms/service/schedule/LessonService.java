@@ -1,5 +1,6 @@
 package com.university_cms.service.schedule;
 
+import com.university_cms.config.security.CanChangeOwnLesson;
 import com.university_cms.dto.form.schedule.LessonForm;
 import com.university_cms.dto.row.schedule.LessonManageRow;
 import com.university_cms.dto.row.schedule.LessonRow;
@@ -10,6 +11,8 @@ import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.LessonNotOwnedException;
+import com.university_cms.exception.schedule.TeacherInactiveException;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -25,13 +28,13 @@ import com.university_cms.repository.university.GroupRepository;
 import com.university_cms.repository.university.SubjectRepository;
 import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.mapper.schedule.LessonMapper;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -40,8 +43,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Basic lesson CRUD. A lesson is not deleted, it is cancelled.
- * A lesson is not saved when its teacher, room or a group is busy at that time (rules 1, 2, 3).
+ * Basic lesson CRUD. A lesson is not deleted, it is cancelled, and a cancelled lesson can be restored.
+ * A lesson is not saved or restored when its teacher, room or a group is busy at that time (rules 1, 2, 3).
+ * A teacher cancels and restores only own lessons ({@code cancelOwn}, {@code restoreOwn}).
  * Only ADMIN and OWNER create, change or cancel lessons of past days; a cancelled lesson is not changed.
  */
 @Service
@@ -55,11 +59,12 @@ public class LessonService {
     private final TimeSlotRepository    timeSlotRepository;
     private final GroupRepository       groupRepository;
     private final LessonMapper          lessonMapper;
+    private final CurrentDate           currentDate;
 
     public LessonService(LessonRepository lessonRepository, SubjectRepository subjectRepository,
                          TeacherRepository teacherRepository, RoomRepository roomRepository,
                          TimeSlotRepository timeSlotRepository, GroupRepository groupRepository,
-                         LessonMapper lessonMapper) {
+                         LessonMapper lessonMapper, CurrentDate currentDate) {
 
         this.lessonRepository   = lessonRepository;
         this.subjectRepository  = subjectRepository;
@@ -68,6 +73,7 @@ public class LessonService {
         this.timeSlotRepository = timeSlotRepository;
         this.groupRepository    = groupRepository;
         this.lessonMapper       = lessonMapper;
+        this.currentDate        = currentDate;
 
     }
 
@@ -88,7 +94,7 @@ public class LessonService {
                     .sorted()
                     .toList();
 
-            boolean canChange = !lesson.isCancelled() && (!isPast(lesson.getDate()) || canChangePast(currentUser));
+            boolean canChange = !isPast(lesson.getDate()) || canChangePast(currentUser);
 
             rows.add(new LessonManageRow(toRow(lesson), canChange, lesson.getSubject().getId(),
                     lesson.getTeacher().getId(), lesson.getRoom().getId(), lesson.getTimeSlot().getId(), groupIds));
@@ -132,6 +138,8 @@ public class LessonService {
         TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
         Set<Group> groups   = findGroups(form.getGroupIds());
 
+        checkTeacherIsActive(teacher);
+
         checkNoConflicts(null, teacher, room, timeSlot, form.getDate(), groups);
 
         return lessonRepository.save(new Lesson(subject, teacher, room, timeSlot, form.getDate(), form.getType(),
@@ -157,6 +165,10 @@ public class LessonService {
         TimeSlot   timeSlot = findTimeSlot(form.getTimeSlotId());
         Set<Group> groups   = findGroups(form.getGroupIds());
 
+        if (!teacher.getId().equals(lesson.getTeacher().getId())) {
+            checkTeacherIsActive(teacher);
+        }
+
         checkNoConflicts(id, teacher, room, timeSlot, form.getDate(), groups);
 
         lessonMapper.update(form, subject, teacher, room, timeSlot, groups, lesson);
@@ -167,8 +179,39 @@ public class LessonService {
 
     @Transactional
     public Lesson cancel(Long id, CurrentUser currentUser) {
+        return cancel(findById(id), currentUser);
+    }
+
+    @CanChangeOwnLesson
+    @Transactional
+    public Lesson cancelOwn(Long id, CurrentUser currentUser) {
 
         Lesson lesson = findById(id);
+
+        checkLessonIsOwn(lesson, currentUser);
+
+        return cancel(lesson, currentUser);
+
+    }
+
+    @Transactional
+    public Lesson restore(Long id, CurrentUser currentUser) {
+        return restore(findById(id), currentUser);
+    }
+
+    @CanChangeOwnLesson
+    @Transactional
+    public Lesson restoreOwn(Long id, CurrentUser currentUser) {
+
+        Lesson lesson = findById(id);
+
+        checkLessonIsOwn(lesson, currentUser);
+
+        return restore(lesson, currentUser);
+
+    }
+
+    private Lesson cancel(Lesson lesson, CurrentUser currentUser) {
 
         if (lesson.isCancelled()) {
             return lesson;
@@ -182,20 +225,49 @@ public class LessonService {
 
     }
 
-    private static void checkLessonIsNotPast(Lesson lesson, CurrentUser currentUser) {
+    private Lesson restore(Lesson lesson, CurrentUser currentUser) {
+
+        if (!lesson.isCancelled()) {
+            return lesson;
+        }
+
+        checkLessonIsNotPast(lesson, currentUser);
+
+        checkNoConflicts(lesson.getId(), lesson.getTeacher(), lesson.getRoom(), lesson.getTimeSlot(),
+                lesson.getDate(), lesson.getGroups());
+
+        lesson.setCancelled(false);
+
+        return lesson;
+
+    }
+
+    private static void checkLessonIsOwn(Lesson lesson, CurrentUser currentUser) {
+        if (!currentUser.getId().equals(lesson.getTeacher().getUser().getId())) {
+            throw new LessonNotOwnedException(lesson.getId());
+        }
+    }
+
+    private static void checkTeacherIsActive(Teacher teacher) {
+        if (!teacher.getUser().isActive()) {
+            throw new TeacherInactiveException(teacher.getId());
+        }
+    }
+
+    private void checkLessonIsNotPast(Lesson lesson, CurrentUser currentUser) {
         if (isPast(lesson.getDate()) && !canChangePast(currentUser)) {
             throw new LessonInPastException(lesson.getId());
         }
     }
 
-    private static void checkDateIsNotPast(LocalDate date, CurrentUser currentUser) {
+    private void checkDateIsNotPast(LocalDate date, CurrentUser currentUser) {
         if (isPast(date) && !canChangePast(currentUser)) {
             throw new LessonDateInPastException(date);
         }
     }
 
-    private static boolean isPast(LocalDate date) {
-        return date.isBefore(LocalDate.now(ZoneId.systemDefault()));
+    private boolean isPast(LocalDate date) {
+        return date.isBefore(currentDate.today());
     }
 
     private static boolean canChangePast(CurrentUser currentUser) {

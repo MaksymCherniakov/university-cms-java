@@ -1,13 +1,12 @@
 package com.university_cms.config;
 
 import com.university_cms.service.sampledata.SampleDataGenerator;
+import com.university_cms.service.time.CurrentDate;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
 
 /**
  * Fills an empty database with sample data when the application starts with the "create-sample-data" profile
@@ -20,14 +19,16 @@ import java.time.ZoneId;
 public class SampleDataRunner implements ApplicationRunner {
 
     private final SampleDataGenerator sampleDataGenerator;
+    private final CurrentDate         currentDate;
 
-    public SampleDataRunner(SampleDataGenerator sampleDataGenerator) {
+    public SampleDataRunner(SampleDataGenerator sampleDataGenerator, CurrentDate currentDate) {
         this.sampleDataGenerator = sampleDataGenerator;
+        this.currentDate         = currentDate;
     }
 
     @Override
     public void run(ApplicationArguments arguments) {
-        sampleDataGenerator.generateIfEmpty(LocalDate.now(ZoneId.systemDefault()));
+        sampleDataGenerator.generateIfEmpty(currentDate.today());
     }
 
 }

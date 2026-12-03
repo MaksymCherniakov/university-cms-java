@@ -62,7 +62,7 @@ OWNER has the same rights as ADMIN (SPEC section 2). An anonymous user is redire
 * Assigning a teacher or groups to a subject. There is no link "subject - teacher" and "subject - group" in the model
   (SPEC 3.2). The teacher and the groups are chosen in a lesson (US-22, US-27), so this is covered by the lessons.
 * A unique subject code: the code is not unique.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ## Steps
 
@@ -170,8 +170,8 @@ and hiding the buttons, forms and windows in the templates (`sec:authorize`).
 ## Not part of this feature
 
 * Moving all students of a group to the next year (US-38): a separate feature.
-* The schedule of a group (US-17, US-19): it belongs to the schedule feature.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* The schedule of a group (US-17, US-19): not implemented, out of scope (SPEC section 6).
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -299,7 +299,7 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
 * Self-registration of a student (US-1, US-2): a separate feature.
 * Deactivating and activating students (US-46, US-47, US-48): it belongs to user management.
 * Moving all students of a group to the next year (US-38): a separate feature.
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
@@ -423,24 +423,26 @@ My courses.
 
 * Assigning or reassigning a teacher to a course: there is no link "subject - teacher" (SPEC 3.2); it is done by
   creating and changing lessons (US-22, US-27), a separate feature.
-* The schedule of a teacher (US-18, US-19): it belongs to the schedule feature.
+* The schedule of a teacher on the page of a teacher (US-19): not implemented, out of scope (SPEC section 6).
 * Sending the one-time password by email (rule 15, US-51): there is no mail in the project yet.
 * Deactivating and activating teachers (US-46, US-47, US-49): it belongs to user management.
 * Adding and removing the role TEACHER in the admin panel (US-41, US-42, US-43).
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
 
 ---
 
 # Feature: schedule (Lessons and My schedule)
 
-Source stories: US-9, US-13, US-14, US-15, US-16, US-18, US-22, US-25, US-26, US-27, US-28, US-30, US-31, US-44,
-US-76, US-77; rules 1, 2, 3, 6, 7, 11, 14.
+Source stories: US-9, US-13, US-14, US-15, US-16, US-18, US-20, US-21, US-22, US-25, US-26, US-27, US-28, US-30,
+US-31, US-44, US-76, US-77, US-78; rules 1, 2, 3, 6, 7, 11, 14.
 A lesson links a date and a pair (`TimeSlot`), a subject, a teacher, a room and one or more groups (SPEC section 3.1).
 There is no "schedule" entity: a schedule is the list of lessons of a group or a teacher for a period.
 A lesson is never deleted: "delete" in the lesson management is "cancel" (SPEC section 3.2, rule 6).
 
 Every schedule page has the filter "Period": a date field and the list "Day" / "Month", sent as query parameters
-(`?date=2026-12-01&view=day`). By default the date is today and the period is "Day". The service turns them into the
+(`?date=2026-12-01&view=day`). By default the date is today and the period is "Day". "Today" is the day in the time zone
+of the browser of the user: `timezone.js` saves the zone in the cookie `timezone`, and `BrowserTimeZoneLocaleResolver`
+puts it to the request (`CurrentDate`); without the cookie the zone of the server is used. The service turns them into the
 first and the last day of the period: "Day" is the chosen date only, "Month" is from the first to the last day of the
 calendar month of the chosen date (both days included). The lessons are shown in a table grouped by days, sorted by
 date and pair number; the month shows only the days that have lessons, there is no calendar grid.
@@ -461,7 +463,9 @@ teachers.
 Given a user is logged in with the role STAFF, ADMIN or OWNER
 * the user sees the button "Create", and it opens a modal window with the subject, the teacher, the room, the pair, the
   date, the type (lecture, practice, lab) and the groups (one or more);
-* only active teachers are offered (rule 11); all subjects, rooms, pairs and groups ("FIT-107") are offered;
+* only active teachers are offered (rule 11), and `LessonService` refuses a deactivated teacher too (error near the
+  teacher field); when a lesson is edited, its own teacher stays even if deactivated; all subjects, rooms, pairs and
+  groups ("FIT-107") are offered;
 * the lesson is saved with `cancelled = false` and appears in the schedules of the teacher and the groups;
 * if a field is empty or no group is chosen, the list page is shown again with the window open and the error near the
   field; nothing is saved and the typed values stay;
@@ -540,15 +544,49 @@ Access is checked in three places: URL rules in `SecurityConfig`, annotations wi
   current week only;
 * the lessons of one week do not conflict with each other (teacher, room, group), and a test checks it.
 
+### F9. Restore a cancelled lesson (US-78; rules 1, 2, 3, 6, 7)
+Given a user is logged in with the role STAFF, ADMIN or OWNER
+* the user sees an icon button (tooltip "Restore lesson") in the row of a cancelled lesson; it opens a confirmation
+  window with the date, the pair and the subject, and the lesson is restored with a POST request;
+* the lesson gets `cancelled = false` and is shown in the schedules as a normal lesson;
+* the conflicts of F3 are checked again, because the pair could be taken while the lesson was cancelled: if the
+  teacher, the room or one of the groups is busy, nothing is saved, the list page shows the message that says what is
+  busy and which lesson it is;
+* restoring a lesson that is not cancelled changes nothing; a lesson that does not exist gives 404.
+
+Given a user is logged in with the role STAFF
+* a past lesson has no restore button, and a direct request shows a message on the list page. ADMIN and OWNER can
+  restore past lessons.
+
+### F10. Teacher cancels and restores own lessons (US-20, US-21, US-78)
+Given a user is logged in with the role TEACHER (and has a teacher profile)
+* on `/my-schedule` the user sees the button "Cancel lesson" in the row of own lesson that is not cancelled and is not
+  past, and the button "Restore lesson" in the row of own cancelled lesson that is not past; both open a confirmation
+  window and work with a POST request;
+* cancelling and restoring use the same rules as F5 and F9 (a cancelled lesson stays in the history, the conflicts are
+  checked on restoring);
+* a teacher cannot cancel or restore a lesson of another teacher: a direct request is refused, nothing changes, and the
+  page shows a message;
+* a past lesson has no buttons, and a direct request is refused with a message;
+* a teacher can change nothing else: the lesson cannot be created, edited or moved.
+
+Given a user is logged in with the role STUDENT
+* the user sees no buttons in My schedule; a direct request of cancelling or restoring is refused like a request for a
+  lesson of another teacher: the account teaches no lessons, so nothing changes.
+
+A user with the roles TEACHER and STAFF cancels and restores any lesson on `/lessons`, and only own lessons on
+`/my-schedule`.
+
 ## Access by role
 
-| Action          | OWNER    | ADMIN    | STAFF                | TEACHER  | STUDENT  |
-|-----------------|----------|----------|----------------------|----------|----------|
-| List of lessons | Yes      | Yes      | Yes                  | No (403) | No (403) |
-| Create a lesson | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
-| Edit a lesson   | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
-| Cancel a lesson | Yes      | Yes      | Yes, not in the past | No (403) | No (403) |
-| My schedule     | No (403) | No (403) | No (403)             | Yes      | Yes      |
+| Action                  | OWNER    | ADMIN    | STAFF                | TEACHER                         | STUDENT  |
+|-------------------------|----------|----------|----------------------|---------------------------------|----------|
+| List of lessons         | Yes      | Yes      | Yes                  | No (403)                        | No (403) |
+| Create a lesson         | Yes      | Yes      | Yes, not in the past | No (403)                        | No (403) |
+| Edit a lesson           | Yes      | Yes      | Yes, not in the past | No (403)                        | No (403) |
+| Cancel a lesson         | Yes      | Yes      | Yes, not in the past | Only own, not in the past       | No        |
+| Restore a lesson        | Yes      | Yes      | Yes, not in the past | Only own, not in the past       | No        |
+| My schedule             | No (403) | No (403) | No (403)             | Yes                             | Yes      |
 
 A user with several roles gets the rights of all of them (SPEC section 2): for example, STAFF + TEACHER opens both
 pages. An account with STUDENT and TEACHER sees the schedule of the teacher on My schedule (SPEC section 3.2).
@@ -577,16 +615,315 @@ pages. An account with STUDENT and TEACHER sees the schedule of the teacher on M
 | Today's lesson whose time is gone                       | not past: STAFF can change it                 |
 | Edit a cancelled lesson                                 | not changed, message on the list page         |
 | Cancel a cancelled lesson                               | nothing changes                               |
+| Restore a cancelled lesson, its pair is still free      | `cancelled = false`                           |
+| Restore a lesson, teacher, room or group is busy now    | not restored, message about the conflict      |
+| Restore a lesson that is not cancelled                  | nothing changes                               |
+| STAFF restores a past lesson                            | not restored, message on the list page        |
+| ADMIN or OWNER restores a past lesson                   | restored                                      |
+| Teacher cancels or restores own lesson                  | saved                                         |
+| Teacher cancels or restores a lesson of another teacher | refused, message, nothing changes             |
+| Teacher cancels or restores a past lesson               | refused, message, nothing changes             |
+| TEACHER account without a teacher profile               | cannot cancel or restore anything             |
+| Student sends cancel or restore                         | refused as not own lesson, nothing changes    |
 | No group chosen in the form                             | error near the groups                         |
 | Lesson, subject, teacher, room, pair or group not found | 404                                           |
 
 ## Not part of this feature
 
 * The schedule of another group for a student, and the schedule of any group, teacher or room for TEACHER and STAFF
-  (US-17, US-19): a separate feature. Because of it, My schedule has no group filter yet.
-* Series of repeated lessons and cancelling a series (US-23, US-24, US-29).
-* Cancelling own lessons by a teacher (US-20, US-21).
-* The warning "The room has fewer seats than students" (US-32).
+  (US-17, US-19): not implemented, out of scope (SPEC section 6). My schedule has no group filter.
+* Series of repeated lessons and cancelling a series (US-23, US-24, US-29): not implemented, out of scope (SPEC
+  section 6).
+* The warning "The room has fewer seats than students" (US-32): not implemented, out of scope (SPEC section 6).
 * A calendar grid for the month and links to the previous and the next period.
 * Deleting lessons: a lesson is only cancelled (SPEC section 3.2).
-* Ukrainian texts (US-6): new texts go to `messages.properties`, translation is a separate task.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
+
+---
+
+# Feature: anonymous access (Public courses)
+
+In this project a "course" is a `Subject` (SPEC section 3.2). Source stories: US-5, US-79.
+
+## Features to implement
+
+### F1. Public list of courses (US-79)
+Given an anonymous user D
+* D can open `/courses` and see all courses with code, name and department, sorted by name;
+* D does not see the schedule, teachers, groups or students, links to their pages, or any buttons "Create", "Edit"
+  and "Delete";
+* the page shows "There are no courses yet" when there are no subjects.
+
+The page is a separate view of the data: it has its own controller, its own template and its own DTO with only
+`code`, `name` and the name of the department. It is not the page `/subjects` with hidden columns.
+
+### F2. Menu and login page
+Given an anonymous user D
+* the navbar and the login page have a link "Courses" to `/courses`;
+* the navbar shows nothing else except the login link.
+
+### F3. The rest of the application stays closed (US-5)
+Given an anonymous user D
+* every other request (`/`, `/subjects`, `/groups`, `/teachers`, `/lessons`, `/my-schedule`, `/admin/**`, ...)
+  redirects to the login page;
+* a POST request to any path gets the login page or 403 and changes nothing.
+
+Given a logged-in user with any role
+* `/courses` redirects to `/subjects`.
+
+Access is checked in two places: the URL rule in `SecurityConfig` (`GET /courses` is `permitAll`, everything else stays as
+it was), and the data of the page: the service method returns the DTO with the three fields only.
+
+## Access by page
+
+| Page                   | Anonymous | STUDENT / TEACHER | STAFF / ADMIN / OWNER |
+|------------------------|-----------|-------------------|-----------------------|
+| `/courses`             | Yes       | redirect `/subjects` | redirect `/subjects` |
+| `/subjects`            | login     | Yes               | Yes                   |
+| `/groups`, `/teachers` | login     | Yes               | Yes                   |
+| `/lessons`, `/admin/**`, `/my-*` | login | by role (as before) | by role (as before) |
+
+## Edge cases and expected behavior
+
+| Situation                                      | Result                                     |
+|------------------------------------------------|--------------------------------------------|
+| Anonymous opens `/courses`                     | the list, 200                              |
+| No subjects                                    | "There are no courses yet"                 |
+| Anonymous opens `/subjects`                    | redirect to the login page                 |
+| Anonymous sends POST to `/subjects` or `/courses` | no access, nothing changes              |
+| Response of `/courses` contains a teacher, a group, a student or a lesson | never (checked by a test) |
+| Logged-in user opens `/courses`                | redirect to `/subjects`                    |
+| Rules of 4.4-4.9 for every role                | do not change; their tests stay green      |
+
+## Not part of this feature
+
+* Registration, login, password change (US-1...US-12): they are separate features.
+* A public schedule, public teachers or groups: SPEC does not allow them.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
+
+---
+
+# Feature: registration and passwords (Register, Change password)
+
+Source stories: US-1, US-2, US-4, US-10, US-11, US-12; rules 5, 9, 15.
+The sending of one-time passwords by email (US-51) and the creation of such passwords by ADMIN are not part of this
+feature: the service already creates a user with `passwordChangeRequired = true` (US-33, US-64).
+
+## Features to implement
+
+### F1. Student registration (US-1, US-2)
+Given an anonymous user D
+* D can open `/register` and fill in the first name, the last name, the email, the password and the repeated password;
+* the account gets the role STUDENT and a student profile without a group; `passwordChangeRequired` is `false`;
+* D is redirected to the login page with the message "Your account has been created. Log in."; after the login the home
+  page shows "You are not in a group yet" (US-16, US-69);
+* the first name, the last name and the email are required, the names and the email are not longer than the columns
+  (100, 100, 255), the email has a valid format and is not taken (compared without case);
+* the password follows rule 9: 8 to 72 characters (72 is the limit of BCrypt), at least one letter, at least one
+  digit; the repeated password must be the same;
+* with an error the page is shown again with the error near the field; nothing is saved, the typed values stay except
+  the passwords.
+
+Given a logged-in user
+* `/register` redirects to the home page.
+
+### F2. Change own password (US-10)
+Given a logged-in user with any role
+* the user can open `/password` (a link in the navbar) and enter the current password, the new password and the
+  repeated new password;
+* the current password must be correct; the new password follows rule 9 and differs from the current one;
+* the password is saved as a BCrypt hash, `passwordChangeRequired` becomes `false`, and the other sessions of the user
+  (other devices) end, the current session stays;
+* the user is redirected to the home page with the message "The password has been changed."
+
+### F3. One-time password (US-11, US-12)
+Given a user with `passwordChangeRequired = true` who has logged in
+* every page except `/password`, `/logout` and the static files redirects to `/password`, which shows the message that
+  the user must set their own password;
+* the user can log out; the one-time password stays valid until the user has set their own (rule 15);
+* after the change the user works as usual.
+
+Given a user who has already set their own password
+* the one-time password does not work: the login shows "Wrong email or password" (US-12; this is already true, because
+  the old hash is replaced).
+
+## Access by page
+
+| Page                 | Anonymous       | Logged in, password is set | Logged in, one-time password |
+|----------------------|-----------------|----------------------------|------------------------------|
+| `/register`          | Yes             | redirect `/`               | redirect `/password`         |
+| `/password`          | login           | Yes                        | Yes                          |
+| every other page     | as before       | as before                  | redirect `/password`         |
+
+## Edge cases and expected behavior
+
+| Situation                                              | Result                                          |
+|--------------------------------------------------------|-------------------------------------------------|
+| Registration with an email in other case               | error "A user with this email already exists"   |
+| Registration, password shorter than 8                  | error near the password                         |
+| Registration, password without a digit or a letter     | error near the password                         |
+| Registration, repeated password is different           | error near the repeated password                |
+| Registration, empty or too long name or email          | error near the field                            |
+| Change password, wrong current password                | error near the current password, nothing saved  |
+| Change password, new password equals the current one   | error near the new password, nothing saved      |
+| Change password, weak new password                     | error near the new password                     |
+| Change password on one device                          | other devices are sent to the login page        |
+| Anonymous opens `/password`                            | redirect to the login page                      |
+| One-time user opens `/subjects`                        | redirect to `/password`                         |
+| One-time user sends POST to another page               | redirect to `/password`, nothing changes        |
+
+## Not part of this feature
+
+* Password recovery by email (SPEC section 6) and the reset of a password by ADMIN (US-51).
+* Sending the one-time password by email.
+* Automatic login after the registration.
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
+
+---
+
+# Feature: user management (Admin users)
+
+Source stories: US-40, US-45, US-46, US-47, US-49, US-50, US-51, US-54, US-55, US-56; rules 5, 15.
+Adding and removing the roles STAFF and ADMIN (US-40) already works on `/admin/users`; this feature adds the rest of
+the admin panel. ADMIN and OWNER open it, other roles get 403.
+
+## Features to implement
+
+### F1. Create STAFF and ADMIN (US-45)
+Given a user with the role ADMIN or OWNER
+* the button "Create user" opens `/admin/users/new` with the first name, the last name, the email and the role (STAFF or
+  ADMIN);
+* the account is created with a generated one-time password (`passwordChangeRequired = true`); the password is not
+  shown to anybody;
+* the first name, the last name and the email follow the same rules as in the registration (required, 100, 100, 255,
+  valid email, not taken compared without case);
+* with an error the page is shown again with the error near the field; with success the list shows "The account is
+  created and a one-time password is generated."
+
+### F2. Edit the data of a user (US-50, US-55)
+Given ADMIN or OWNER
+* the button "Edit" opens `/admin/users/{id}/edit` with the first name, the last name and the email of the user;
+* the same checks as in F1; the own email of the user is not counted as taken;
+* the data of the OWNER cannot be changed by anybody: no button, and a direct request is refused with a message.
+
+### F3. Deactivate and activate (US-46, US-47, US-49, US-54, US-55, US-56)
+Given ADMIN or OWNER
+* "Deactivate" sets `active = false`; the user cannot log in any more, and the sessions that are open end at once; the
+  lessons and the profile stay;
+* "Activate" sets `active = true` again;
+* the refusals are shown on the list as a message: nobody deactivates themselves; the OWNER cannot be deactivated; a
+  user who is a teacher with lessons from today on (not cancelled) cannot be deactivated until the lessons are given to
+  another teacher.
+
+### F4. Reset a password (US-51)
+Given ADMIN or OWNER
+* "Reset password" asks for a confirmation, then saves a new random one-time password hash, sets
+  `passwordChangeRequired = true` and ends the open sessions of the user; the old password stops working;
+* ADMIN does not see the new password;
+* nobody resets their own password here (they use "Change password"), and the password of the OWNER is not reset.
+
+## Access by page
+
+| Action                                      | ADMIN, OWNER | STAFF, TEACHER, STUDENT | Anonymous |
+|---------------------------------------------|--------------|-------------------------|-----------|
+| `/admin/users` list, create, edit           | Yes          | 403                     | login     |
+| deactivate, activate, reset password (POST) | Yes          | 403                     | login     |
+
+## Edge cases and expected behavior
+
+| Situation                                          | Result                                             |
+|----------------------------------------------------|----------------------------------------------------|
+| Create with an email in other case that is taken   | error "A user with this email already exists"      |
+| Create with the role OWNER, TEACHER or STUDENT     | refused (not assignable in the admin panel)        |
+| Edit: change the email to the email of another user | error near the email, nothing saved               |
+| Edit or deactivate the OWNER                       | refused with a message                             |
+| Deactivate yourself                                | refused with a message                             |
+| Deactivate a teacher with a future lesson          | refused with a message                             |
+| Reset the password of yourself or of the OWNER     | refused with a message                             |
+| POST without the CSRF token                        | 403                                                |
+| Deactivated user has an open session               | the session ends, the next request goes to login   |
+
+## Not part of this feature
+
+* Sending the one-time password by email: there is no mail dependency and no mail server yet, so a created or reset
+  user cannot get the password until the sending is added (US-45, US-51 are done without the email part).
+* Other interface languages: out of scope, all texts stay in `messages.properties`.
+* Deleting users in the admin panel (students and teachers are deleted on their own pages, US-68, US-74).
+
+---
+
+# Feature: error pages and error handling (403, 404, 500)
+
+Source stories: US-9 (403); SPEC section 5 (server-side validation, errors in the layout).
+
+## Features to implement
+
+### F1. Pages of errors in the layout
+Given a user opens a page that ends with an error
+* status 403: the page "Access denied" (exists);
+* status 404 (unknown record or address): the page "Page not found" with a button to the home page;
+* status 500 (unexpected error): the page "Something went wrong" with a button to the home page; it does not show the
+  text of the exception or the stack trace, they stay in the log of the server;
+* other client errors (400, 405, a wrong value of a parameter such as `?view=abc` or `?date=abc`): the page "The
+  request cannot be processed" with the number of the status;
+* every page has the navbar and the footer of the layout; the menu is shown to a logged-in user only.
+
+### F2. One handler for a missing record
+* `GlobalExceptionHandler` turns `EntityNotFoundException` of every controller into the status 404, so the page of F1
+  is shown (before, six controllers had the same handler);
+* `/error` is open for everybody, so an anonymous user also sees the page of an error and not the login page.
+
+### F3. Validation of forms (review)
+* every form with `@Valid` has a `BindingResult`: an error is shown near the field and nothing is saved;
+* a form error that only the database can find (an email or a group name that is taken) is shown near the field too;
+* a wrong filter value does not give 500: `?page=-1` is shown as the first page, `?group=abc` gives 404.
+* the typed values stay in the form after an error, also the date of a lesson (it is sent to the page in the ISO format,
+  because the field of the type `date` does not accept the format of the language of the browser).
+
+## Edge cases and expected behavior
+
+| Situation                                       | Result                                           |
+|-------------------------------------------------|--------------------------------------------------|
+| Logged-in user opens `/groups/999999`           | page "Page not found"                            |
+| Logged-in user opens an address that is unknown | page "Page not found"                            |
+| Anonymous user opens an address that is unknown | redirect to the login page (the rule of US-5)    |
+| `/lessons?view=abc`                             | page "The request cannot be processed", 400      |
+| An unexpected error in a service                | page "Something went wrong", no details          |
+| Anonymous user, an unexpected error on `/courses` | page "Something went wrong"                    |
+| POST without the CSRF token                     | 403 page                                         |
+
+## Not part of this feature
+
+* Ukrainian texts: out of scope (SPEC section 6).
+* A custom page for the statuses 5xx other than 500.
+* Sending the errors to a monitoring system.
+
+---
+
+# Feature: check of all roles together (integration tests)
+
+Source stories: US-5, US-8, US-9, US-10, US-46, US-47, US-49, US-51, US-55, US-56; the roles of SPEC section 2.
+
+## Features to implement
+
+### F1. Ended sessions go to the login page
+* when the session of a user is ended (the user was deactivated, the password was reset, or the password was changed on
+  another device), the next request goes to `/login?expired`, which shows "Your session has ended. Log in again.";
+* before, the user got a plain text answer of Spring Security.
+
+### F2. Tests of the whole application (no mocks, real PostgreSQL, real login with the form)
+* `RoleAccessIntegrationTest`: every role (anonymous, STUDENT, TEACHER, STAFF, ADMIN, OWNER) opens every page with real
+  data, and the status is the one of the access table (200, 403 or redirect to login); the menu of every role has
+  only its links; the pages of a group, a teacher, the schedule and the lessons show the records; a missing record
+  gives 404;
+* `AccountFlowsIntegrationTest`: registration and the first login, creating STAFF with a one-time password and the
+  forced change of it, ending of the other sessions, deactivation and activation, the protection of the OWNER and of
+  the own account, a teacher with a future lesson, the reset of a password, and the lesson that STAFF creates, the
+  student and the teacher see and the teacher cancels (a teacher cannot cancel a lesson of another teacher).
+
+## Not part of this feature
+
+* A check in a real browser: the tests use MockMvc, so JavaScript (modal windows, the time zone cookie) is not run.
+* Sending the one-time password by email: the test sets a known password in place of the email.
+
+

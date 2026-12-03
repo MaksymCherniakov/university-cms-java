@@ -10,8 +10,10 @@ import com.university_cms.model.university.Student;
 import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
 import com.university_cms.repository.university.StudentRepository;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.RoleService;
 import com.university_cms.service.user.UserService;
+import com.university_cms.service.user.UserSessionService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.HashSet;
@@ -36,7 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({StudentService.class, UserService.class, RoleService.class, BCryptPasswordEncoder.class})
+@Import({StudentService.class, UserService.class, RoleService.class, BCryptPasswordEncoder.class,
+        UserSessionService.class, SessionRegistryImpl.class, CurrentDate.class})
 class StudentServiceDatabaseTest {
 
     private static final String BCRYPT_PREFIX = "$2a$";

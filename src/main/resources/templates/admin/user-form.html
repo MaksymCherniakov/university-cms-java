@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="${userId} == null ? #{admin.users.create} : #{admin.users.edit}">User</title>
+</head>
+<body>
+<main>
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-5">
+            <h1 class="mb-4" th:text="${userId} == null ? #{admin.users.create} : #{admin.users.edit}">User</h1>
+
+            <form method="post" th:object="${form}" novalidate
+                  th:action="${userId} == null ? @{/admin/users/new} : @{/admin/users/{id}/edit(id=${userId})}">
+                <div class="mb-3">
+                    <label class="form-label" for="firstName" th:text="#{admin.users.form.firstName}">First name</label>
+                    <input class="form-control" type="text" id="firstName" th:field="*{firstName}" maxlength="100"
+                           autofocus th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{firstName}">First name error</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="lastName" th:text="#{admin.users.form.lastName}">Last name</label>
+                    <input class="form-control" type="text" id="lastName" th:field="*{lastName}" maxlength="100"
+                           th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{lastName}">Last name error</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="email" th:text="#{admin.users.form.email}">Email</label>
+                    <input class="form-control" type="email" id="email" th:field="*{email}" maxlength="255"
+                           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{email}">Email error</div>
+                </div>
+                <div class="mb-3" th:if="${userId} == null">
+                    <label class="form-label" for="role" th:text="#{admin.users.form.role}">Role</label>
+                    <select class="form-select" id="role" th:field="*{role}"
+                            th:classappend="${#fields.hasErrors('role')} ? 'is-invalid'">
+                        <option value="" th:text="#{admin.users.form.role.choose}">Choose a role</option>
+                        <option th:each="assignableRole : ${assignableRoles}" th:value="${assignableRole.name()}"
+                                th:text="#{${'role.' + assignableRole.name()}}">Role</option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{role}">Role error</div>
+                    <div class="form-text" th:text="#{admin.users.form.oneTimePassword}">A one-time password is generated.</div>
+                </div>
+                <button class="btn btn-primary" type="submit" th:text="#{admin.users.form.save}">Save</button>
+                <a class="ms-3" th:href="@{/admin/users}" th:text="#{admin.users.form.cancel}">Cancel</a>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

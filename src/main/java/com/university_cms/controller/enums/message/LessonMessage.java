@@ -6,7 +6,9 @@ public enum LessonMessage {
     UPDATED("lessons.updated"),
     CANCELLED("lessons.cancelled"),
     IS_PAST("lessons.error.past"),
-    IS_CANCELLED("lessons.error.cancelled");
+    RESTORED("lessons.restored"),
+    IS_CANCELLED("lessons.error.cancelled"),
+    NOT_OWN("lessons.error.notOwn");
 
     private final String key;
 

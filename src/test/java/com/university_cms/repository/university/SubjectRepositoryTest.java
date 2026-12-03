@@ -1,5 +1,7 @@
 package com.university_cms.repository.university;
 
+import com.university_cms.dto.row.university.PublicCourseRow;
+import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -88,6 +91,39 @@ class SubjectRepositoryTest {
         saveLesson(teacher, physics, LESSON_DATE.plusDays(2), Set.of(group207));
         saveLesson(teacher, history, LESSON_DATE.plusDays(3), Set.of(group407)).setCancelled(true);
         saveLesson(otherTeacher, chemistry, LESSON_DATE.plusDays(4), Set.of(group407));
+
+    }
+
+    @Test
+    void findAllPublicCourses_shouldReturnCodeNameAndDepartmentNameSortedByName_whenSubjectsExist() {
+
+        assertThat(subjectRepository.findAllPublicCourseRowBy(Sort.by("name")))
+                .filteredOn(row -> row.departmentName().equals(department.getName()))
+                .containsExactly(
+                        new PublicCourseRow(algorithms.getCode(), algorithms.getName(), department.getName()),
+                        new PublicCourseRow(chemistry.getCode(), chemistry.getName(), department.getName()),
+                        new PublicCourseRow(databases.getCode(), databases.getName(), department.getName()),
+                        new PublicCourseRow(history.getCode(), history.getName(), department.getName()),
+                        new PublicCourseRow(physics.getCode(), physics.getName(), department.getName()));
+
+    }
+
+    @Test
+    void findAllSubjectRowBy_shouldReturnIdCodeNameAndDepartmentSortedByName_whenSubjectsExist() {
+
+        assertThat(subjectRepository.findAllSubjectRowBy(Sort.by("name")))
+                .filteredOn(row -> row.departmentId().equals(department.getId()))
+                .containsExactly(
+                        new SubjectRow(algorithms.getId(), algorithms.getCode(), algorithms.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(chemistry.getId(), chemistry.getCode(), chemistry.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(databases.getId(), databases.getCode(), databases.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(history.getId(), history.getCode(), history.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(physics.getId(), physics.getCode(), physics.getName(),
+                                department.getId(), department.getName()));
 
     }
 

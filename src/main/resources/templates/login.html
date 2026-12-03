@@ -19,6 +19,11 @@
             <div class="alert alert-success" role="alert" th:if="${param.logout}" th:text="#{login.logout}">
                 You have been logged out.
             </div>
+            <div class="alert alert-success" role="alert" th:if="${param.registered}"
+                 th:text="#{login.registered}">Your account has been created. Log in.</div>
+            <div class="alert alert-warning" role="alert" th:if="${param.expired}" th:text="#{login.expired}">
+                Your session has ended. Log in again.
+            </div>
 
             <!--/* th:action adds the CSRF token to the form automatically */-->
             <form method="post" th:action="@{/login}">
@@ -70,6 +75,7 @@
                     </div>
                 </div>
                 <button class="btn btn-primary" type="submit" th:text="#{login.submit}">Log in</button>
+                <a class="ms-3" th:href="@{/register}" th:text="#{login.register}">Create an account</a>
             </form>
         </div>
     </div>
@@ -98,5 +104,6 @@
         });
     </script>
 </main>
+<script th:src="@{/js/timezone.js}"></script>
 </body>
 </html>

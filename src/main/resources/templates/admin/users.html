@@ -6,10 +6,16 @@
 </head>
 <body>
 <main>
-    <h1 class="mb-4" th:text="#{admin.users.heading}">Users</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0" th:text="#{admin.users.heading}">Users</h1>
+        <a class="btn btn-primary" th:href="@{/admin/users/new}" th:text="#{admin.users.create}">Create user</a>
+    </div>
 
-    <!--/* The message of a refused role change comes from the controller as a flash attribute (one request only). */-->
-    <div class="alert alert-danger" role="alert" th:if="${errorMessage}" th:text="${errorMessage}">
+    <div class="alert alert-success" role="alert" th:if="${successMessageKey}"
+         th:text="#{${successMessageKey}}">Saved</div>
+
+    <!--/* The message of a refused change comes from the controller as a flash attribute (one request only). */-->
+    <div class="alert alert-danger" role="alert" th:if="${errorMessageKey}" th:text="#{${errorMessageKey}}">
         The roles of the OWNER cannot be changed
     </div>
 
@@ -23,7 +29,7 @@
                 <th scope="col" th:text="#{admin.users.column.name}">Name</th>
                 <th scope="col" th:text="#{admin.users.column.email}">Email</th>
                 <th scope="col" th:text="#{admin.users.column.roles}">Roles</th>
-                <th scope="col" th:text="#{admin.users.column.actions}">Roles actions</th>
+                <th scope="col" th:text="#{admin.users.column.actions}">Actions</th>
             </tr>
             </thead>
             <tbody>
@@ -41,21 +47,45 @@
                 </td>
                 <td>
                     <span class="text-muted" th:if="${user.rolesLocked}" th:text="#{admin.users.locked}">Locked</span>
-                    <!--/* One button per assignable role: "Add" when the user does not have it, "Remove" when has.
-                            POST with the CSRF token (th:action adds it). */-->
-                    <th:block th:unless="${user.rolesLocked}" th:each="role : ${assignableRoles}">
-                        <form class="d-inline" method="post"
-                              th:if="${user.roles.contains(role)}"
-                              th:action="@{/admin/users/{id}/roles/{role}/remove(id=${user.id}, role=${role.name()})}">
-                            <button class="btn btn-sm btn-outline-danger" type="submit"
-                                    th:text="#{admin.users.removeRole(${#messages.msg('role.' + role.name())})}">Remove role</button>
-                        </form>
-                        <form class="d-inline" method="post"
-                              th:unless="${user.roles.contains(role)}"
-                              th:action="@{/admin/users/{id}/roles/{role}(id=${user.id}, role=${role.name()})}">
-                            <button class="btn btn-sm btn-outline-primary" type="submit"
-                                    th:text="#{admin.users.addRole(${#messages.msg('role.' + role.name())})}">Add role</button>
-                        </form>
+                    <th:block th:unless="${user.rolesLocked}">
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/users/{id}/edit(id=${user.id})}"
+                           th:text="#{admin.users.edit}">Edit</a>
+
+                        <th:block th:unless="${user.id == currentUserId}">
+                            <form class="d-inline" method="post" th:if="${user.active}"
+                                  th:action="@{/admin/users/{id}/deactivate(id=${user.id})}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit"
+                                        th:text="#{admin.users.deactivate}">Deactivate</button>
+                            </form>
+                            <form class="d-inline" method="post" th:unless="${user.active}"
+                                  th:action="@{/admin/users/{id}/activate(id=${user.id})}">
+                                <button class="btn btn-sm btn-outline-success" type="submit"
+                                        th:text="#{admin.users.activate}">Activate</button>
+                            </form>
+                            <form class="d-inline" method="post" onsubmit="return confirm(this.dataset.confirm)"
+                                  th:data-confirm="#{admin.users.resetPassword.confirm}"
+                                  th:action="@{/admin/users/{id}/reset-password(id=${user.id})}">
+                                <button class="btn btn-sm btn-outline-warning" type="submit"
+                                        th:text="#{admin.users.resetPassword}">Reset password</button>
+                            </form>
+                        </th:block>
+
+                        <!--/* One button per assignable role: "Add" when the user does not have it, "Remove" when has.
+                                POST with the CSRF token (th:action adds it). */-->
+                        <th:block th:each="role : ${assignableRoles}">
+                            <form class="d-inline" method="post"
+                                  th:if="${user.roles.contains(role)}"
+                                  th:action="@{/admin/users/{id}/roles/{role}/remove(id=${user.id}, role=${role.name()})}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit"
+                                        th:text="#{admin.users.removeRole(${#messages.msg('role.' + role.name())})}">Remove role</button>
+                            </form>
+                            <form class="d-inline" method="post"
+                                  th:unless="${user.roles.contains(role)}"
+                                  th:action="@{/admin/users/{id}/roles/{role}(id=${user.id}, role=${role.name()})}">
+                                <button class="btn btn-sm btn-outline-primary" type="submit"
+                                        th:text="#{admin.users.addRole(${#messages.msg('role.' + role.name())})}">Add role</button>
+                            </form>
+                        </th:block>
                     </th:block>
                 </td>
             </tr>

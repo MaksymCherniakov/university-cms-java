@@ -3,6 +3,7 @@ package com.university_cms.dto.form.schedule;
 import com.university_cms.model.enums.LessonType;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.util.HashSet;
@@ -23,6 +24,7 @@ public class LessonForm {
     private Long timeSlotId;
 
     @NotNull
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate date;
 
     @NotNull

@@ -8,7 +8,11 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 import static com.university_cms.model.enums.RoleName.ADMIN;
 import static com.university_cms.model.enums.RoleName.OWNER;
@@ -34,7 +38,8 @@ public class SecurityConfig {
     public static final String HAS_ROLE_TEACHER = "hasRole('TEACHER')";
     public static final String HAS_ROLE_STUDENT = "hasRole('STUDENT')";
 
-    private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login"};
+    private static final String[] PUBLIC_PATHS    = {"/css/**", "/js/**", "/webjars/**", "/login", "/register",
+            "/error"};
     private static final String[] READ_ONLY_PAGES = {"/subjects", "/groups", "/groups/*", "/teachers", "/teachers/*"};
     private static final String[] DELETE_PATHS    = {"/subjects/*/delete", "/groups/*/delete", "/students/*/delete",
             "/teachers/*/delete"};
@@ -47,10 +52,25 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionRegistry sessionRegistry) {
 
         return http
                 .authorizeHttpRequests(SecurityConfig::accessRules)
+                .addFilterAfter(new PasswordChangeRequiredFilter(), AnonymousAuthenticationFilter.class)
+                .sessionManagement(session -> session
+                        .maximumSessions(-1)
+                        .expiredUrl("/login?expired")
+                        .sessionRegistry(sessionRegistry))
                 .formLogin(form -> form
                         .loginPage("/login")
                         .permitAll())
@@ -68,8 +88,10 @@ public class SecurityConfig {
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry rules) {
 
         rules
-                // Anonymous user sees only the login page
+                // Anonymous user sees only the login page, the static files and the error page
                 .requestMatchers(PUBLIC_PATHS).permitAll()
+                // The only page with data that an anonymous user opens: code, name and department of courses
+                .requestMatchers(HttpMethod.GET, "/courses").permitAll()
                 // Users and roles
                 .requestMatchers("/admin/**").hasAnyRole(ADMIN.name(), OWNER.name())
                 // Pages that every logged-in user reads

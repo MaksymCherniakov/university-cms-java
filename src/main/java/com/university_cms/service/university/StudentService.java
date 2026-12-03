@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.StudentForm;
+import com.university_cms.dto.form.user.RegistrationForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.university.GroupOption;
 import com.university_cms.dto.row.university.GroupRow;
@@ -94,6 +95,16 @@ public class StudentService {
         }
 
         return studentRepository.save(student);
+
+    }
+
+    @Transactional
+    public Student register(RegistrationForm form) {
+
+        User user = userService.createWithPassword(form.getFirstName(), form.getLastName(), form.getEmail(),
+                form.getPassword(), RoleName.STUDENT);
+
+        return studentRepository.save(new Student(user));
 
     }
 

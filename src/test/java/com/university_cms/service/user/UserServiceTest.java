@@ -1,12 +1,16 @@
 package com.university_cms.service.user;
 
+import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.exception.user.EmailTakenException;
-import com.university_cms.exception.user.RoleChangeNotAllowedException;
+import com.university_cms.exception.user.UserChangeNotAllowedException;
+import com.university_cms.exception.user.UserChangeNotAllowedException.Reason;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.user.UserRepository;
+import com.university_cms.service.time.CurrentDate;
 import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
@@ -21,6 +25,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -30,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -45,6 +51,9 @@ class UserServiceTest {
 
     private static final String ONE_TIME_PASSWORD_HASH = "one-time-password-hash";
 
+    private static final String OWN_PASSWORD      = "Secret123";
+    private static final String OWN_PASSWORD_HASH = "own-password-hash";
+
     private final String emailConstraint = "uq_users_email_lower";
     private final String otherConstraint = "ck_users_email_normalized";
 
@@ -53,8 +62,26 @@ class UserServiceTest {
     private final User userToChange = new User("Olena", "Shevchenko", "olena.shevchenko@test.example", "hash",
             new HashSet<>());
 
+    private final User ownerUser = new User("Main", "Owner", "owner@test.example", "hash",
+            new HashSet<>(Set.of(role("OWNER"))));
+
+    private final LocalDate today = LocalDate.of(2026, 9, 1);
+
+    private final Long actorId = 2L;
+
+    private final NewUserForm newAdminForm = newUserForm(RoleName.ADMIN);
+
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private LessonRepository lessonRepository;
+
+    @Mock
+    private UserSessionService userSessionService;
+
+    @Mock
+    private CurrentDate currentDate;
 
     @Mock
     private RoleService roleService;
@@ -82,6 +109,39 @@ class UserServiceTest {
         assertThat(createdUser.isPasswordChangeRequired()).isTrue();
         assertThat(createdUser.isActive()).isTrue();
         assertThat(createdUser.getRoles()).containsExactly(studentRole);
+
+    }
+
+    @Test
+    void createWithPassword_shouldSaveUserWithHashOfGivenPasswordThatIsNotToBeChanged_whenEmailIsFree() {
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(passwordEncoder.encode(OWN_PASSWORD)).thenReturn(OWN_PASSWORD_HASH);
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdUser = userService.createWithPassword(FIRST_NAME, LAST_NAME, EMAIL_AS_TYPED, OWN_PASSWORD,
+                RoleName.STUDENT);
+
+        assertThat(createdUser.getEmail()).isEqualTo(NORMALIZED_EMAIL);
+        assertThat(createdUser.getPasswordHash()).isEqualTo(OWN_PASSWORD_HASH);
+        assertThat(createdUser.isPasswordChangeRequired()).isFalse();
+        assertThat(createdUser.isActive()).isTrue();
+        assertThat(createdUser.getRoles()).containsExactly(studentRole);
+
+    }
+
+    @Test
+    void createWithPassword_shouldThrowEmailTakenException_whenDatabaseRejectsDuplicateEmail() {
+
+        DataIntegrityViolationException duplicate = violationOf(emailConstraint);
+
+        when(roleService.findByName(studentRole.getName())).thenReturn(studentRole);
+        when(userRepository.saveAndFlush(any(User.class))).thenThrow(duplicate);
+
+        assertThatThrownBy(() -> userService.createWithPassword(FIRST_NAME, LAST_NAME, NORMALIZED_EMAIL,
+                OWN_PASSWORD, RoleName.STUDENT))
+                .isInstanceOf(EmailTakenException.class)
+                .hasCause(duplicate);
 
     }
 
@@ -222,34 +282,231 @@ class UserServiceTest {
 
     }
 
+    @Test
+    void removeRole_shouldExpireSessionsOfUser_whenRoleIsRemoved() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+
+        userService.removeRole(USER_ID, RoleName.STAFF);
+
+        verify(userSessionService).expireAll(USER_ID);
+
+    }
+
     @ParameterizedTest
     @EnumSource(value = RoleName.class, names = {"OWNER", "TEACHER", "STUDENT"})
-    void addRole_shouldThrowRoleChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
+    void addRole_shouldThrowUserChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
 
         assertThatThrownBy(() -> userService.addRole(USER_ID, roleName))
-                .isInstanceOf(RoleChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.ROLE_NOT_ASSIGNABLE);
 
     }
 
     @Test
-    void addRole_shouldThrowRoleChangeNotAllowedException_whenUserIsOwner() {
+    void addRole_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
 
         User owner = new User("Main", "Owner", "owner@test.example", "hash", new HashSet<>(Set.of(role("OWNER"))));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(owner));
 
         assertThatThrownBy(() -> userService.addRole(USER_ID, RoleName.ADMIN))
-                .isInstanceOf(RoleChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_ROLES);
 
     }
 
     @Test
-    void removeRole_shouldThrowRoleChangeNotAllowedException_whenUserIsOwner() {
+    void removeRole_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
 
         User owner = new User("Main", "Owner", "owner@test.example", "hash", new HashSet<>(Set.of(role("OWNER"))));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(owner));
 
         assertThatThrownBy(() -> userService.removeRole(USER_ID, RoleName.STAFF))
-                .isInstanceOf(RoleChangeNotAllowedException.class);
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_ROLES);
+
+    }
+
+    @Test
+    void createStaffOrAdmin_shouldCreateUserWithGivenRoleAndOneTimePassword_whenRoleIsAssignable() {
+
+        Role adminRole = role(RoleName.ADMIN.name());
+
+        when(roleService.findByName(adminRole.getName())).thenReturn(adminRole);
+        when(passwordEncoder.encode(anyString())).thenReturn(ONE_TIME_PASSWORD_HASH);
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User createdUser = userService.createStaffOrAdmin(newAdminForm);
+
+        assertThat(createdUser.getEmail()).isEqualTo(newAdminForm.getEmail());
+        assertThat(createdUser.getRoles()).containsExactly(adminRole);
+        assertThat(createdUser.isPasswordChangeRequired()).isTrue();
+
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RoleName.class, names = {"OWNER", "TEACHER", "STUDENT"})
+    void createStaffOrAdmin_shouldThrowUserChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {
+
+        assertThatThrownBy(() -> userService.createStaffOrAdmin(newUserForm(roleName)))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.ROLE_NOT_ASSIGNABLE);
+
+        verify(userRepository, never()).saveAndFlush(any(User.class));
+
+    }
+
+    @Test
+    void findDataForm_shouldReturnDataOfUser_whenUserExists() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+
+        UserDataForm form = userService.findDataForm(USER_ID);
+
+        assertThat(form.getFirstName()).isEqualTo(userToChange.getFirstName());
+        assertThat(form.getLastName()).isEqualTo(userToChange.getLastName());
+        assertThat(form.getEmail()).isEqualTo(userToChange.getEmail());
+
+    }
+
+    @Test
+    void findDataForm_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(ownerUser));
+
+        assertThatThrownBy(() -> userService.findDataForm(USER_ID))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
+
+    }
+
+    @Test
+    void updateData_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(ownerUser));
+
+        UserDataForm form = userDataForm("new.owner@test.example");
+
+        assertThatThrownBy(() -> userService.updateData(USER_ID, form))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
+
+        assertThat(ownerUser.getEmail()).isNotEqualTo(form.getEmail());
+
+    }
+
+    @Test
+    void deactivate_shouldDeactivateUserAndExpireTheirSessions_whenUserCanBeDeactivated() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        when(currentDate.today()).thenReturn(today);
+        when(lessonRepository.existsFutureByTeacherUserId(USER_ID, today)).thenReturn(false);
+
+        userService.deactivate(USER_ID, actorId);
+
+        assertThat(userToChange.isActive()).isFalse();
+        verify(userSessionService).expireAll(USER_ID);
+
+    }
+
+    @Test
+    void deactivate_shouldThrowUserChangeNotAllowedException_whenUserDeactivatesThemselves() {
+
+        assertThatThrownBy(() -> userService.deactivate(USER_ID, USER_ID))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.SELF_DEACTIVATION);
+
+        assertThat(userToChange.isActive()).isTrue();
+
+    }
+
+    @Test
+    void deactivate_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(ownerUser));
+
+        assertThatThrownBy(() -> userService.deactivate(USER_ID, actorId))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
+
+        assertThat(ownerUser.isActive()).isTrue();
+
+    }
+
+    @Test
+    void deactivate_shouldThrowUserChangeNotAllowedException_whenTeacherHasFutureLessons() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        when(currentDate.today()).thenReturn(today);
+        when(lessonRepository.existsFutureByTeacherUserId(USER_ID, today)).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.deactivate(USER_ID, actorId))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.TEACHER_HAS_LESSONS);
+
+        assertThat(userToChange.isActive()).isTrue();
+
+    }
+
+    @Test
+    void activate_shouldActivateUser_whenUserIsDeactivated() {
+
+        userToChange.setActive(false);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+
+        userService.activate(USER_ID);
+
+        assertThat(userToChange.isActive()).isTrue();
+
+    }
+
+    @Test
+    void resetPassword_shouldSetNewHashRequireChangeAndExpireSessions_whenUserIsAnotherUser() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        when(passwordEncoder.encode(anyString())).thenReturn(ONE_TIME_PASSWORD_HASH);
+
+        userService.resetPassword(USER_ID, actorId);
+
+        assertThat(userToChange.getPasswordHash()).isEqualTo(ONE_TIME_PASSWORD_HASH);
+        assertThat(userToChange.isPasswordChangeRequired()).isTrue();
+        verify(userSessionService).expireAll(USER_ID);
+
+    }
+
+    @Test
+    void resetPassword_shouldThrowUserChangeNotAllowedException_whenUserResetsOwnPassword() {
+
+        assertThatThrownBy(() -> userService.resetPassword(USER_ID, USER_ID))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.SELF_PASSWORD_RESET);
+
+        verify(passwordEncoder, never()).encode(anyString());
+
+    }
+
+    @Test
+    void resetPassword_shouldThrowUserChangeNotAllowedException_whenUserIsOwner() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(ownerUser));
+
+        assertThatThrownBy(() -> userService.resetPassword(USER_ID, actorId))
+                .isInstanceOf(UserChangeNotAllowedException.class)
+                .hasFieldOrPropertyWithValue("reason", Reason.OWNER_LOCKED);
+
+        verify(passwordEncoder, never()).encode(anyString());
+
+    }
+
+    private static NewUserForm newUserForm(RoleName roleName) {
+
+        NewUserForm form = new NewUserForm();
+        form.setFirstName(FIRST_NAME);
+        form.setLastName(LAST_NAME);
+        form.setEmail(NORMALIZED_EMAIL);
+        form.setRole(roleName);
+
+        return form;
 
     }
 

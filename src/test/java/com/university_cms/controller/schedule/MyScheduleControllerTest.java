@@ -5,8 +5,17 @@ import com.university_cms.dto.row.schedule.LessonRow;
 import com.university_cms.dto.view.schedule.ScheduleDay;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.security.TestCurrentUsers;
+import com.university_cms.controller.enums.message.LessonMessage;
+import com.university_cms.dto.view.schedule.LessonConflict;
+import com.university_cms.dto.view.schedule.LessonConflictKind;
+import com.university_cms.exception.schedule.LessonConflictException;
+import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.LessonNotOwnedException;
+import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.ScheduleService;
 import com.university_cms.service.schedule.ScheduleView;
+import com.university_cms.service.time.CurrentDate;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -28,12 +37,16 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -41,7 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(MyScheduleController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CurrentDate.class})
 class MyScheduleControllerTest {
 
     private static final String USERNAME         = "user@university.example";
@@ -72,11 +85,37 @@ class MyScheduleControllerTest {
 
     private static final LocalDate CHOSEN_DATE = LocalDate.of(2026, 12, 15);
 
+    private static final Long LESSON_ID = 5L;
+
+    private static final LocalDate TOMORROW  = LocalDate.now().plusDays(1);
+    private static final LocalDate YESTERDAY = LocalDate.now().minusDays(1);
+
+    private static final LessonRow FUTURE_LESSON = new LessonRow(11L, TOMORROW, 1, LocalTime.of(8, 30),
+            LocalTime.of(10, 0), "Physics", LessonType.LECTURE, "Ivan", "Petrenko", "Main", "301", false,
+            List.of("FIT-107"));
+
+    private static final LessonRow FUTURE_CANCELLED_LESSON = new LessonRow(12L, TOMORROW, 2, LocalTime.of(10, 15),
+            LocalTime.of(11, 45), "Chemistry", LessonType.LAB, "Ivan", "Petrenko", "Main", "201", true,
+            List.of("FIT-107"));
+
+    private static final LessonRow PAST_LESSON = new LessonRow(13L, YESTERDAY, 1, LocalTime.of(8, 30),
+            LocalTime.of(10, 0), "Biology", LessonType.PRACTICE, "Ivan", "Petrenko", "Main", "301", false,
+            List.of("FIT-107"));
+
+    private static final LessonConflict BUSY_ROOM = new LessonConflict(LessonConflictKind.ROOM, "Main, 301",
+            FUTURE_LESSON);
+
+    private static final String CANCEL_ATTRIBUTE  = "data-cancel-lesson-id=\"";
+    private static final String RESTORE_ATTRIBUTE = "data-restore-lesson-id=\"";
+
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private ScheduleService scheduleService;
+
+    @MockitoBean
+    private LessonService lessonService;
 
     @Test
     void mySchedule_shouldShowLessonsOfGroupGroupedByDays_whenUserIsStudent() throws Exception {
@@ -303,6 +342,158 @@ class MyScheduleControllerTest {
 
         mockMvc.perform(get(MY_SCHEDULE_URL).with(loggedIn(role)))
                 .andExpect(content().string(containsString("href=\"" + MY_SCHEDULE_URL + "\"")));
+
+    }
+
+    @Test
+    void mySchedule_shouldShowCancelAndRestoreButtonsOfFutureLessons_whenUserIsTeacher() throws Exception {
+
+        when(scheduleService.findTeacherSchedule(TestCurrentUsers.ID, CHOSEN_DATE, ScheduleView.DAY))
+                .thenReturn(Optional.of(List.of(
+                        new ScheduleDay(TOMORROW, List.of(FUTURE_LESSON, FUTURE_CANCELLED_LESSON)))));
+
+        mockMvc.perform(get(MY_SCHEDULE_URL).param("date", CHOSEN_DATE.toString()).with(loggedIn(TEACHER)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(CANCEL_ATTRIBUTE + FUTURE_LESSON.id() + "\"")))
+                .andExpect(content().string(not(containsString(CANCEL_ATTRIBUTE + FUTURE_CANCELLED_LESSON.id()))))
+                .andExpect(content().string(containsString(RESTORE_ATTRIBUTE + FUTURE_CANCELLED_LESSON.id() + "\"")))
+                .andExpect(content().string(not(containsString(RESTORE_ATTRIBUTE + FUTURE_LESSON.id()))));
+
+    }
+
+    @Test
+    void mySchedule_shouldShowNoButtons_whenLessonIsPast() throws Exception {
+
+        when(scheduleService.findTeacherSchedule(TestCurrentUsers.ID, CHOSEN_DATE, ScheduleView.DAY))
+                .thenReturn(Optional.of(List.of(new ScheduleDay(YESTERDAY, List.of(PAST_LESSON)))));
+
+        mockMvc.perform(get(MY_SCHEDULE_URL).param("date", CHOSEN_DATE.toString()).with(loggedIn(TEACHER)))
+                .andExpect(content().string(containsString(PAST_LESSON.subjectName())))
+                .andExpect(content().string(not(containsString(CANCEL_ATTRIBUTE + PAST_LESSON.id()))))
+                .andExpect(content().string(not(containsString(RESTORE_ATTRIBUTE + PAST_LESSON.id()))));
+
+    }
+
+    @Test
+    void mySchedule_shouldShowNoButtons_whenUserIsStudent() throws Exception {
+
+        when(scheduleService.findStudentSchedule(TestCurrentUsers.ID, CHOSEN_DATE, ScheduleView.DAY))
+                .thenReturn(Optional.of(List.of(
+                        new ScheduleDay(TOMORROW, List.of(FUTURE_LESSON, FUTURE_CANCELLED_LESSON)))));
+
+        mockMvc.perform(get(MY_SCHEDULE_URL).param("date", CHOSEN_DATE.toString()).with(loggedIn(STUDENT)))
+                .andExpect(content().string(containsString(FUTURE_LESSON.subjectName())))
+                .andExpect(content().string(not(containsString("data-cancel-lesson-id"))))
+                .andExpect(content().string(not(containsString("data-restore-lesson-id"))));
+
+    }
+
+    @Test
+    void cancel_shouldCancelOwnLessonAndRedirectToPeriodWithMessage_whenUserIsTeacher() throws Exception {
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/cancel")
+                        .param("date", CHOSEN_DATE.toString()).param("view", "month")
+                        .with(loggedIn(TEACHER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(MY_SCHEDULE_URL + "?date=" + CHOSEN_DATE + "&view=month"))
+                .andExpect(flash().attribute(MyScheduleController.SUCCESS_ATTRIBUTE,
+                        LessonMessage.CANCELLED.getKey()));
+
+        verify(lessonService).cancelOwn(LESSON_ID, currentUser(USERNAME, TEACHER));
+
+    }
+
+    @Test
+    void cancel_shouldRedirectWithErrorMessage_whenLessonBelongsToAnotherTeacher() throws Exception {
+
+        doThrow(new LessonNotOwnedException(LESSON_ID)).when(lessonService).cancelOwn(any(), any());
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/cancel")
+                        .param("date", CHOSEN_DATE.toString())
+                        .with(loggedIn(TEACHER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(MY_SCHEDULE_URL + "?date=" + CHOSEN_DATE + "&view=day"))
+                .andExpect(flash().attribute(MyScheduleController.ERROR_ATTRIBUTE, LessonMessage.NOT_OWN.getKey()));
+
+    }
+
+    @Test
+    void cancel_shouldRedirectWithErrorMessage_whenLessonIsPast() throws Exception {
+
+        doThrow(new LessonInPastException(LESSON_ID)).when(lessonService).cancelOwn(any(), any());
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/cancel")
+                        .param("date", CHOSEN_DATE.toString())
+                        .with(loggedIn(TEACHER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(flash().attribute(MyScheduleController.ERROR_ATTRIBUTE, LessonMessage.IS_PAST.getKey()));
+
+    }
+
+    @Test
+    void restore_shouldRestoreOwnLessonAndRedirectToPeriodWithMessage_whenUserIsTeacher() throws Exception {
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/restore")
+                        .param("date", CHOSEN_DATE.toString()).param("view", "month")
+                        .with(loggedIn(TEACHER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(MY_SCHEDULE_URL + "?date=" + CHOSEN_DATE + "&view=month"))
+                .andExpect(flash().attribute(MyScheduleController.SUCCESS_ATTRIBUTE,
+                        LessonMessage.RESTORED.getKey()));
+
+        verify(lessonService).restoreOwn(LESSON_ID, currentUser(USERNAME, TEACHER));
+
+    }
+
+    @Test
+    void restore_shouldRedirectWithErrorMessage_whenLessonBelongsToAnotherTeacher() throws Exception {
+
+        doThrow(new LessonNotOwnedException(LESSON_ID)).when(lessonService).restoreOwn(any(), any());
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/restore")
+                        .param("date", CHOSEN_DATE.toString())
+                        .with(loggedIn(TEACHER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(flash().attribute(MyScheduleController.ERROR_ATTRIBUTE, LessonMessage.NOT_OWN.getKey()));
+
+    }
+
+    @Test
+    void restore_shouldShowBusyLessonsOnSchedulePage_whenPairIsTakenInTheMeantime() throws Exception {
+
+        doThrow(new LessonConflictException(List.of(BUSY_ROOM))).when(lessonService).restoreOwn(any(), any());
+        when(scheduleService.findTeacherSchedule(TestCurrentUsers.ID, CHOSEN_DATE, ScheduleView.DAY))
+                .thenReturn(Optional.of(List.of(new ScheduleDay(TOMORROW, List.of(FUTURE_CANCELLED_LESSON)))));
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/restore")
+                        .param("date", CHOSEN_DATE.toString())
+                        .with(loggedIn(TEACHER)).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name(MyScheduleController.MY_SCHEDULE_VIEW))
+                .andExpect(model().attribute(MyScheduleController.RESTORE_CONFLICTS_ATTRIBUTE, List.of(BUSY_ROOM)))
+                .andExpect(content().string(containsString(BUSY_ROOM.busyName())));
+
+    }
+
+    @Test
+    void restore_shouldReturnNotFound_whenLessonDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("Lesson not found")).when(lessonService).restoreOwn(any(), any());
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/restore")
+                        .with(loggedIn(TEACHER)).with(csrf()))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @Test
+    void changes_shouldRedirectToLogin_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(post(MY_SCHEDULE_URL + "/lessons/" + LESSON_ID + "/cancel").with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LOGIN_URL));
+
+        verifyNoInteractions(lessonService);
 
     }
 

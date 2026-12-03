@@ -33,20 +33,37 @@ public final class CurrentUser implements UserDetails, CredentialsContainer {
     private final boolean                enabled;
     private final Set<RoleName>          roles;
 
-    private String passwordHash;
+    private String  passwordHash;
+    private boolean passwordChangeRequired;
 
     public CurrentUser(Long id, String email, String passwordHash, Collection<? extends GrantedAuthority> authorities,
                        boolean enabled) {
+        this(id, email, passwordHash, authorities, enabled, false);
+    }
+
+    public CurrentUser(Long id, String email, String passwordHash, Collection<? extends GrantedAuthority> authorities,
+                       boolean enabled, boolean passwordChangeRequired) {
+
+        this.passwordChangeRequired = passwordChangeRequired;
         this.id           = id;
         this.email        = email;
         this.passwordHash = passwordHash;
         this.authorities  = List.copyOf(authorities);
         this.enabled      = enabled;
         this.roles        = rolesOf(this.authorities);
+
     }
 
     public Long getId() {
         return id;
+    }
+
+    public boolean isPasswordChangeRequired() {
+        return passwordChangeRequired;
+    }
+
+    public void setPasswordChangeRequired(boolean passwordChangeRequired) {
+        this.passwordChangeRequired = passwordChangeRequired;
     }
 
     public Set<RoleName> getRoles() {

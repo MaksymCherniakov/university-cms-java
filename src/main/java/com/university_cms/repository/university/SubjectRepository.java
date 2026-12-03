@@ -1,5 +1,7 @@
 package com.university_cms.repository.university;
 
+import com.university_cms.dto.row.university.PublicCourseRow;
+import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.model.university.Subject;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -15,6 +17,10 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
     @Override
     @EntityGraph(attributePaths = {"department"})
     List<Subject> findAll(Sort sort);
+
+    List<PublicCourseRow> findAllPublicCourseRowBy(Sort sort);
+
+    List<SubjectRow> findAllSubjectRowBy(Sort sort);
 
     @Query("""
             SELECT DISTINCT subject

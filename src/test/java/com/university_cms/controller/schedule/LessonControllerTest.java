@@ -11,6 +11,7 @@ import com.university_cms.exception.schedule.LessonCancelledException;
 import com.university_cms.exception.schedule.LessonConflictException;
 import com.university_cms.exception.schedule.LessonDateInPastException;
 import com.university_cms.exception.schedule.LessonInPastException;
+import com.university_cms.exception.schedule.TeacherInactiveException;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.service.schedule.LessonService;
 import com.university_cms.service.schedule.RoomService;
@@ -19,6 +20,7 @@ import com.university_cms.service.schedule.TimeSlotService;
 import com.university_cms.service.university.GroupService;
 import com.university_cms.service.university.SubjectService;
 import com.university_cms.service.university.TeacherService;
+import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.CurrentUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
@@ -35,11 +37,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static com.university_cms.security.TestCurrentUsers.currentUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -60,7 +64,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(LessonController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, CurrentDate.class})
 class LessonControllerTest {
 
     private static final CurrentUser STAFF_USER = currentUser("staff@university.example", "STAFF");
@@ -90,7 +94,7 @@ class LessonControllerTest {
 
     private static final LessonManageRow OPEN_ROW      = new LessonManageRow(DATABASES_LECTURE, true, SUBJECT_ID,
             TEACHER_ID, ROOM_ID, TIME_SLOT_ID, List.of(FIRST_GROUP_ID, SECOND_GROUP_ID));
-    private static final LessonManageRow CANCELLED_ROW = new LessonManageRow(ALGORITHMS_LAB, false, SUBJECT_ID,
+    private static final LessonManageRow CANCELLED_ROW = new LessonManageRow(ALGORITHMS_LAB, true, SUBJECT_ID,
             TEACHER_ID, ROOM_ID, TIME_SLOT_ID, List.of(FIRST_GROUP_ID));
 
     private static final LessonConflict BUSY_TEACHER = new LessonConflict(LessonConflictKind.TEACHER,
@@ -120,7 +124,7 @@ class LessonControllerTest {
     private GroupService groupService;
 
     @Test
-    void list_shouldShowLessonsOfTodayAndHideButtonsOfCancelledLesson_whenNoParametersAreGiven() throws Exception {
+    void list_shouldShowRestoreInsteadOfEditAndCancelButtons_whenLessonIsCancelled() throws Exception {
 
         LocalDate today = LocalDate.now();
 
@@ -143,6 +147,8 @@ class LessonControllerTest {
                 .andExpect(content().string(containsString("Cancelled")))
                 .andExpect(content().string(not(containsString("data-edit-lesson-id=\"" + ALGORITHMS_LAB.id() + "\""))))
                 .andExpect(content().string(not(containsString("data-cancel-lesson-id=\"" + ALGORITHMS_LAB.id() + "\""))))
+                .andExpect(content().string(containsString("data-restore-lesson-id=\"" + ALGORITHMS_LAB.id() + "\"")))
+                .andExpect(content().string(not(containsString("data-restore-lesson-id=\"" + DATABASES_LECTURE.id() + "\""))))
                 .andExpect(content().string(not(containsString(EMPTY_MESSAGE))));
 
     }
@@ -251,6 +257,17 @@ class LessonControllerTest {
     }
 
     @Test
+    void create_shouldKeepDateInIsoFormatForDateInput_whenTeacherIsBusy() throws Exception {
+
+        doThrow(new LessonConflictException(List.of(BUSY_TEACHER)))
+                .when(lessonService).create(any(LessonForm.class), eq(STAFF_USER));
+
+        mockMvc.perform(validForm(post(LESSONS_URL)).locale(Locale.US))
+                .andExpect(content().string(matchesPattern("(?s).*<input[^>]*id=\"date\"[^>]*value=\"" + LESSON_DATE + "\".*")));
+
+    }
+
+    @Test
     void create_shouldShowWindowWithBusyLessonsAndTypedValues_whenTeacherIsBusy() throws Exception {
 
         doThrow(new LessonConflictException(List.of(BUSY_TEACHER)))
@@ -279,6 +296,37 @@ class LessonControllerTest {
                 .andExpect(model().attribute(LessonController.OPEN_MODAL_ATTRIBUTE, true))
                 .andExpect(model().attributeHasFieldErrorCode(LessonController.FORM_ATTRIBUTE, "date",
                         LessonController.DATE_PAST_ERROR_CODE));
+
+    }
+
+    @Test
+    void create_shouldShowErrorNearTeacher_whenTeacherIsNotActive() throws Exception {
+
+        doThrow(new TeacherInactiveException(TEACHER_ID))
+                .when(lessonService).create(any(LessonForm.class), eq(STAFF_USER));
+
+        mockMvc.perform(validForm(post(LESSONS_URL)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(LessonController.LIST_VIEW))
+                .andExpect(model().attribute(LessonController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attributeHasFieldErrorCode(LessonController.FORM_ATTRIBUTE, "teacherId",
+                        LessonController.TEACHER_INACTIVE_ERROR_CODE));
+
+    }
+
+    @Test
+    void update_shouldShowErrorNearTeacher_whenTeacherIsNotActive() throws Exception {
+
+        doThrow(new TeacherInactiveException(TEACHER_ID))
+                .when(lessonService).update(eq(LESSON_ID), any(LessonForm.class), eq(STAFF_USER));
+
+        mockMvc.perform(validForm(post(LESSONS_URL + "/" + LESSON_ID)))
+                .andExpect(status().isOk())
+                .andExpect(view().name(LessonController.LIST_VIEW))
+                .andExpect(model().attribute(LessonController.OPEN_MODAL_ATTRIBUTE, true))
+                .andExpect(model().attribute(LessonController.LESSON_ID_ATTRIBUTE, LESSON_ID))
+                .andExpect(model().attributeHasFieldErrorCode(LessonController.FORM_ATTRIBUTE, "teacherId",
+                        LessonController.TEACHER_INACTIVE_ERROR_CODE));
 
     }
 
@@ -384,6 +432,60 @@ class LessonControllerTest {
     }
 
     @Test
+    void restore_shouldRestoreLessonAndRedirectToPeriodWithMessage_whenLessonExists() throws Exception {
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore")
+                        .param("date", OTHER_DATE.toString()).param("view", "month")
+                        .with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LESSONS_URL + "?date=" + OTHER_DATE + "&view=month"))
+                .andExpect(flash().attribute(LessonController.SUCCESS_ATTRIBUTE, LessonMessage.RESTORED.getKey()));
+
+        verify(lessonService).restore(LESSON_ID, STAFF_USER);
+
+    }
+
+    @Test
+    void restore_shouldRedirectWithErrorMessage_whenLessonIsPastAndUserIsStaff() throws Exception {
+
+        doThrow(new LessonInPastException(LESSON_ID)).when(lessonService).restore(LESSON_ID, STAFF_USER);
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore")
+                        .param("date", OTHER_DATE.toString())
+                        .with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(LESSONS_URL + "?date=" + OTHER_DATE + "&view=day"))
+                .andExpect(flash().attribute(LessonController.ERROR_ATTRIBUTE, LessonMessage.IS_PAST.getKey()));
+
+    }
+
+    @Test
+    void restore_shouldShowBusyLessonsOnListPage_whenPairIsTakenInTheMeantime() throws Exception {
+
+        doThrow(new LessonConflictException(List.of(BUSY_TEACHER))).when(lessonService)
+                .restore(LESSON_ID, STAFF_USER);
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore")
+                        .param("date", OTHER_DATE.toString())
+                        .with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name(LessonController.LIST_VIEW))
+                .andExpect(model().attribute(LessonController.RESTORE_CONFLICTS, List.of(BUSY_TEACHER)))
+                .andExpect(content().string(containsString(BUSY_TEACHER.busyName())));
+
+    }
+
+    @Test
+    void restore_shouldReturnNotFound_whenLessonDoesNotExist() throws Exception {
+
+        doThrow(new EntityNotFoundException("Lesson not found")).when(lessonService).restore(LESSON_ID, STAFF_USER);
+
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore").with(user(STAFF_USER)).with(csrf()))
+                .andExpect(status().isNotFound());
+
+    }
+
+    @Test
     void cancel_shouldReturnNotFound_whenLessonDoesNotExist() throws Exception {
 
         doThrow(new EntityNotFoundException("Lesson not found")).when(lessonService).cancel(LESSON_ID, STAFF_USER);
@@ -403,6 +505,8 @@ class LessonControllerTest {
         mockMvc.perform(validForm(post(LESSONS_URL + "/" + LESSON_ID), currentUser))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/cancel").with(user(currentUser)).with(csrf()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(LESSONS_URL + "/" + LESSON_ID + "/restore").with(user(currentUser)).with(csrf()))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(lessonService);

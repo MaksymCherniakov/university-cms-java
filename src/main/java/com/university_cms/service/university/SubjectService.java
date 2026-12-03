@@ -1,6 +1,7 @@
 package com.university_cms.service.university;
 
 import com.university_cms.dto.form.university.SubjectForm;
+import com.university_cms.dto.row.university.PublicCourseRow;
 import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.exception.university.SubjectInUseException;
 import com.university_cms.model.university.Department;
@@ -18,7 +19,7 @@ import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
-public class SubjectService {
+public class    SubjectService {
 
     private final SubjectRepository     subjectRepository;
     private final DepartmentRepository  departmentRepository;
@@ -38,9 +39,11 @@ public class SubjectService {
     }
 
     public List<SubjectRow> findAllRows() {
-        return subjectRepository.findAll(Sort.by("name")).stream()
-                .map(SubjectService::toRow)
-                .toList();
+        return subjectRepository.findAllSubjectRowBy(Sort.by("name"));
+    }
+
+    public List<PublicCourseRow> findAllPublicCourses() {
+        return subjectRepository.findAllPublicCourseRowBy(Sort.by("name"));
     }
 
     static SubjectRow toRow(Subject subject) {

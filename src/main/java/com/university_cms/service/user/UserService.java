@@ -1,17 +1,22 @@
 package com.university_cms.service.user;
 
 import com.university_cms.config.security.CanAddRole;
+import com.university_cms.config.security.CanCreateUser;
 import com.university_cms.config.security.CanEditUser;
 import com.university_cms.config.security.CanRemoveRole;
 import com.university_cms.config.security.CanViewUsers;
+import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.user.UserRow;
 import com.university_cms.exception.user.EmailTakenException;
-import com.university_cms.exception.user.RoleChangeNotAllowedException;
+import com.university_cms.exception.user.UserChangeNotAllowedException;
+import com.university_cms.exception.user.UserChangeNotAllowedException.Reason;
 import com.university_cms.model.enums.RoleName;
 import com.university_cms.model.user.Role;
 import com.university_cms.model.user.User;
+import com.university_cms.repository.schedule.LessonRepository;
 import com.university_cms.repository.user.UserRepository;
+import com.university_cms.service.time.CurrentDate;
 import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,8 +33,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Reading users, creating accounts with a one-time password and changing their data and roles. Resetting passwords
- * and deactivation are added later.
+ * Reading users, creating accounts with a one-time password, changing their data, roles and status and resetting
+ * passwords.
  */
 @Service
 @Transactional(readOnly = true)
@@ -43,14 +48,22 @@ public class UserService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final UserRepository  userRepository;
-    private final RoleService     roleService;
-    private final PasswordEncoder passwordEncoder;
+    private final UserRepository     userRepository;
+    private final LessonRepository   lessonRepository;
+    private final RoleService        roleService;
+    private final PasswordEncoder    passwordEncoder;
+    private final UserSessionService userSessionService;
+    private final CurrentDate        currentDate;
 
-    public UserService(UserRepository userRepository, RoleService roleService, PasswordEncoder passwordEncoder) {
-        this.userRepository  = userRepository;
-        this.roleService     = roleService;
-        this.passwordEncoder = passwordEncoder;
+    public UserService(UserRepository userRepository, LessonRepository lessonRepository, RoleService roleService,
+                       PasswordEncoder passwordEncoder, UserSessionService userSessionService,
+                       CurrentDate currentDate) {
+        this.userRepository     = userRepository;
+        this.lessonRepository   = lessonRepository;
+        this.roleService        = roleService;
+        this.passwordEncoder    = passwordEncoder;
+        this.userSessionService = userSessionService;
+        this.currentDate        = currentDate;
     }
 
     public List<User> findAll() {
@@ -88,12 +101,35 @@ public class UserService {
 
     @Transactional
     public User createWithOneTimePassword(String firstName, String lastName, String email, RoleName roleName) {
+        return create(firstName, lastName, email, generateOneTimePassword(), roleName, true);
+    }
+
+    @CanCreateUser
+    @Transactional
+    public User createStaffOrAdmin(NewUserForm form) {
+
+        if (!ASSIGNABLE_ROLES.contains(form.getRole())) {
+            throw new UserChangeNotAllowedException(Reason.ROLE_NOT_ASSIGNABLE);
+        }
+
+        return createWithOneTimePassword(form.getFirstName(), form.getLastName(), form.getEmail(), form.getRole());
+
+    }
+
+    @Transactional
+    public User createWithPassword(String firstName, String lastName, String email, String password,
+                                   RoleName roleName) {
+        return create(firstName, lastName, email, password, roleName, false);
+    }
+
+    private User create(String firstName, String lastName, String email, String password, RoleName roleName,
+                        boolean passwordChangeRequired) {
 
         Role role = roleService.findByName(roleName.name());
 
-        User user = new User(firstName, lastName, email, passwordEncoder.encode(generateOneTimePassword()),
+        User user = new User(firstName, lastName, email, passwordEncoder.encode(password),
                 new HashSet<>(Set.of(role)));
-        user.setPasswordChangeRequired(true);
+        user.setPasswordChangeRequired(passwordChangeRequired);
 
         try {
             return userRepository.saveAndFlush(user);
@@ -125,10 +161,78 @@ public class UserService {
     }
 
     @CanEditUser
+    public UserDataForm findDataForm(Long id) {
+
+        User user = findChangeableUser(id);
+
+        UserDataForm form = new UserDataForm();
+        form.setFirstName(user.getFirstName());
+        form.setLastName(user.getLastName());
+        form.setEmail(user.getEmail());
+
+        return form;
+
+    }
+
+    @CanEditUser
+    @Transactional
+    public void deactivate(Long id, Long actorId) {
+
+        if (id.equals(actorId)) {
+            throw new UserChangeNotAllowedException(Reason.SELF_DEACTIVATION);
+        }
+
+        User user = findChangeableUser(id);
+
+        if (lessonRepository.existsFutureByTeacherUserId(id, currentDate.today())) {
+            throw new UserChangeNotAllowedException(Reason.TEACHER_HAS_LESSONS);
+        }
+
+        user.setActive(false);
+
+        userSessionService.expireAll(id);
+
+    }
+
+    @CanEditUser
+    @Transactional
+    public void activate(Long id) {
+        findChangeableUser(id).setActive(true);
+    }
+
+    @CanEditUser
+    @Transactional
+    public void resetPassword(Long id, Long actorId) {
+
+        if (id.equals(actorId)) {
+            throw new UserChangeNotAllowedException(Reason.SELF_PASSWORD_RESET);
+        }
+
+        User user = findChangeableUser(id);
+        user.setPasswordHash(passwordEncoder.encode(generateOneTimePassword()));
+        user.setPasswordChangeRequired(true);
+
+        userSessionService.expireAll(id);
+
+    }
+
+    private User findChangeableUser(Long id) {
+
+        User user = findById(id);
+
+        if (hasRole(user, RoleName.OWNER)) {
+            throw new UserChangeNotAllowedException(Reason.OWNER_LOCKED);
+        }
+
+        return user;
+
+    }
+
+    @CanEditUser
     @Transactional
     public User updateData(Long id, UserDataForm form) {
 
-        User user = findById(id);
+        User user = findChangeableUser(id);
         user.setFirstName(form.getFirstName());
         user.setLastName(form.getLastName());
         user.setEmail(form.getEmail());
@@ -167,19 +271,20 @@ public class UserService {
 
         user.getRoles().removeIf(role -> role.getName().equals(roleName.name()));
 
+        userSessionService.expireAll(id);
+
     }
 
     private User findChangeableUser(Long id, RoleName roleName) {
 
         if (!ASSIGNABLE_ROLES.contains(roleName)) {
-            throw new RoleChangeNotAllowedException(
-                    "The role %s cannot be added or removed in the admin panel".formatted(roleName));
+            throw new UserChangeNotAllowedException(Reason.ROLE_NOT_ASSIGNABLE);
         }
 
         User user = findById(id);
 
         if (hasRole(user, RoleName.OWNER)) {
-            throw new RoleChangeNotAllowedException("The roles of the OWNER cannot be changed");
+            throw new UserChangeNotAllowedException(Reason.OWNER_ROLES);
         }
 
         return user;
