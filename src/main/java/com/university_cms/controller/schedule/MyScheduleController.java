@@ -1,5 +1,6 @@
 package com.university_cms.controller.schedule;
 
+import com.university_cms.config.security.CanChangeOwnLesson;
 import com.university_cms.config.security.CanViewMySchedule;
 import com.university_cms.controller.enums.message.LessonMessage;
 import com.university_cms.dto.view.schedule.ScheduleDay;
@@ -72,6 +73,7 @@ public class MyScheduleController {
 
     }
 
+    @CanChangeOwnLesson
     @PostMapping("/my-schedule/lessons/{id}/cancel")
     public String cancel(@PathVariable Long id,
                          @RequestParam(name = DATE_PARAMETER, required = false)
@@ -93,6 +95,7 @@ public class MyScheduleController {
 
     }
 
+    @CanChangeOwnLesson
     @PostMapping("/my-schedule/lessons/{id}/restore")
     public String restore(@PathVariable Long id,
                           @RequestParam(name = DATE_PARAMETER, required = false)

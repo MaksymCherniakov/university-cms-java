@@ -52,7 +52,7 @@ public class LessonController {
     public static final String VIEW_ATTRIBUTE        = "view";
     public static final String VIEWS_ATTRIBUTE       = "views";
     public static final String CONFLICTS_ATTRIBUTE   = "conflicts";
-    public static final String RESTORE_CONFLICTS_ATTRIBUTE = "restoreConflicts";
+    public static final String RESTORE_CONFLICTS     = "restoreConflicts";
     public static final String OPEN_MODAL_ATTRIBUTE  = "openModal";
     public static final String LESSON_ID_ATTRIBUTE   = "lessonId";
     public static final String SUCCESS_ATTRIBUTE     = "successMessageKey";
@@ -214,7 +214,7 @@ public class LessonController {
             redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, LessonMessage.IS_PAST.getKey());
         } catch (LessonConflictException exception) {
             model.addAttribute(FORM_ATTRIBUTE, new LessonForm());
-            model.addAttribute(RESTORE_CONFLICTS_ATTRIBUTE, exception.getConflicts());
+            model.addAttribute(RESTORE_CONFLICTS, exception.getConflicts());
             return listView(dateOrToday(date), view, model, currentUser);
         }
 

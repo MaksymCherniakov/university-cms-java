@@ -343,13 +343,26 @@ class AccountFlowsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void cancel_shouldRefuse_whenStudentCancelsLesson() throws Exception {
+    void cancel_shouldReturnForbidden_whenStudentCancelsLesson() throws Exception {
 
         mockMvc.perform(post("/my-schedule/lessons/{id}/cancel", futureLesson.getId()).with(csrf())
                         .session(login(studentUser)))
-                .andExpect(flash().attribute("errorMessageKey", LessonMessage.NOT_OWN.getKey()));
+                .andExpect(status().isForbidden());
 
         assertThat(futureLesson.isCancelled()).isFalse();
+
+    }
+
+    @Test
+    void restore_shouldReturnForbidden_whenStudentRestoresLesson() throws Exception {
+
+        futureLesson.setCancelled(true);
+
+        mockMvc.perform(post("/my-schedule/lessons/{id}/restore", futureLesson.getId()).with(csrf())
+                        .session(login(studentUser)))
+                .andExpect(status().isForbidden());
+
+        assertThat(futureLesson.isCancelled()).isTrue();
 
     }
 

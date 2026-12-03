@@ -470,7 +470,7 @@ class LessonControllerTest {
                         .with(user(STAFF_USER)).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(view().name(LessonController.LIST_VIEW))
-                .andExpect(model().attribute(LessonController.RESTORE_CONFLICTS_ATTRIBUTE, List.of(BUSY_TEACHER)))
+                .andExpect(model().attribute(LessonController.RESTORE_CONFLICTS, List.of(BUSY_TEACHER)))
                 .andExpect(content().string(containsString(BUSY_TEACHER.busyName())));
 
     }

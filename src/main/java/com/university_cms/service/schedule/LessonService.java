@@ -1,5 +1,6 @@
 package com.university_cms.service.schedule;
 
+import com.university_cms.config.security.CanChangeOwnLesson;
 import com.university_cms.dto.form.schedule.LessonForm;
 import com.university_cms.dto.row.schedule.LessonManageRow;
 import com.university_cms.dto.row.schedule.LessonRow;
@@ -181,6 +182,7 @@ public class LessonService {
         return cancel(findById(id), currentUser);
     }
 
+    @CanChangeOwnLesson
     @Transactional
     public Lesson cancelOwn(Long id, CurrentUser currentUser) {
 
@@ -197,6 +199,7 @@ public class LessonService {
         return restore(findById(id), currentUser);
     }
 
+    @CanChangeOwnLesson
     @Transactional
     public Lesson restoreOwn(Long id, CurrentUser currentUser) {
 
