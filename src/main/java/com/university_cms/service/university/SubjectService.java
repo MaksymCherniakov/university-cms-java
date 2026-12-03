@@ -39,13 +39,11 @@ public class    SubjectService {
     }
 
     public List<SubjectRow> findAllRows() {
-        return subjectRepository.findAll(Sort.by("name")).stream()
-                .map(SubjectService::toRow)
-                .toList();
+        return subjectRepository.findAllSubjectRowBy(Sort.by("name"));
     }
 
     public List<PublicCourseRow> findAllPublicCourses() {
-        return subjectRepository.findAllBy(Sort.by("name"));
+        return subjectRepository.findAllPublicCourseRowBy(Sort.by("name"));
     }
 
     static SubjectRow toRow(Subject subject) {

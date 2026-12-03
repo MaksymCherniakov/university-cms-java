@@ -1,6 +1,7 @@
 package com.university_cms.repository.university;
 
 import com.university_cms.dto.row.university.PublicCourseRow;
+import com.university_cms.dto.row.university.SubjectRow;
 import com.university_cms.model.enums.LessonType;
 import com.university_cms.model.schedule.Lesson;
 import com.university_cms.model.schedule.Room;
@@ -96,7 +97,7 @@ class SubjectRepositoryTest {
     @Test
     void findAllPublicCourses_shouldReturnCodeNameAndDepartmentNameSortedByName_whenSubjectsExist() {
 
-        assertThat(subjectRepository.findAllBy(Sort.by("name")))
+        assertThat(subjectRepository.findAllPublicCourseRowBy(Sort.by("name")))
                 .filteredOn(row -> row.departmentName().equals(department.getName()))
                 .containsExactly(
                         new PublicCourseRow(algorithms.getCode(), algorithms.getName(), department.getName()),
@@ -104,6 +105,25 @@ class SubjectRepositoryTest {
                         new PublicCourseRow(databases.getCode(), databases.getName(), department.getName()),
                         new PublicCourseRow(history.getCode(), history.getName(), department.getName()),
                         new PublicCourseRow(physics.getCode(), physics.getName(), department.getName()));
+
+    }
+
+    @Test
+    void findAllSubjectRowBy_shouldReturnIdCodeNameAndDepartmentSortedByName_whenSubjectsExist() {
+
+        assertThat(subjectRepository.findAllSubjectRowBy(Sort.by("name")))
+                .filteredOn(row -> row.departmentId().equals(department.getId()))
+                .containsExactly(
+                        new SubjectRow(algorithms.getId(), algorithms.getCode(), algorithms.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(chemistry.getId(), chemistry.getCode(), chemistry.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(databases.getId(), databases.getCode(), databases.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(history.getId(), history.getCode(), history.getName(),
+                                department.getId(), department.getName()),
+                        new SubjectRow(physics.getId(), physics.getCode(), physics.getName(),
+                                department.getId(), department.getName()));
 
     }
 
