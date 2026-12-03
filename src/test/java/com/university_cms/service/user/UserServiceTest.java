@@ -296,6 +296,19 @@ class UserServiceTest {
 
     }
 
+    @Test
+    void removeRole_shouldExpireSessionsOfUser_whenRoleIsRemoved() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
+        when(sessionRegistry.getAllPrincipals()).thenReturn(List.of(sessionOwner));
+        when(sessionRegistry.getAllSessions(sessionOwner, false)).thenReturn(List.of(openSession));
+
+        userService.removeRole(USER_ID, RoleName.STAFF);
+
+        assertThat(openSession.isExpired()).isTrue();
+
+    }
+
     @ParameterizedTest
     @EnumSource(value = RoleName.class, names = {"OWNER", "TEACHER", "STUDENT"})
     void addRole_shouldThrowUserChangeNotAllowedException_whenRoleIsNotAssignable(RoleName roleName) {

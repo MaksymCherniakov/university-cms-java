@@ -281,6 +281,7 @@ public class UserService {
         User user = findChangeableUser(id, roleName);
 
         user.getRoles().removeIf(role -> role.getName().equals(roleName.name()));
+        expireSessions(id);
 
     }
 
