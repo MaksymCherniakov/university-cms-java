@@ -12,18 +12,15 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.Date;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -43,10 +40,7 @@ class PasswordServiceTest {
     private final ChangePasswordForm samePasswordForm =
             changePasswordForm(form.getCurrentPassword(), form.getCurrentPassword());
 
-    private final SessionInformation currentSession =
-            new SessionInformation(currentUser, "current-session", new Date());
-    private final SessionInformation otherSession =
-            new SessionInformation(currentUser, "other-session", new Date());
+    private final String currentSessionId = "current-session";
 
     @Mock
     private UserRepository userRepository;
@@ -55,7 +49,7 @@ class PasswordServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
-    private SessionRegistry sessionRegistry;
+    private UserSessionService userSessionService;
 
     @InjectMocks
     private PasswordService passwordService;
@@ -68,9 +62,8 @@ class PasswordServiceTest {
         when(userRepository.findById(currentUser.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(form.getCurrentPassword(), currentUser.getPassword())).thenReturn(true);
         when(passwordEncoder.encode(form.getNewPassword())).thenReturn(NEW_HASH);
-        when(sessionRegistry.getAllSessions(currentUser, false)).thenReturn(List.of());
 
-        passwordService.change(currentUser, currentSession.getSessionId(), form);
+        passwordService.change(currentUser, currentSessionId, form);
 
         assertThat(user.getPasswordHash()).isEqualTo(NEW_HASH);
         assertThat(user.isPasswordChangeRequired()).isFalse();
@@ -79,17 +72,15 @@ class PasswordServiceTest {
     }
 
     @Test
-    void change_shouldExpireOtherSessionsAndKeepCurrentOne_whenPasswordIsChanged() {
+    void change_shouldExpireOtherSessionsOfUser_whenPasswordIsChanged() {
 
         when(userRepository.findById(currentUser.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(form.getCurrentPassword(), currentUser.getPassword())).thenReturn(true);
         when(passwordEncoder.encode(form.getNewPassword())).thenReturn(NEW_HASH);
-        when(sessionRegistry.getAllSessions(currentUser, false)).thenReturn(List.of(currentSession, otherSession));
 
-        passwordService.change(currentUser, currentSession.getSessionId(), form);
+        passwordService.change(currentUser, currentSessionId, form);
 
-        assertThat(otherSession.isExpired()).isTrue();
-        assertThat(currentSession.isExpired()).isFalse();
+        verify(userSessionService).expireOthers(currentUser, currentSessionId);
 
     }
 
@@ -101,13 +92,13 @@ class PasswordServiceTest {
         when(userRepository.findById(currentUser.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(form.getCurrentPassword(), currentUser.getPassword())).thenReturn(false);
 
-        assertThatThrownBy(() -> passwordService.change(currentUser, currentSession.getSessionId(), form))
+        assertThatThrownBy(() -> passwordService.change(currentUser, currentSessionId, form))
                 .isInstanceOf(WrongPasswordException.class);
 
         assertThat(user.getPasswordHash()).isEqualTo(currentUser.getPassword());
         assertThat(user.isPasswordChangeRequired()).isTrue();
         assertThat(currentUser.isPasswordChangeRequired()).isTrue();
-        verify(sessionRegistry, never()).getAllSessions(currentUser, false);
+        verifyNoInteractions(userSessionService);
 
     }
 
@@ -117,7 +108,7 @@ class PasswordServiceTest {
         when(userRepository.findById(currentUser.getId())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(samePasswordForm.getCurrentPassword(), currentUser.getPassword())).thenReturn(true);
 
-        assertThatThrownBy(() -> passwordService.change(currentUser, currentSession.getSessionId(), samePasswordForm))
+        assertThatThrownBy(() -> passwordService.change(currentUser, currentSessionId, samePasswordForm))
                 .isInstanceOf(PasswordNotChangedException.class);
 
         assertThat(user.getPasswordHash()).isEqualTo(currentUser.getPassword());
@@ -130,7 +121,7 @@ class PasswordServiceTest {
 
         when(userRepository.findById(currentUser.getId())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> passwordService.change(currentUser, currentSession.getSessionId(), form))
+        assertThatThrownBy(() -> passwordService.change(currentUser, currentSessionId, form))
                 .isInstanceOf(EntityNotFoundException.class);
 
     }

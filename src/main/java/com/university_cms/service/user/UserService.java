@@ -21,8 +21,6 @@ import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,21 +48,22 @@ public class UserService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final UserRepository   userRepository;
-    private final LessonRepository lessonRepository;
-    private final RoleService      roleService;
-    private final PasswordEncoder  passwordEncoder;
-    private final SessionRegistry  sessionRegistry;
-    private final CurrentDate      currentDate;
+    private final UserRepository     userRepository;
+    private final LessonRepository   lessonRepository;
+    private final RoleService        roleService;
+    private final PasswordEncoder    passwordEncoder;
+    private final UserSessionService userSessionService;
+    private final CurrentDate        currentDate;
 
     public UserService(UserRepository userRepository, LessonRepository lessonRepository, RoleService roleService,
-                       PasswordEncoder passwordEncoder, SessionRegistry sessionRegistry, CurrentDate currentDate) {
-        this.userRepository   = userRepository;
-        this.lessonRepository = lessonRepository;
-        this.roleService      = roleService;
-        this.passwordEncoder  = passwordEncoder;
-        this.sessionRegistry  = sessionRegistry;
-        this.currentDate      = currentDate;
+                       PasswordEncoder passwordEncoder, UserSessionService userSessionService,
+                       CurrentDate currentDate) {
+        this.userRepository     = userRepository;
+        this.lessonRepository   = lessonRepository;
+        this.roleService        = roleService;
+        this.passwordEncoder    = passwordEncoder;
+        this.userSessionService = userSessionService;
+        this.currentDate        = currentDate;
     }
 
     public List<User> findAll() {
@@ -190,7 +189,8 @@ public class UserService {
         }
 
         user.setActive(false);
-        expireSessions(id);
+
+        userSessionService.expireAll(id);
 
     }
 
@@ -211,19 +211,8 @@ public class UserService {
         User user = findChangeableUser(id);
         user.setPasswordHash(passwordEncoder.encode(generateOneTimePassword()));
         user.setPasswordChangeRequired(true);
-        expireSessions(id);
 
-    }
-
-    private void expireSessions(Long userId) {
-
-        for (Object principal : sessionRegistry.getAllPrincipals()) {
-            if (principal instanceof CurrentUser currentUser && userId.equals(currentUser.getId())) {
-                for (SessionInformation session : sessionRegistry.getAllSessions(principal, false)) {
-                    session.expireNow();
-                }
-            }
-        }
+        userSessionService.expireAll(id);
 
     }
 
@@ -281,7 +270,8 @@ public class UserService {
         User user = findChangeableUser(id, roleName);
 
         user.getRoles().removeIf(role -> role.getName().equals(roleName.name()));
-        expireSessions(id);
+
+        userSessionService.expireAll(id);
 
     }
 

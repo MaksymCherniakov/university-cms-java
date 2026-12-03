@@ -13,7 +13,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -56,7 +55,7 @@ class UserServiceSecurityTest {
     private LessonRepository lessonRepository;
 
     @MockitoBean
-    private SessionRegistry sessionRegistry;
+    private UserSessionService userSessionService;
 
     @MockitoBean
     private CurrentDate currentDate;

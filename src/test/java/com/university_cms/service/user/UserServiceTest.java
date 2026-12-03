@@ -22,16 +22,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.Date;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -74,15 +69,6 @@ class UserServiceTest {
 
     private final Long actorId = 2L;
 
-    private final CurrentUser sessionOwner = new CurrentUser(USER_ID, userToChange.getEmail(),
-            userToChange.getPasswordHash(), AuthorityUtils.createAuthorityList("ROLE_STAFF"), true);
-    private final CurrentUser otherSessionOwner = new CurrentUser(actorId, "other@test.example", "hash",
-            AuthorityUtils.createAuthorityList("ROLE_ADMIN"), true);
-
-    private final SessionInformation openSession = new SessionInformation(sessionOwner, "open-session", new Date());
-    private final SessionInformation otherUserSession =
-            new SessionInformation(otherSessionOwner, "other-user-session", new Date());
-
     private final NewUserForm newAdminForm = newUserForm(RoleName.ADMIN);
 
     @Mock
@@ -92,7 +78,7 @@ class UserServiceTest {
     private LessonRepository lessonRepository;
 
     @Mock
-    private SessionRegistry sessionRegistry;
+    private UserSessionService userSessionService;
 
     @Mock
     private CurrentDate currentDate;
@@ -300,12 +286,10 @@ class UserServiceTest {
     void removeRole_shouldExpireSessionsOfUser_whenRoleIsRemoved() {
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
-        when(sessionRegistry.getAllPrincipals()).thenReturn(List.of(sessionOwner));
-        when(sessionRegistry.getAllSessions(sessionOwner, false)).thenReturn(List.of(openSession));
 
         userService.removeRole(USER_ID, RoleName.STAFF);
 
-        assertThat(openSession.isExpired()).isTrue();
+        verify(userSessionService).expireAll(USER_ID);
 
     }
 
@@ -412,20 +396,16 @@ class UserServiceTest {
     }
 
     @Test
-    void deactivate_shouldDeactivateUserAndExpireOnlyTheirSessions_whenUserCanBeDeactivated() {
+    void deactivate_shouldDeactivateUserAndExpireTheirSessions_whenUserCanBeDeactivated() {
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
         when(currentDate.today()).thenReturn(today);
         when(lessonRepository.existsFutureByTeacherUserId(USER_ID, today)).thenReturn(false);
-        when(sessionRegistry.getAllPrincipals()).thenReturn(List.of(sessionOwner, otherSessionOwner));
-        when(sessionRegistry.getAllSessions(sessionOwner, false)).thenReturn(List.of(openSession));
 
         userService.deactivate(USER_ID, actorId);
 
         assertThat(userToChange.isActive()).isFalse();
-        assertThat(openSession.isExpired()).isTrue();
-        assertThat(otherUserSession.isExpired()).isFalse();
-        verify(sessionRegistry, never()).getAllSessions(otherSessionOwner, false);
+        verify(userSessionService).expireAll(USER_ID);
 
     }
 
@@ -485,14 +465,12 @@ class UserServiceTest {
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(userToChange));
         when(passwordEncoder.encode(anyString())).thenReturn(ONE_TIME_PASSWORD_HASH);
-        when(sessionRegistry.getAllPrincipals()).thenReturn(List.of(sessionOwner));
-        when(sessionRegistry.getAllSessions(sessionOwner, false)).thenReturn(List.of(openSession));
 
         userService.resetPassword(USER_ID, actorId);
 
         assertThat(userToChange.getPasswordHash()).isEqualTo(ONE_TIME_PASSWORD_HASH);
         assertThat(userToChange.isPasswordChangeRequired()).isTrue();
-        assertThat(openSession.isExpired()).isTrue();
+        verify(userSessionService).expireAll(USER_ID);
 
     }
 

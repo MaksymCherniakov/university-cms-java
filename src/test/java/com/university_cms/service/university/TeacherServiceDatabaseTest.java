@@ -19,6 +19,7 @@ import com.university_cms.repository.university.TeacherRepository;
 import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.RoleService;
 import com.university_cms.service.user.UserService;
+import com.university_cms.service.user.UserSessionService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({TeacherService.class, UserService.class, RoleService.class, BCryptPasswordEncoder.class,
-        SessionRegistryImpl.class, CurrentDate.class})
+        UserSessionService.class, SessionRegistryImpl.class, CurrentDate.class})
 class TeacherServiceDatabaseTest {
 
     private static final LocalDate LESSON_DATE   = LocalDate.of(2030, 9, 2);

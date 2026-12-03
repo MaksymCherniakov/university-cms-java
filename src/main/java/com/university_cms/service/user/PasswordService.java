@@ -6,8 +6,6 @@ import com.university_cms.exception.user.WrongPasswordException;
 import com.university_cms.model.user.User;
 import com.university_cms.repository.user.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.security.core.session.SessionInformation;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,15 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class PasswordService {
 
-    private final UserRepository  userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final SessionRegistry sessionRegistry;
+    private final UserRepository     userRepository;
+    private final PasswordEncoder    passwordEncoder;
+    private final UserSessionService userSessionService;
 
     public PasswordService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                           SessionRegistry sessionRegistry) {
-        this.userRepository  = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.sessionRegistry = sessionRegistry;
+                           UserSessionService userSessionService) {
+        this.userRepository     = userRepository;
+        this.passwordEncoder    = passwordEncoder;
+        this.userSessionService = userSessionService;
     }
 
     @Transactional
@@ -46,17 +44,7 @@ public class PasswordService {
 
         currentUser.setPasswordChangeRequired(false);
 
-        expireOtherSessions(currentUser, currentSessionId);
-
-    }
-
-    private void expireOtherSessions(CurrentUser currentUser, String currentSessionId) {
-
-        for (SessionInformation session : sessionRegistry.getAllSessions(currentUser, false)) {
-            if (!session.getSessionId().equals(currentSessionId)) {
-                session.expireNow();
-            }
-        }
+        userSessionService.expireOthers(currentUser, currentSessionId);
 
     }
 

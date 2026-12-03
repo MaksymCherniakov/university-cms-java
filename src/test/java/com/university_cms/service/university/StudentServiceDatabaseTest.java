@@ -13,6 +13,7 @@ import com.university_cms.repository.university.StudentRepository;
 import com.university_cms.service.time.CurrentDate;
 import com.university_cms.service.user.RoleService;
 import com.university_cms.service.user.UserService;
+import com.university_cms.service.user.UserSessionService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({StudentService.class, UserService.class, RoleService.class, BCryptPasswordEncoder.class,
-        SessionRegistryImpl.class, CurrentDate.class})
+        UserSessionService.class, SessionRegistryImpl.class, CurrentDate.class})
 class StudentServiceDatabaseTest {
 
     private static final String BCRYPT_PREFIX = "$2a$";
