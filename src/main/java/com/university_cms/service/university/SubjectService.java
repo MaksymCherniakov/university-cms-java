@@ -19,7 +19,7 @@ import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
-public class SubjectService {
+public class    SubjectService {
 
     private final SubjectRepository     subjectRepository;
     private final DepartmentRepository  departmentRepository;
@@ -45,13 +45,7 @@ public class SubjectService {
     }
 
     public List<PublicCourseRow> findAllPublicCourses() {
-        return subjectRepository.findAll(Sort.by("name")).stream()
-                .map(SubjectService::toPublicCourse)
-                .toList();
-    }
-
-    private static PublicCourseRow toPublicCourse(Subject subject) {
-        return new PublicCourseRow(subject.getCode(), subject.getName(), subject.getDepartment().getName());
+        return subjectRepository.findAllBy(Sort.by("name"));
     }
 
     static SubjectRow toRow(Subject subject) {

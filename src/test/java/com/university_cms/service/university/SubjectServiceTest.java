@@ -78,14 +78,13 @@ class SubjectServiceTest {
     }
 
     @Test
-    void findAllPublicCourses_shouldReturnOnlyCodeNameAndDepartmentName_whenSubjectsExist() {
+    void findAllPublicCourses_shouldReturnRowsFromRepository_whenSubjectsExist() {
 
-        Subject subject = new Subject(SUBJECT_NAME, SUBJECT_CODE, department(DEPARTMENT_NAME));
+        PublicCourseRow row = new PublicCourseRow(SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_NAME);
 
-        when(subjectRepository.findAll(any(Sort.class))).thenReturn(List.of(subject));
+        when(subjectRepository.findAllBy(any(Sort.class))).thenReturn(List.of(row));
 
-        assertThat(subjectService.findAllPublicCourses())
-                .containsExactly(new PublicCourseRow(SUBJECT_CODE, SUBJECT_NAME, DEPARTMENT_NAME));
+        assertThat(subjectService.findAllPublicCourses()).containsExactly(row);
 
     }
 
