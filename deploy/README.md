@@ -67,6 +67,19 @@ docker compose -f docker-compose.prod.yml logs -f app
 docker stats
 ```
 
+## Sample data (optional, for a demo)
+
+An empty database has only the OWNER. To add sample faculties, groups, teachers, students and lessons:
+
+1. In `.env` set `SPRING_PROFILES_ACTIVE=create-sample-data`.
+2. `docker compose -f docker-compose.prod.yml up -d`
+3. Set the value back to empty in `.env`, so the next restart does not use the profile.
+
+The data is added only to a database without faculties, so a restart never duplicates it. All sample users have the
+password `Password1` (it is in the public README), including ADMIN and STAFF. On a server open to the internet reset
+their passwords in the admin panel, or keep SSH/HTTP closed to other people, before you show the link to anybody.
+The lessons cover the weeks around the day of the first start: from two weeks before to four weeks after it.
+
 ## 4. HTTPS and a domain
 
 1. In the DNS of the domain, add an **A record** (for example `uni.example.org`) with the Elastic IP.
