@@ -8,6 +8,7 @@ import com.university_cms.config.security.CanViewUsers;
 import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
 import com.university_cms.dto.row.user.UserRow;
+import com.university_cms.dto.view.user.UserProfile;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.exception.user.UserChangeNotAllowedException;
 import com.university_cms.exception.user.UserChangeNotAllowedException.Reason;
@@ -91,6 +92,20 @@ public class UserService {
 
         return new UserRow(user.getId(), user.getEmail(), user.getFirstName() + " " + user.getLastName(),
                 user.isActive(), roles, roles.contains(RoleName.OWNER));
+
+    }
+
+    public UserProfile findProfile(Long id) {
+
+        User user = findById(id);
+
+        List<RoleName> roles = user.getRoles().stream()
+                .map(Role::getName)
+                .map(RoleName::valueOf)
+                .sorted()
+                .toList();
+
+        return new UserProfile(user.getFirstName() + " " + user.getLastName(), user.getEmail(), roles);
 
     }
 

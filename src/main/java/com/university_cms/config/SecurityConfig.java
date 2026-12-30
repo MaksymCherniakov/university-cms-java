@@ -90,6 +90,8 @@ public class SecurityConfig {
         rules
                 // Anonymous user sees only the login page, the static files and the error page
                 .requestMatchers(PUBLIC_PATHS).permitAll()
+                // The welcome page of an anonymous user (a logged-in user gets the home page on the same path)
+                .requestMatchers(HttpMethod.GET, "/").permitAll()
                 // The only page with data that an anonymous user opens: code, name and department of courses
                 .requestMatchers(HttpMethod.GET, "/courses").permitAll()
                 // Users and roles
@@ -104,7 +106,7 @@ public class SecurityConfig {
                 .requestMatchers("/my-courses").hasRole(TEACHER.name())
                 // Own schedule of a student (through the group) and of a teacher (through the lessons)
                 .requestMatchers("/my-schedule").hasAnyRole(STUDENT.name(), TEACHER.name())
-                // Home page and schedule
+                // Everything else
                 .anyRequest().authenticated();
 
     }

@@ -33,8 +33,8 @@ class RoleAccessIntegrationTest extends IntegrationTestBase {
 
         List<Arguments> cases = new ArrayList<>();
 
-        cases.addAll(expect(ANONYMOUS, 200, "/courses", "/login", "/register"));
-        cases.addAll(expect(ANONYMOUS, 302, "/", "/subjects", "/groups", "/teachers", "/password", "/faculties",
+        cases.addAll(expect(ANONYMOUS, 200, "/", "/courses", "/login", "/register"));
+        cases.addAll(expect(ANONYMOUS, 302, "/subjects", "/groups", "/teachers", "/password", "/faculties",
                 "/students", "/lessons", "/my-schedule", "/my-courses", "/admin/users"));
 
         cases.addAll(expect("STUDENT", 200, "/", "/subjects", "/groups", "/teachers", "/password", "/my-schedule"));

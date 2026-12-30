@@ -643,9 +643,19 @@ pages. An account with STUDENT and TEACHER sees the schedule of the teacher on M
 
 # Feature: anonymous access (Public courses)
 
-In this project a "course" is a `Subject` (SPEC section 3.2). Source stories: US-5, US-79.
+In this project a "course" is a `Subject` (SPEC section 3.2). Source stories: US-5, US-79, US-80.
 
 ## Features to implement
+
+### F0. Public home page (US-80)
+Given an anonymous user D
+* D can open `/` and see a welcome page: the name of the application, a short description, the buttons "Log in" and
+  "Create an account", and a link to `/courses`;
+* the page has no data from the database.
+
+Given a logged-in user with any role
+* `/` shows the home page for their roles, as before.
+
 
 ### F1. Public list of courses (US-79)
 Given an anonymous user D
@@ -659,25 +669,26 @@ The page is a separate view of the data: it has its own controller, its own temp
 
 ### F2. Menu and login page
 Given an anonymous user D
-* the navbar and the login page have a link "Courses" to `/courses`;
+* the public home page has a link "Courses" to `/courses`;
 * the navbar shows nothing else except the login link.
 
 ### F3. The rest of the application stays closed (US-5)
 Given an anonymous user D
-* every other request (`/`, `/subjects`, `/groups`, `/teachers`, `/lessons`, `/my-schedule`, `/admin/**`, ...)
+* every other request (`/subjects`, `/groups`, `/teachers`, `/lessons`, `/my-schedule`, `/admin/**`, ...)
   redirects to the login page;
 * a POST request to any path gets the login page or 403 and changes nothing.
 
 Given a logged-in user with any role
 * `/courses` redirects to `/subjects`.
 
-Access is checked in two places: the URL rule in `SecurityConfig` (`GET /courses` is `permitAll`, everything else stays as
+Access is checked in two places: the URL rule in `SecurityConfig` (`GET /` and `GET /courses` are `permitAll`, everything else stays as
 it was), and the data of the page: the service method returns the DTO with the three fields only.
 
 ## Access by page
 
 | Page                   | Anonymous | STUDENT / TEACHER | STAFF / ADMIN / OWNER |
 |------------------------|-----------|-------------------|-----------------------|
+| `/`                    | Yes (welcome page) | Yes (home) | Yes (home)         |
 | `/courses`             | Yes       | redirect `/subjects` | redirect `/subjects` |
 | `/subjects`            | login     | Yes               | Yes                   |
 | `/groups`, `/teachers` | login     | Yes               | Yes                   |

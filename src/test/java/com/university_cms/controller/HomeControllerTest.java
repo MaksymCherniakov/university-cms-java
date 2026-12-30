@@ -46,10 +46,6 @@ class HomeControllerTest {
     private static final CurrentUser STAFF   = currentUser(3L, "staff@university.example", "ROLE_STAFF");
     private static final CurrentUser TEACHER = currentUser(4L, "teacher@university.example", "ROLE_TEACHER");
 
-    // After the login Spring Security also adds an authority of the way of login, which is not a role
-    private static final CurrentUser STAFF_WITH_FACTOR = currentUser(6L, "factor@university.example", "ROLE_STAFF",
-            "FACTOR_PASSWORD");
-
     private static final GroupOption FIT_107 = new GroupOption(5L, "FIT-107");
 
     @Autowired
@@ -168,6 +164,21 @@ class HomeControllerTest {
     }
 
     @Test
+    void home_shouldShowWelcomePageWithoutLookingForGroup_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name(HomeController.WELCOME_VIEW))
+                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(containsString("href=\"/register\"")))
+                .andExpect(content().string(containsString("href=\"/courses\"")))
+                .andExpect(content().string(not(containsString("Your group:"))));
+
+        verify(studentService, never()).findOwnGroup(any());
+
+    }
+
+    @Test
     void appCss_shouldBeServed_whenRequested() throws Exception {
 
         mockMvc.perform(get("/css/app.css"))
@@ -202,23 +213,14 @@ class HomeControllerTest {
     }
 
     @Test
-    void home_shouldShowEmailRoleAndLogoutButton_whenUserIsLoggedIn() throws Exception {
+    void home_shouldShowUserLinkAndLogoutButtonInsteadOfEmail_whenUserIsLoggedIn() throws Exception {
 
         mockMvc.perform(get("/").with(user(STAFF)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(STAFF.getUsername())))
-                .andExpect(content().string(containsString("(Staff)")))
-                .andExpect(content().string(containsString("action=\"/logout\"")));
-
-    }
-
-    @Test
-    void home_shouldShowOnlyRoles_whenUserAlsoHasFactorAuthority() throws Exception {
-
-        mockMvc.perform(get("/").with(user(STAFF_WITH_FACTOR)))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("(Staff)")))
-                .andExpect(content().string(not(containsString("role.null"))));
+                .andExpect(content().string(containsString("href=\"/profile\"")))
+                .andExpect(content().string(containsString("action=\"/logout\"")))
+                .andExpect(content().string(not(containsString(STAFF.getUsername()))))
+                .andExpect(content().string(not(containsString("(Staff)"))));
 
     }
 
