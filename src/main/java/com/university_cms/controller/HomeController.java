@@ -11,11 +11,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 /**
  * The home page. A student also sees their own group on it: the page shows the group ("ownGroup") with a link to the
  * page of the group, or a message when the student is not in a group yet. The group is read only for a student.
+ * An anonymous user gets the welcome page on the same path.
  */
 @Controller
 public class HomeController {
 
     public static final String HOME_VIEW           = "index";
+    public static final String WELCOME_VIEW        = "welcome";
     public static final String OWN_GROUP_ATTRIBUTE = "ownGroup";
 
     private final StudentService studentService;
@@ -27,6 +29,10 @@ public class HomeController {
     @GetMapping("/")
     public String home(Model model,
                        @AuthenticationPrincipal CurrentUser currentUser) {
+
+        if (currentUser == null) {
+            return WELCOME_VIEW;
+        }
 
         if (currentUser.hasRole(RoleName.STUDENT)) {
             studentService.findOwnGroup(currentUser.getId())

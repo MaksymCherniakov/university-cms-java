@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{profile.title}">Profile</title>
+</head>
+<body>
+<main>
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-5">
+            <h1 class="mb-4" th:text="#{profile.heading}">Profile</h1>
+
+            <dl class="row mb-4">
+                <dt class="col-sm-4" th:text="#{profile.fullName}">Full name</dt>
+                <dd class="col-sm-8" th:text="${profile.fullName}">Ivan Petrenko</dd>
+                <dt class="col-sm-4" th:text="#{profile.email}">Email</dt>
+                <dd class="col-sm-8" th:text="${profile.email}">user@university.example</dd>
+                <dt class="col-sm-4" th:text="#{profile.roles}">Roles</dt>
+                <dd class="col-sm-8">
+                    <th:block th:each="role, roleStat : ${profile.roles}"><th:block
+                            th:text="#{${'role.' + role.name()}}">Role</th:block><th:block
+                            th:unless="${roleStat.last}">, </th:block></th:block>
+                </dd>
+            </dl>
+
+            <a class="btn btn-primary" th:href="@{/password}" th:text="#{navbar.password}">Change password</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

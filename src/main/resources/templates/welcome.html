@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{welcome.title}">University Schedule</title>
+</head>
+<body>
+<main>
+    <!--/* The page of an anonymous user on "/": no data from the database, only the way to log in, to register and to
+            the public list of courses. */-->
+    <section class="text-center py-5">
+        <h1 class="display-5 mb-3" th:text="#{welcome.heading}">University Schedule</h1>
+        <p class="lead text-muted mb-4" th:text="#{welcome.lead}">Lessons, groups, teachers and rooms.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a class="btn btn-primary btn-lg" th:href="@{/login}" th:text="#{welcome.login}">Log in</a>
+            <a class="btn btn-outline-primary btn-lg" th:href="@{/register}"
+               th:text="#{welcome.register}">Create an account</a>
+        </div>
+        <p class="mt-4">
+            <a th:href="@{/courses}" th:text="#{welcome.courses}">See the list of courses</a>
+        </p>
+    </section>
+
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title h5" th:text="#{welcome.students.title}">For students</h2>
+                    <p class="card-text text-muted" th:text="#{welcome.students.text}">Text</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title h5" th:text="#{welcome.teachers.title}">For teachers</h2>
+                    <p class="card-text text-muted" th:text="#{welcome.teachers.text}">Text</p>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title h5" th:text="#{welcome.staff.title}">For the dean's office</h2>
+                    <p class="card-text text-muted" th:text="#{welcome.staff.text}">Text</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

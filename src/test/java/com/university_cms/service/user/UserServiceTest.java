@@ -2,6 +2,7 @@ package com.university_cms.service.user;
 
 import com.university_cms.dto.form.user.NewUserForm;
 import com.university_cms.dto.form.user.UserDataForm;
+import com.university_cms.dto.view.user.UserProfile;
 import com.university_cms.exception.user.EmailTakenException;
 import com.university_cms.exception.user.UserChangeNotAllowedException;
 import com.university_cms.exception.user.UserChangeNotAllowedException.Reason;
@@ -64,6 +65,10 @@ class UserServiceTest {
 
     private final User ownerUser = new User("Main", "Owner", "owner@test.example", "hash",
             new HashSet<>(Set.of(role("OWNER"))));
+
+    // A user with two roles for the profile page; the roles are given in the order opposite to RoleName
+    private final User teacherAndStaffUser = new User("Taras", "Bondarenko", "taras.bondarenko@test.example", "hash",
+            new HashSet<>(Set.of(role(RoleName.TEACHER.name()), role(RoleName.STAFF.name()))));
 
     private final LocalDate today = LocalDate.of(2026, 9, 1);
 
@@ -507,6 +512,19 @@ class UserServiceTest {
         form.setRole(roleName);
 
         return form;
+
+    }
+
+    @Test
+    void findProfile_shouldReturnFullNameEmailAndSortedRoles_whenUserExists() {
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(teacherAndStaffUser));
+
+        UserProfile profile = userService.findProfile(USER_ID);
+
+        assertThat(profile.fullName()).isEqualTo(teacherAndStaffUser.getFirstName() + " " + teacherAndStaffUser.getLastName());
+        assertThat(profile.email()).isEqualTo(teacherAndStaffUser.getEmail());
+        assertThat(profile.roles()).containsExactly(RoleName.STAFF, RoleName.TEACHER);
 
     }
 

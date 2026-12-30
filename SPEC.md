@@ -40,8 +40,8 @@ example, TEACHER and STAFF). In this case the rights of all roles are added toge
 If a user has the role ADMIN or OWNER, the user gets access to everything, no matter what other roles they have. Roles
 are stored in the table `Role`, but this table only has the names of the roles.
 The rights of each role are defined in the application code. So a new role does nothing until the code is changed.
-A user sees only the pages that are allowed for their roles. A user who is not logged in sees only the registration and
-login pages and the public list of courses (US-79).
+A user sees only the pages that are allowed for their roles. A user who is not logged in sees only the public home
+page, the registration and login pages and the public list of courses (US-79, US-80).
 
 Who creates accounts:
 - a student registers by themselves and gets the role STUDENT;
@@ -50,7 +50,7 @@ Who creates accounts:
 
 Anonymous user is a person who is not logged in. It is not a record in the table `Role`, it is just the state "not
 logged in":
-- sees only the registration and login pages and the public list of courses (US-79);
+- sees only the public home page (US-80), the registration and login pages and the public list of courses (US-79);
 - can register as a student or log in;
 - sees in the list of courses only the code, the name and the department of a subject; does not see any schedule,
   teachers, groups, students or other data;
@@ -418,17 +418,25 @@ US-4. Failed login ⚠️
 
 US-5. Page protection ⚠️
 - **Given** a user is not logged in,
-- **When** the user opens any page except registration, login and the public list of courses (US-79),
+- **When** the user opens any page except the public home page (US-80), registration, login and the public list of
+  courses (US-79),
 - **Then** the user is redirected to the login page.
 
 US-79. Public list of courses ✅
 - **Given** a person is not logged in,
-- **When** the person opens the page "Courses" (`/courses`), which is linked in the menu and on the login page,
+- **When** the person opens the page "Courses" (`/courses`), which is linked on the public home page (US-80),
 - **Then** the person sees all courses (subjects) with code, name and department, sorted by name. The page is a separate
   view of the data, not the page "Subjects" without some columns: it has no schedule, teachers, groups or students, no
   links to their pages and no buttons "Create", "Edit" and "Delete". If there are no subjects, the page shows "There
   are no courses yet". A logged-in user who opens `/courses` is redirected to the page "Subjects" (US-57). The pages
   "Subjects" (`/subjects`), "Groups", "Teachers" and all other pages stay closed to an anonymous user (US-5).
+
+US-80. Public home page ✅
+- **Given** a person is not logged in,
+- **When** the person opens the home page (`/`),
+- **Then** the person sees a welcome page with a short description of the application, the buttons "Log in" and
+  "Create an account", and a link to the public list of courses (US-79). The page has no data from the database. A
+  logged-in user who opens `/` sees the home page for their roles (US-3, US-69) and not this page.
 
 ### 4.2 All authenticated users
 
@@ -438,6 +446,12 @@ US-7. Log out ✅
 - **Given** a logged-in user,
 - **When** the user clicks "Log out",
 - **Then** the session ends and the user is redirected to the login page.
+
+US-81. User profile ✅
+- **Given** a logged-in user,
+- **When** the user clicks "User" in the header,
+- **Then** the user sees the page "Profile" with their full name, email and roles, and a button "Change password" that
+  opens the page of US-10. The header shows only "User" and the logout button, not the email and the roles.
 
 US-8. Pages by role ✅
 - **Given** a user is logged in with the role STUDENT,

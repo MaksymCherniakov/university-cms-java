@@ -158,13 +158,21 @@ class SecurityConfigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/lessons", "/faculties", "/departments", "/subjects", "/groups", "/rooms",
+    @ValueSource(strings = {"/lessons", "/faculties", "/departments", "/subjects", "/groups", "/rooms",
             "/time-slots", "/teachers", "/students", "/admin/users", "/my-courses", "/my-schedule"})
     void page_shouldRedirectToLogin_whenUserIsAnonymous(String path) throws Exception {
 
         mockMvc.perform(get(path))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl(LOGIN_URL));
+
+    }
+
+    @Test
+    void home_shouldShowWelcomePage_whenUserIsAnonymous() throws Exception {
+
+        mockMvc.perform(get(HOME_URL))
+                .andExpect(status().isOk());
 
     }
 
