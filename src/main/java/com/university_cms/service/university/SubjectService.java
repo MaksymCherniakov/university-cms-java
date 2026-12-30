@@ -19,7 +19,7 @@ import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
-public class    SubjectService {
+public class SubjectService {
 
     private final SubjectRepository     subjectRepository;
     private final DepartmentRepository  departmentRepository;

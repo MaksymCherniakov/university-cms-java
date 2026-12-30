@@ -1,6 +1,7 @@
 ---
 name: commit-message
 description: Compose a clear git commit message for a finished task. Use ONLY when the user explicitly says the task is complete and asks for a commit message.
+disable-model-invocation: true
 ---
 
 # Commit message for a finished task
