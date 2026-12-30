@@ -32,6 +32,8 @@ services:
       # the app is behind Caddy: use X-Forwarded-* headers for redirects and the request scheme
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       JAVA_TOOL_OPTIONS: -Xmx512m
+      # set create-sample-data in .env to fill an empty database with sample data; leave empty in production
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
 
   caddy:
     image: caddy:2
