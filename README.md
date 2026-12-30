@@ -138,6 +138,9 @@ users, so you do not have to type the email.
 The users of the roles ADMIN, STAFF, TEACHER and STUDENT are created by the sample data. Without the profile
 `create-sample-data` there are no users except the OWNER.
 
+- `owner@university.example` with `Password1` is the OWNER for local development only: these are the defaults of
+  `OWNER_EMAIL` and `OWNER_PASSWORD`. On a server the OWNER gets the email and password from the environment
+  variables (see [deploy/README.md](deploy/README.md)), so this account does not exist there.
 - A migration runs only once, so the OWNER is created with the values that were set at the first start of a database.
   Changing the variables later does not change the existing OWNER; for a new OWNER start with an empty database (see
   the commands below).
