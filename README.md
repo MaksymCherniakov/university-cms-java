@@ -7,6 +7,15 @@ see and do only what their role allows.
 
 Java 25, Spring Boot 4, Spring Security, Thymeleaf, PostgreSQL, Flyway, Bootstrap 5, Maven, Docker Compose.
 
+## Live demo
+
+The application runs on one AWS EC2 server in Stockholm (Docker Compose: the app, PostgreSQL and Caddy; the steps are
+in [deploy/README.md](deploy/README.md)): <http://56.228.168.5/>. It is plain HTTP, there is no domain yet.
+
+The server works on a schedule: two Amazon EventBridge Scheduler schedules start it at 08:00 and stop it at 19:00
+(Europe/Warsaw time) from Monday to Friday. At other times the link does not open. After the start the site
+is available in 1-2 minutes. The database has the sample data.
+
 ## Screenshots
 
 | | |
